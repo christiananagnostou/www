@@ -26,6 +26,7 @@ export interface ItemProps {
 }
 
 interface GanttProps {
+  today: dayjs.Dayjs
   items: ItemProps[]
   defaultZoom: number
   chartTitle: string
@@ -34,10 +35,10 @@ interface GanttProps {
 
 export const RowHeight = 35
 
-const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
+const Gantt = ({ items, defaultZoom = 10, chartTitle, legend, today }: GanttProps) => {
   const [dateWidth, setDateWidth] = useState(defaultZoom)
 
-  const itemsDateRange = useMemo(() => getItemsDateRange(items), [items])
+  const itemsDateRange = useMemo(() => getItemsDateRange(items, today), [items, today])
   const numDaysShown = useMemo(() => getNumDaysShown(itemsDateRange), [itemsDateRange])
   const itemsChildrenMap = useMemo(() => getItemsChildrenMap(items), [items])
 
@@ -111,8 +112,8 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
   }, [])
 
   useEffect(() => {
-    scrollToDate(dayjs(), 'auto')
-  }, [scrollToDate])
+    if (!today.isUTC()) scrollToDate(today, 'auto')
+  }, [scrollToDate, today])
 
   return (
     <div className={styles.ganttContainer}>
@@ -134,8 +135,8 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
 
       <div className={styles.chart}>
         <div className={styles.leftSide} ref={leftSide}>
-          <button className={styles.scrollToTodayBtn} onClick={() => scrollToDate(dayjs(), 'smooth')}>
-            {dayjs().format('ddd, MMM D')}
+          <button className={styles.scrollToTodayBtn} onClick={() => scrollToDate(today, 'smooth')}>
+            {today.format('ddd, MMM D')}
           </button>
 
           {itemsChildrenMap.get('root')?.map((item, i) => (
@@ -160,9 +161,10 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
 
         <DragScrollContainer className={styles.rightSide} hideScrollbars innerRef={rightSide}>
           <div style={{ width: dateWidth * numDaysShown, position: 'relative' }}>
-            <TodayCursor dateWidth={dateWidth} itemsDateRange={itemsDateRange} />
+            <TodayCursor dateWidth={dateWidth} itemsDateRange={itemsDateRange} today={today} />
 
             <DateBar
+              today={today}
               dateWidth={dateWidth}
               itemsDateRange={itemsDateRange}
               numDaysShown={numDaysShown}
@@ -171,6 +173,7 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
 
             {itemsChildrenMap.get('root')?.map((item) => (
               <ItemBar
+                today={today}
                 key={`${item.id}_bar`}
                 dateWidth={dateWidth}
                 handleRowMouseOver={handleRowMouseOver}
