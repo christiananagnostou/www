@@ -129,6 +129,13 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
 
   await page.goto(`${site.origin}/lab`)
   await assertHeadingColors(page, '/lab')
+  const zoomSize = await page.getByText('Zoom:', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize)
+  const sidebarSizes = await page
+    .locator('div:has(> .gantt-title) > button')
+    .evaluateAll((buttons) => [
+      ...new Set(buttons.map((button) => getComputedStyle(button.lastElementChild ?? button).fontSize)),
+    ])
+  assert.deepEqual(sidebarSizes, [zoomSize], 'Gantt task names and the date shortcut use the secondary control size')
   const timeline = await page
     .locator('.gantt-bar[data-item-id]')
     .first()

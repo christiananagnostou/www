@@ -76,6 +76,7 @@
 .leftSide {
   flex: 1;
   min-width: var(--left-side-min-width);
+  font-size: var(--type-secondary);
   user-select: none;
   overflow: hidden;
 }
