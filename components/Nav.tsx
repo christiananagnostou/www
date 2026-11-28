@@ -1,17 +1,13 @@
-import * as m from 'framer-motion/m'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useEffect, useRef, useState } from 'react'
 
 import { getBreadcrumbStructuredData } from '../lib/structured/breadcrumbs'
 import { getSiteNavigationStructuredData } from '../lib/structured/navigation'
-import { dropdown, fade, staggerFade } from './animation'
 import A from './SVG/A'
 import DownArrow from './SVG/DownArrow'
 
 import styles from './Nav.module.css'
-
-const LogoLink = m.create(Link)
 
 interface SubLink {
   href: string
@@ -44,18 +40,11 @@ const Nav = () => {
   // Optional catch-all pages still belong to their index in the navigation and breadcrumbs.
   const pathname = router.pathname.split('/[[...')[0]
 
-  // Hide-on-scroll
   const [hidden, setHidden] = useState(false)
-
-  // Menu toggles
   const [menuOpen, setMenuOpen] = useState(false)
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null)
   const hamburger = useRef<HTMLButtonElement>(null)
 
-  // Track if user is on desktop
-  const [isDesktop, setIsDesktop] = useState<boolean | null>(null)
-
-  // Hide on scroll logic
   useEffect(() => {
     let lastScrollY = window.pageYOffset
     let ticking = false
@@ -82,33 +71,21 @@ const Nav = () => {
     return () => window.removeEventListener('scroll', onScroll)
   }, [menuOpen])
 
-  // Track screen size for desktop vs mobile
+  // Discard an open disclosure when switching layouts or navigating. CSS chooses the layout.
   useEffect(() => {
     const desktopQuery = window.matchMedia('(width >= 768px)')
-    const handleBreakpointChange = (event: MediaQueryListEvent) => {
-      setIsDesktop(event.matches)
+    const closeMenus = () => {
       setMenuOpen(false)
       setOpenSubmenu(null)
     }
 
-    setIsDesktop(desktopQuery.matches)
-    desktopQuery.addEventListener('change', handleBreakpointChange)
-    return () => desktopQuery.removeEventListener('change', handleBreakpointChange)
-  }, [])
-
-  // Close all menus on route change
-  useEffect(() => {
-    const handleRouteChange = () => {
-      setMenuOpen(false)
-      setOpenSubmenu(null)
-    }
-    router.events.on('routeChangeStart', handleRouteChange)
+    desktopQuery.addEventListener('change', closeMenus)
+    router.events.on('routeChangeStart', closeMenus)
     return () => {
-      router.events.off('routeChangeStart', handleRouteChange)
+      desktopQuery.removeEventListener('change', closeMenus)
+      router.events.off('routeChangeStart', closeMenus)
     }
   }, [router.events])
-
-  const mobileMenuClosed = isDesktop === false && !menuOpen
 
   const siteNavigationData = getSiteNavigationStructuredData(NAV_LINKS)
   const breadcrumbData = getBreadcrumbStructuredData(NAV_LINKS, pathname)
@@ -130,6 +107,7 @@ const Nav = () => {
       <nav
         className={styles.nav}
         aria-label="Main Navigation"
+        data-scrolled-away={hidden}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && menuOpen) {
             setMenuOpen(false)
@@ -138,39 +116,36 @@ const Nav = () => {
         }}
         itemScope
         itemType="https://schema.org/SiteNavigationElement"
-        style={hidden ? { top: '-10vh' } : { top: 0 }}
       >
-        <m.div animate="show" className="nav-inner max-w-screen" exit="exit" initial={false} variants={staggerFade}>
-          <LogoLink className={styles.logoWrapper} aria-label="Home" href="/" variants={fade}>
+        <div className={`${styles.inner} max-w-screen`}>
+          <Link className={styles.logoWrapper} aria-label="Home" href="/">
             <A height="30px" width="30px" />
-          </LogoLink>
+          </Link>
 
-          <m.ul
-            className={styles.menu}
-            id="main-navigation-list"
-            animate={mobileMenuClosed ? 'exit' : 'show'}
-            data-menu-open={menuOpen}
-            inert={mobileMenuClosed}
-            initial={false}
-            variants={menuAnimation}
-          >
+          <ul className={styles.menu} id="main-navigation-list" data-menu-open={menuOpen}>
             {NAV_LINKS.map(({ href, title, subLinks }) => {
-              const active = href === pathname
-              const hasSub = subLinks && subLinks.length > 0
+              if (!subLinks) {
+                return (
+                  <li className={styles.menuItem} key={title}>
+                    <Link aria-current={href === pathname ? 'page' : undefined} href={href!}>
+                      {title}
+                    </Link>
+                  </li>
+                )
+              }
               const isSubmenuOpen = openSubmenu === title
               const submenuId = `nav-${title.toLowerCase()}-links`
 
               return (
-                <m.li
+                <li
                   className={styles.menuItem}
                   key={title}
-                  variants={fade}
                   onPointerEnter={(event) => {
-                    if (hasSub && isDesktop && event.pointerType === 'mouse') setOpenSubmenu(title)
+                    if (!menuOpen && event.pointerType === 'mouse') setOpenSubmenu(title)
                   }}
                   onPointerLeave={(event) => {
                     if (
-                      isDesktop &&
+                      !menuOpen &&
                       event.pointerType === 'mouse' &&
                       !event.currentTarget.contains(document.activeElement)
                     ) {
@@ -188,85 +163,57 @@ const Nav = () => {
                     }
                   }}
                 >
-                  {!hasSub ? (
-                    <Link aria-current={active ? 'page' : undefined} href={href!}>
-                      {title}
-                    </Link>
-                  ) : (
-                    <>
-                      <button
-                        className={styles.dropdownToggle}
-                        aria-expanded={isSubmenuOpen}
-                        aria-controls={submenuId}
-                        type="button"
-                        onClick={() => setOpenSubmenu(isSubmenuOpen ? null : title)}
-                      >
-                        {title}
-                        <DownArrow />
-                      </button>
-
-                      <m.ul
-                        className={styles.submenu}
-                        id={submenuId}
-                        animate={isSubmenuOpen ? 'show' : 'exit'}
-                        aria-label={`${title} Submenu`}
-                        inert={!isSubmenuOpen}
-                        initial={false}
-                        variants={isDesktop ? desktopSubmenuAnimation : dropdown}
-                      >
-                        {subLinks.map((sub) => {
-                          const subActive = sub.href === pathname
-                          return (
-                            <li key={sub.href}>
-                              <Link
-                                aria-current={subActive ? 'page' : undefined}
-                                href={sub.href}
-                                prefetch={isSubmenuOpen ? undefined : false}
-                              >
-                                {sub.title}
-                              </Link>
-                            </li>
-                          )
-                        })}
-                      </m.ul>
-                    </>
-                  )}
-                </m.li>
+                  <button
+                    className={styles.dropdownToggle}
+                    aria-expanded={isSubmenuOpen}
+                    aria-controls={submenuId}
+                    type="button"
+                    onClick={() => setOpenSubmenu(isSubmenuOpen ? null : title)}
+                  >
+                    {title}
+                    <DownArrow />
+                  </button>
+                  <div className={styles.submenu} id={submenuId} inert={!isSubmenuOpen}>
+                    <ul aria-label={`${title} Submenu`}>
+                      {subLinks.map((sub) => (
+                        <li key={sub.href}>
+                          <Link
+                            aria-current={sub.href === pathname ? 'page' : undefined}
+                            href={sub.href}
+                            prefetch={isSubmenuOpen ? undefined : false}
+                          >
+                            {sub.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
               )
             })}
-          </m.ul>
+          </ul>
 
           {/* Hamburger (mobile) */}
-          <m.button
+          <button
             className={styles.hamburger}
             ref={hamburger}
             aria-controls="main-navigation-list"
             aria-expanded={menuOpen}
             aria-label="Toggle navigation menu"
             onClick={() => {
-              setMenuOpen(!menuOpen)
+              setMenuOpen((open) => !open)
               setOpenSubmenu(null)
             }}
-            variants={fade}
+            type="button"
           >
             <span />
             <span />
             <span />
-          </m.button>
-        </m.div>
+          </button>
+        </div>
       </nav>
     </>
   )
 }
 
 export default Nav
-
-const menuAnimation = {
-  show: { opacity: 1, y: 0, scaleY: 1, transition: { duration: 0.2, staggerChildren: 0.1 } },
-  exit: { opacity: 0, y: -8, scaleY: 0.98, transition: { duration: 0.15 } },
-} as const
-
-const desktopSubmenuAnimation = {
-  show: { height: 'auto', opacity: 1, y: 0, transition: { duration: 0.2 } },
-  exit: { height: 'auto', opacity: 0, y: -5, transition: { duration: 0.15 } },
-} as const
