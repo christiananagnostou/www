@@ -3,7 +3,6 @@
   max-width: var(--max-w-screen);
   padding: 2rem 1rem 5rem;
   margin: auto;
-  color: var(--text);
 }
 
 .hero {
@@ -17,15 +16,12 @@
     max-width: 34rem;
     margin: 0.85rem 0 1rem;
     font-weight: normal;
-    font-size: clamp(2.35rem, 8vw, 5.4rem);
+    font-size: var(--type-display);
     line-height: 0.96;
   }
 
   p {
     max-width: 680px;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--text);
   }
 }
 
@@ -70,19 +66,16 @@
   span {
     color: var(--project-accent);
     font-weight: 500;
-    font-size: 0.72rem;
+    font-size: var(--type-caption);
     text-transform: uppercase;
   }
 
   h2 {
     font-weight: normal;
-    font-size: 1.35rem;
   }
 
   p {
     max-width: 360px;
-    font-size: 0.92rem;
-    line-height: 1.55;
   }
 }
 
@@ -103,7 +96,7 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--type-secondary);
     cursor: pointer;
     transition:
       border-color 0.2s ease,
@@ -113,11 +106,11 @@
     &[aria-pressed='true'] {
       border-color: var(--project-accent);
       background: rgb(255 255 255 / 4%);
-      color: var(--heading);
+      color: var(--text-strong);
     }
 
     &:hover {
-      color: var(--heading);
+      color: var(--text-strong);
     }
   }
 
@@ -156,9 +149,9 @@
   display: flex;
   gap: 0.65rem;
   margin-bottom: 0.9rem;
-  color: var(--heading);
+  color: var(--text-strong);
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
-  font-size: 0.84rem;
+  font-size: var(--type-secondary);
   line-height: 1.55;
 
   span {
@@ -173,7 +166,7 @@
   margin: 0;
   color: var(--text);
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
-  font-size: 0.78rem;
+  font-size: var(--type-caption);
   line-height: 1.5;
   white-space: pre-wrap;
 
@@ -186,8 +179,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.65rem 1rem;
-  color: var(--text-dark);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
   text-transform: uppercase;
 
   span {
@@ -208,13 +201,13 @@
     padding: 0 0.9rem;
     border: 1px solid var(--accent);
     border-radius: var(--border-radius-sm);
-    color: var(--heading);
-    font-size: 0.8rem;
+    color: var(--text-strong);
+    font-size: var(--type-secondary);
     text-decoration: none;
 
     &:hover {
       border-color: var(--project-accent);
-      color: #ffffff;
+      color: var(--text-contrast);
       text-decoration: none;
     }
   }
@@ -258,15 +251,12 @@
   }
 
   h3 {
-    color: var(--heading);
     font-weight: normal;
-    font-size: 0.95rem;
   }
 
   p {
     font-weight: 200;
-    font-size: 0.95rem;
-    line-height: 1.65;
+    line-height: var(--leading-reading);
   }
 }
 
@@ -292,16 +282,16 @@
   gap: 0.35rem;
 
   span {
-    color: var(--text-dark);
+    color: var(--text-muted);
     font-weight: normal;
-    font-size: 0.72rem;
+    font-size: var(--type-caption);
     text-transform: uppercase;
   }
 
   strong {
-    color: var(--heading);
+    color: var(--text-strong);
     font-weight: normal;
-    font-size: 0.85rem;
+    font-size: var(--type-secondary);
     line-height: 1.4;
   }
 }

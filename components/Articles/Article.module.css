@@ -1,5 +1,4 @@
 .article {
-  color: var(--text);
   max-width: var(--max-w-screen);
   padding: 0 1rem;
   margin: 2rem auto;
@@ -15,7 +14,7 @@
   align-items: start;
   justify-content: space-between;
   margin-bottom: 4rem;
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
 
   a {
     display: flex;
@@ -62,7 +61,6 @@
   }
 
   span {
-    font-weight: inherit;
     min-width: max-content;
   }
 }
@@ -73,16 +71,9 @@
   text-align: left;
 
   h1 {
-    font-size: 2rem;
+    font-size: var(--type-title);
     margin-bottom: 1.5rem;
     font-weight: 500;
-  }
-
-  @media (max-width: 768px) {
-    padding: 0;
-    h1 {
-      font-size: 1.75rem;
-    }
   }
 }
 
@@ -99,17 +90,26 @@
   h6 {
     margin: 2rem 0 0.5rem;
     font-weight: normal;
-    color: var(--heading);
   }
 
   h1 {
     margin: 1rem 0;
   }
 
+  > :where(p, ol, ul, blockquote) {
+    max-inline-size: 70ch;
+  }
+
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 500;
+  }
+
   p {
     font-weight: 300;
-    line-height: 1.8;
-    color: var(--text);
+    line-height: var(--leading-reading);
   }
 
   blockquote {
@@ -154,7 +154,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    line-height: 1.8;
+    line-height: var(--leading-reading);
     list-style-position: inside;
 
     li {
@@ -172,7 +172,7 @@
       &::marker {
         margin: 0 1rem;
         font-weight: 300;
-        color: var(--text-dark);
+        color: var(--text-muted);
       }
     }
   }
@@ -199,7 +199,7 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(10px);
       width: 220px;
-      font-size: 0.8em;
+      font-size: var(--type-secondary);
       float: left;
       margin-left: calc(-220px - 2rem);
       overflow: hidden;
@@ -248,7 +248,7 @@
     }
     nav a {
       text-decoration: none;
-      color: var(--text-dark);
+      color: var(--text-muted);
       padding: 0.35rem 0.6rem;
       border-radius: 6px;
       position: relative;
@@ -258,11 +258,11 @@
         transform 0.3s ease;
     }
     nav a:hover {
-      color: var(--heading);
+      color: var(--text-strong);
       transform: translateX(2px);
     }
     nav a[data-active='true'] {
-      color: var(--heading);
+      color: var(--text-strong);
     }
 
     /* Hide empty nav */
@@ -307,6 +307,7 @@
     padding: 1em;
   }
 
+  /* stylelint-disable declaration-property-value-allowed-list -- Preserve the syntax theme's token colors. */
   :global(.hljs) {
     /* var(--highlight-color) */
     color: #c9d1d9;
@@ -406,6 +407,7 @@
     /* var(--highlight-addition) */
     color: #76c490;
   }
+  /* stylelint-enable declaration-property-value-allowed-list */
 
   :global(.hljs-emphasis) {
     font-style: italic;
@@ -422,9 +424,5 @@
   :global(.hljs-punctuation),
   :global(.hljs-tag) {
     /* purposely ignored */
-  }
-
-  @media (max-width: 1000px) {
-    font-size: 90%;
   }
 }

@@ -1,12 +1,12 @@
 .link {
   font-weight: 300;
-  color: var(--heading);
+  color: var(--text-strong);
   text-decoration: underline solid var(--accent);
   text-underline-offset: 3px;
 
   &:hover,
   &:focus {
     outline: none;
-    text-decoration: underline solid var(--text-dark);
+    text-decoration: underline solid var(--text-muted);
   }
 }

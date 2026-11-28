@@ -134,6 +134,50 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(await layers(), { ink: 'hidden', print: '1' }, 'The native name must take over at rest')
   })
 
+  await t.test('keeps the name and signature on the bio type scale after rotation', async (subtest) => {
+    const phone = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } })
+    subtest.after(() => phone.close())
+    await phone.goto(site.origin)
+    await phone.waitForFunction(() => window.next?.router?.isReady)
+    await phone.evaluate(() => document.fonts.ready.then(() => true))
+    const name = phone.getByRole('button', { name: 'Christian Anagnostou', exact: true })
+    await name.focus()
+    await name.locator('svg[data-ready]').waitFor({ state: 'attached' })
+
+    const measure = async () => {
+      return name.evaluate((button) => {
+        const print = button.querySelector('.print')
+        const text = getComputedStyle(print)
+        const copy = getComputedStyle(button.closest('section').querySelector('p'))
+        const svg = button.querySelector('svg')
+        const size = parseFloat(text.fontSize)
+        return {
+          size,
+          ink: svg.getScreenCTM().a,
+          sameType: text.fontSize === copy.fontSize && text.fontWeight === copy.fontWeight,
+          // The printed SVG contours are in 200 units/em. A different weight also has a different advance.
+          advanceError: Math.abs(print.getBoundingClientRect().width - (svg.viewBox.baseVal.width / 200) * size),
+        }
+      })
+    }
+    const portrait = await measure()
+    await phone.setViewportSize({ width: 844, height: 390 })
+    const landscape = await measure()
+    assert.deepEqual(landscape, portrait, 'Rotation alone should not change the type or the artwork')
+
+    await phone.evaluate(() => {
+      const root = document.documentElement
+      root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * 1.25}px`
+    })
+    const larger = await measure()
+    for (const state of [portrait, landscape, larger]) {
+      assert.ok(state.sameType, 'The printed name must match both the size and weight of the bio')
+      assert.ok(state.advanceError < 1, 'The outlines must match the advance of the real printed name')
+    }
+    assert.ok(Math.abs(larger.size / landscape.size - 1.25) < 0.01, 'Text should follow the reader font size')
+    assert.ok(Math.abs(larger.ink / landscape.ink - 1.25) < 0.01, 'The signature should scale with the text')
+  })
+
   await t.test('blends prints while dragging and settles on a whole photograph after release', async () => {
     await page.reload()
     const gallery = page.getByRole('link', { name: 'Photos', exact: true })

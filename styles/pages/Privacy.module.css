@@ -5,14 +5,13 @@
 }
 
 .copy {
-  color: var(--text);
-  font-size: 0.94rem;
-  line-height: 1.6;
+  p {
+    line-height: var(--leading-reading);
+  }
   h2 {
     margin: 1.75rem 0 0.5rem;
-    font-size: 1rem;
+    font-size: var(--type-body);
     font-weight: 500;
-    color: var(--heading);
   }
   p + p {
     margin-top: 0.75rem;

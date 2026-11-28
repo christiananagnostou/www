@@ -6,9 +6,9 @@
   border-radius: var(--border-radius-md);
   background: var(--dark-bg);
 
-  * {
+  h2 {
     font-weight: 200;
-    font-size: 0.95rem;
+    font-size: inherit;
   }
 
   :global(.homepage-box__title) {

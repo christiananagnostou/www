@@ -1,5 +1,6 @@
 .giantsSlotContainer {
   position: relative;
+  font-weight: bold;
 }
 
 .slot {
@@ -23,6 +24,7 @@
   svg {
     height: 100%;
     width: 100%;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- Giants logo ink, not text. */
     color: #fd5a1e;
   }
 }
@@ -40,15 +42,14 @@
   text-align: left;
 
   em {
-    font-weight: normal;
     font-family: 'Georgia', serif;
     letter-spacing: 0.03em;
   }
 
   h1 {
     margin: 0 0 0.75rem;
-    font-weight: 200;
-    font-size: 1.1rem;
+    font-weight: inherit;
+    font-size: inherit;
   }
 
   hr {
@@ -59,9 +60,6 @@
 
   p {
     margin: 0 0 1rem;
-    font-weight: normal;
-    font-size: 0.95rem;
-    line-height: 1.5rem;
 
     &:last-of-type {
       margin: 0;

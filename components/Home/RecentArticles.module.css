@@ -11,7 +11,6 @@
   composes: box from './HomepageBox.module.css';
   flex: 1;
   min-width: 0;
-  color: var(--text);
 
   @media (width > 768px) {
     min-width: 70%;
@@ -37,7 +36,7 @@
 
         &:hover .recentArticle__title,
         &:active .recentArticle__title {
-          color: var(--heading);
+          color: var(--text-strong);
           text-decoration: underline solid var(--text);
         }
       }
@@ -45,10 +44,9 @@
       .recentArticle__summary {
         margin-top: 0.25rem;
         font-weight: normal;
-        font-size: 0.8rem;
-        color: var(--text-dark);
+        font-size: var(--type-secondary);
+        color: var(--text-muted);
         text-decoration: none;
-        line-height: 1.5;
       }
     }
   }

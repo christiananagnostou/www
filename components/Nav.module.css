@@ -65,7 +65,7 @@
     width: 22px;
     height: 1px;
     border-radius: 1px;
-    background: var(--text-dark);
+    background: var(--text-muted);
     transition:
       transform 0.3s ease,
       opacity 0.3s ease;
@@ -135,8 +135,8 @@
     padding: 0.75rem 1rem;
     border: none;
     background: none;
-    font-size: 1rem;
-    color: var(--heading);
+    font-size: var(--type-body);
+    color: var(--text-strong);
     text-decoration: none;
     cursor: pointer;
     transition: color 0.3s;
@@ -246,7 +246,6 @@
 
     li a {
       padding: 0.5rem 1rem;
-      font-size: 0.95rem;
       &::after {
         content: none;
       }

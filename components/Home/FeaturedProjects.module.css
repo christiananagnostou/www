@@ -12,8 +12,8 @@
     align-items: center;
     gap: 0.4rem;
     min-height: max(44px, 2.75rem);
-    font-size: 0.9rem;
-    color: var(--heading);
+    font-size: var(--type-secondary);
+    color: var(--text-strong);
     text-underline-offset: 0.22em;
     /* Motion owns opacity; letting link CSS transition it replays the entrance in Firefox. */
     transition-property: color, text-decoration-color;

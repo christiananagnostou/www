@@ -6,11 +6,7 @@
   max-width: var(--max-w-screen);
   margin: 2rem auto 4rem;
   padding: 0 1rem;
-  color: var(--text);
   font-variant-numeric: tabular-nums;
-}
-.page span {
-  font-weight: inherit;
 }
 .page button {
   border: 0;
@@ -25,7 +21,7 @@
   outline-offset: 3px;
 }
 .page h2 {
-  font-size: 1.05rem;
+  font-size: var(--type-body);
   font-weight: 550;
   line-height: 1.3;
 }
@@ -41,6 +37,7 @@
 .periods {
   grid-area: 1 / 2;
   display: flex;
+  flex-wrap: wrap;
 }
 .periods button,
 .unitSwitch button {
@@ -50,8 +47,8 @@
   min-height: 44px;
   padding: 0 0.5rem;
   border-radius: var(--border-radius-sm);
-  color: var(--text-dark);
-  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-size: var(--type-secondary);
 }
 .periods button::before,
 .unitSwitch button::before {
@@ -62,7 +59,7 @@
   border-radius: inherit;
 }
 .page button[aria-pressed='true'] {
-  color: var(--heading);
+  color: var(--text-strong);
 }
 .page button[aria-pressed='true']::before {
   background: var(--accent);
@@ -77,6 +74,7 @@
 .listHeading,
 .chartNote {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
@@ -84,8 +82,8 @@
 .panelHeader p,
 .empty p {
   margin-top: 0.35rem;
-  color: var(--text-dark);
-  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-size: var(--type-secondary);
   line-height: 1.45;
 }
 .unitSwitch {
@@ -113,8 +111,8 @@
 .chartNote,
 .scale,
 .ticks {
-  color: var(--text-dark);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
 }
 .legend i {
   width: 0.42rem;
@@ -159,7 +157,7 @@
   border-top-style: solid;
 }
 .average {
-  stroke: var(--heading);
+  stroke: var(--text-strong);
   stroke-width: 1.5;
   stroke-dasharray: 3 4;
   fill: none;
@@ -174,7 +172,7 @@
 .cursor {
   position: absolute;
   inset-block: 0;
-  border-left: 1px solid var(--heading);
+  border-left: 1px solid var(--text-strong);
   pointer-events: none;
 }
 .ticks {
@@ -188,7 +186,6 @@
   grid-column: 1 / -1;
   min-height: 1.25rem;
   margin-top: 0.85rem;
-  font-size: 0.77rem;
 }
 .averageKey {
   flex-shrink: 0;
@@ -211,20 +208,20 @@
 .totals dt,
 .trends dt,
 .measurements dt {
-  font-size: 0.78rem;
-  color: var(--text-dark);
+  font-size: var(--type-caption);
+  color: var(--text-muted);
 }
 .totals dd {
   margin-top: 0.24rem;
-  color: var(--heading);
-  font-size: clamp(1.15rem, 2.5vw, 1.52rem);
+  color: var(--text-strong);
+  font-size: var(--type-heading);
   line-height: 1.25;
   letter-spacing: -0.025em;
 }
 .totals small {
-  font-size: 0.78rem;
+  font-size: var(--type-caption);
   letter-spacing: normal;
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .disciplines {
   margin-top: 2.7rem;
@@ -233,8 +230,8 @@
   padding-bottom: 0.82rem;
 }
 .listHeading span {
-  font-size: 0.78rem;
-  color: var(--text-dark);
+  font-size: var(--type-caption);
+  color: var(--text-muted);
 }
 .sportList {
   list-style: none;
@@ -269,8 +266,8 @@
   width: 100%;
 }
 .sportTitle {
-  font-size: 1rem;
-  color: var(--heading);
+  font-size: var(--type-body);
+  color: var(--text-strong);
   line-height: 1.3;
 }
 .sportList h3 {
@@ -279,17 +276,17 @@
 .sportTitle small {
   display: block;
   padding-top: 0.2rem;
-  font-size: 0.78rem;
+  font-size: var(--type-caption);
 }
 .sportRow small,
 .chevron {
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-weight: normal;
 }
 :where(.sportRow) .distance,
 :where(.sportRow) .share {
   color: var(--text);
-  font-size: 0.88rem;
+  font-size: var(--type-secondary);
   font-weight: normal;
 }
 .distance {
@@ -302,7 +299,7 @@
 }
 .share small,
 .distance small {
-  font-size: 0.76rem;
+  font-size: var(--type-caption);
 }
 .share i {
   width: 5.7rem;
@@ -331,8 +328,8 @@
   margin: 0.15rem 0 1.2rem 7.85rem;
 }
 .noSessions {
-  font-size: 0.875rem;
-  color: var(--text-dark);
+  font-size: var(--type-secondary);
+  color: var(--text-muted);
 }
 .trends {
   display: grid;
@@ -342,7 +339,7 @@
 .trends dd,
 .measurements dd {
   margin-top: 0.25rem;
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
 }
 .spark {
   border-bottom: 1px solid var(--accent);
@@ -360,8 +357,8 @@
   padding: 1rem 0 0.5rem;
 }
 .readings {
-  font-size: 0.82rem;
-  color: var(--text-dark);
+  font-size: var(--type-secondary);
+  color: var(--text-muted);
 }
 .readings summary {
   width: fit-content;
@@ -389,13 +386,13 @@
   position: sticky;
   top: 0;
   background: var(--body-bg);
-  color: var(--heading);
+  color: var(--text-strong);
 }
 @media (hover: hover) and (pointer: fine) {
   .periods button:hover,
   .unitSwitch button:hover,
   .readings summary:hover {
-    color: var(--heading);
+    color: var(--text-strong);
   }
   .sportRow:hover .sportTitle,
   .sportRow:hover .chevron {
@@ -437,7 +434,7 @@
 }
 @media (width <= 600px) {
   .page .heading {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-bottom: 1.6rem;
   }
   .periods {

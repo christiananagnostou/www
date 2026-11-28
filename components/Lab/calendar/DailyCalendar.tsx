@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react'
 import type { Dayjs } from 'dayjs'
 import dayjs from 'dayjs'
 import advancedFormat from 'dayjs/plugin/advancedFormat'
@@ -7,8 +6,15 @@ import utc from 'dayjs/plugin/utc'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import DailyEvent from './DailyEvent'
-import { HOUR_BAR_HEIGHT } from './utils'
-import { addMinutes, computeLayoutStyles, dateToTime, formatTime, getRandomColor, timeToPx } from './utils'
+import {
+  addMinutes,
+  computeLayoutStyles,
+  formatEventTimeRange,
+  formatTime,
+  getRandomColor,
+  hourLength,
+  hoursIntoDay,
+} from './utils'
 
 import styles from './Calendar.module.css'
 
@@ -36,10 +42,18 @@ export type DailyEventT = ReturnType<typeof createEventItem>
 const DailyCalendar = () => {
   const isTouchActiveRef = useRef(false)
   const eventListRef = useRef<HTMLDivElement>(null)
+  const firstHour = useRef<HTMLDivElement>(null)
 
   const [dailyEvents, setDailyEvents] = useState<DailyEventT[]>([])
   const [newEvent, setNewEvent] = useState<DailyEventT | null>(null)
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null)
+  const [focusedEventId, setFocusedEventId] = useState<number | null>(null)
+  const inspectedEvent = dailyEvents.find(({ id }) => id === (focusedEventId ?? selectedEventId))
+
+  const clearInspection = () => {
+    setSelectedEventId(null)
+    setFocusedEventId(null)
+  }
 
   const updateDailyEvent = useCallback((dailyEvent: DailyEventT) => {
     setDailyEvents((prev) => prev.map((evt) => (evt.id === dailyEvent.id ? dailyEvent : evt)))
@@ -54,17 +68,12 @@ const DailyCalendar = () => {
   }, [])
 
   const pointerEventToDate = (e: MouseEvent | TouchEvent): Dayjs => {
-    const topPos = eventListRef.current?.getBoundingClientRect().top || 0
-    const scrollTop = eventListRef.current?.scrollTop || 0
+    const row = firstHour.current?.getBoundingClientRect()
+    if (!row?.height) return DATE.startOf('day')
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
-
-    // Calculate the y-position of the mouse event relative to the event list, adjusted for scrolling
-    const elemY = Math.max(0, clientY - topPos + scrollTop)
-    const hour = Math.floor(elemY / HOUR_BAR_HEIGHT)
-    const mins = elemY % HOUR_BAR_HEIGHT
-    const intervalMins = mins - (mins % BAR_INTERVAL_MINS)
-
-    return DATE.startOf('day').hour(hour).minute(intervalMins).second(0).millisecond(0)
+    const minutes = ((clientY - row.top) / row.height) * 60
+    const slot = Math.floor(Math.max(0, Math.min(minutes, HOURS.length * 60 - 1)) / BAR_INTERVAL_MINS)
+    return DATE.startOf('day').minute(slot * BAR_INTERVAL_MINS)
   }
 
   const startDragCreation = (
@@ -111,8 +120,7 @@ const DailyCalendar = () => {
     if (!(mouseDownEvent.nativeEvent.target as HTMLElement).hasAttribute('data-list-events')) return
 
     mouseDownEvent.nativeEvent.preventDefault()
-    setSelectedEventId(null)
-
+    clearInspection()
     startDragCreation(mouseDownEvent, 'mousemove', 'mouseup')
   }
 
@@ -120,7 +128,7 @@ const DailyCalendar = () => {
     if (!(touchStartEvent.nativeEvent.target as HTMLElement).hasAttribute('data-list-events')) return
 
     touchStartEvent.nativeEvent.preventDefault() // Lock scrolling on the event list
-    setSelectedEventId(null)
+    clearInspection()
     isTouchActiveRef.current = true
 
     // Start a hold timer
@@ -141,9 +149,10 @@ const DailyCalendar = () => {
   }
 
   useEffect(() => {
-    if (!eventListRef.current) return
-    // Scroll to the current time
-    eventListRef.current.scrollTop = timeToPx(dateToTime(DATE)) - eventListRef.current.clientHeight / 2
+    const list = eventListRef.current
+    if (list && firstHour.current) {
+      list.scrollTop = hoursIntoDay(DATE) * firstHour.current.getBoundingClientRect().height - list.clientHeight / 2
+    }
   }, [])
 
   // Compute layout for all events (include newEvent if active)
@@ -151,13 +160,18 @@ const DailyCalendar = () => {
   const layoutMapping = computeLayoutStyles(allEvents)
 
   return (
-    <div style={{ '--hour-bar-height': `${HOUR_BAR_HEIGHT}px` } as CSSProperties} className={styles.calendar}>
+    <div className={styles.calendar}>
       <div className={styles.stickyHeader}>
         <span className={styles.timezone}>{DATE.format('z')}</span>
         <div className={styles.dateWrap}>
           <div className={styles.currentDay}>{WEEKDAYS[DATE.day()].substring(0, 3)}</div>
           <div className={styles.currentDate}>{DATE.date()}</div>
         </div>
+        {inspectedEvent && (
+          <span className={styles.eventDetail}>
+            {formatEventTimeRange(inspectedEvent.start, inspectedEvent.end).full}
+          </span>
+        )}
       </div>
 
       <div
@@ -175,8 +189,9 @@ const DailyCalendar = () => {
               deleteDailyEvent={deleteDailyEvent}
               layoutStyle={layoutMapping[dailyEvent.id]}
               pointerEventToDate={pointerEventToDate}
-              selectedEventId={selectedEventId}
-              setSelectedEventId={setSelectedEventId}
+              selected={selectedEventId === dailyEvent.id}
+              onSelect={setSelectedEventId}
+              onFocusChange={setFocusedEventId}
               updateDailyEvent={updateDailyEvent}
             />
           ))}
@@ -186,12 +201,18 @@ const DailyCalendar = () => {
         </div>
 
         {/* Current Time */}
-        <div className={styles.currentTimeBar} id="CurrentTime" style={{ top: timeToPx(dateToTime(dayjs())) }} />
+        <div className={styles.currentTimeBar} id="CurrentTime" style={{ top: hourLength(hoursIntoDay(dayjs())) }} />
 
         {/* Hours */}
         <div>
           {HOURS.map((hour) => (
-            <div className={styles.hourBar} key={hour} data-hour={hour} data-list-events>
+            <div
+              className={styles.hourBar}
+              key={hour}
+              ref={hour === 0 ? firstHour : undefined}
+              data-hour={hour}
+              data-list-events
+            >
               <span className={styles.hourBarTime} data-list-events>
                 {formatTime(hour)}
               </span>

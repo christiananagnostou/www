@@ -104,6 +104,17 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 
 ## CSS
 
+### Typography
+
+- Most text needs no declaration. Body copy, page intros, and article prose inherit `--type-body`. Paragraphs use `--leading-copy` by default; long-form prose uses `--leading-reading`. Inline spans inherit weight; use `strong` for emphasis.
+- Use `--type-secondary` for summaries and controls, `--type-caption` for dates, metadata, and diagram labels, and `--type-heading` for standard page headings. Reuse `Heading` on index pages.
+- Reserve `--type-title` for editorial titles/section headings and `--type-display` for all project heroes, including split layouts. Editable fields use `--type-field` to avoid iPhone focus zoom.
+- The scale lives in `styles/globals.css`. For example, use `font-size: var(--type-secondary)`, not a local rem value, a breakpoint override, or an inline JSX size. Stylelint enforces the published roles. SVG artwork may use its own drawing coordinates.
+- Text color normally inherits. Use `--text` for body copy, `--text-muted` for page subtitles and metadata, and `--text-strong` for headings or emphasis. Reserve `--text-contrast` for high-contrast controls and overlays, and `--text-error` for errors. Style the direct subtitle in `Heading`, not every paragraph after an `h1`.
+- Define shared text roles only in `styles/globals.css`. Project accents, charts, SVG artwork, and syntax highlighting keep their own palettes; don't add a global role for a one-off color.
+
+### Stylesheets
+
 - Colocate component styles in `.module.css`; route styles live in `styles/pages/`. Global tokens and resets belong in `styles/globals.css`.
 - Use data attributes for finite states and inline styles or CSS custom properties for values computed at runtime.
 - Use nested selectors sparingly; keep specificity low.
@@ -111,7 +122,7 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 - `stylelint` rules enforce:
   - No named colors; prefer hex.
   - Long hex format (e.g., `#ffffff`).
-  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `vw`, `vh`, `deg`.
+  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `ch`, `vw`, `vh`, `cqw`, `deg`.
   - No unknown properties/selectors.
 
 ## Naming
