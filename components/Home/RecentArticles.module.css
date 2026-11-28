@@ -45,10 +45,9 @@
       .recentArticle__summary {
         margin-top: 0.25rem;
         font-weight: normal;
-        font-size: 0.8rem;
+        font-size: var(--type-secondary);
         color: var(--text-dark);
         text-decoration: none;
-        line-height: 1.5;
       }
     }
   }

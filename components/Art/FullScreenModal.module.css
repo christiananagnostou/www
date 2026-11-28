@@ -44,7 +44,7 @@
   gap: 0.75rem;
   padding: 0.75rem 1rem;
   color: var(--text-dark);
-  font-size: 0.85rem;
+  font-size: var(--type-secondary);
   font-variant-numeric: tabular-nums;
 
   strong {

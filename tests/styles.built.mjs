@@ -14,16 +14,34 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
   t.after(() => browser.close())
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
-  await t.test('keeps descriptions at their authored size on rotation and respects larger text', async () => {
-    for (const path of ['/articles', '/bookmarklets']) {
+  await t.test('shares body and summary sizes across pages, rotation, and larger text', async () => {
+    const size = (selector) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+    await page.goto(site.origin)
+    const body = await size('main h1 + p')
+    const summary = await size('main a[href^="/article/"] p + p')
+    assert.ok(summary < body, 'A summary is subordinate to body copy')
+    for (const [path, excerpt] of [
+      ['/articles', 'p.summary'],
+      ['/bookmarklets', 'p.summary'],
+      ['/projects', 'li a[href^="/work/"] p'],
+    ]) {
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(site.origin + path)
       const sizes = () =>
         page
-          .locator('main h1 + p, main p.summary')
+          .locator(`main h1 + p, main ${excerpt}`)
           .evaluateAll((items) => items.map((el) => parseFloat(getComputedStyle(el).fontSize)))
       const portrait = await sizes()
       assert.ok(portrait.length >= 2, `Checked the intro and item descriptions on ${path}`)
+      assert.equal(portrait[0], body, `The ${path} intro matches the homepage bio`)
+      assert.ok(
+        portrait.slice(1).every((value) => value === summary),
+        `Shared summary size on ${path}`
+      )
       await page.setViewportSize({ width: 844, height: 390 })
       assert.deepEqual(await sizes(), portrait, `Rotation should not change the type scale on ${path}`)
 
@@ -33,10 +51,27 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
       })
       const larger = await sizes()
       assert.ok(
-        larger.every((size, i) => Math.abs(size / portrait[i] - 1.25) < 0.01),
+        larger.every((value, i) => Math.abs(value / portrait[i] - 1.25) < 0.01),
         `Larger text on ${path}`
       )
     }
+    await page.goto(site.origin + '/article/leading-with-agents')
+    assert.equal(await size('main article p'), body, 'Reading prose must not shrink again on small screens')
+    await page.goto(site.origin + '/contact')
+    assert.equal(await size('main h1 + p'), body)
+    assert.ok((await size('input[type="email"]')) >= 16, 'iPhone should not zoom to focus a small text field')
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    for (const path of ['/fitness', '/work/imgpress']) {
+      await page.goto(site.origin + path)
+      const overflow = await page.evaluate(() => {
+        const root = document.documentElement
+        root.style.fontSize = `${2 * parseFloat(getComputedStyle(root).fontSize)}px`
+        return root.scrollWidth - root.clientWidth
+      })
+      assert.ok(overflow <= 1, `The whole ${path} page should still fit at 200% text size`)
+    }
+
     // Desktop Firefox doesn't implement iOS autosizing. Check the optimized CSS, where Safari's prefix can be stripped.
     const urls = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => links.map((link) => link.href))
     const sheets = await Promise.all(urls.map(async (url) => (await page.request.get(url)).text()))

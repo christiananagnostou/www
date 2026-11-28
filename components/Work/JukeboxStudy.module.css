@@ -7,7 +7,7 @@
   footer {
     color: var(--text-dark);
     margin-top: 2rem;
-    font-size: 0.85rem;
+    font-size: var(--type-secondary);
   }
   header {
     margin: 2.8rem 0 1.75rem;
@@ -20,13 +20,13 @@
     line-height: 1.05;
   }
   h1 {
-    font-size: clamp(3.4rem, 9vw, 5.4rem);
+    font-size: var(--type-display);
   }
   h2 {
-    font-size: clamp(1.45rem, 4vw, 1.85rem);
+    font-size: var(--type-title);
   }
   p {
-    line-height: 1.65;
+    line-height: var(--leading-reading);
     margin-top: 0.85rem;
   }
   img {
@@ -41,7 +41,7 @@
   gap: 1.25rem;
   align-items: center;
   margin-top: 1.25rem;
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
   a {
     color: var(--project-color);
     text-underline-offset: 0.25em;
@@ -91,7 +91,7 @@
     margin: 0;
   }
   dd {
-    font-size: 0.85rem;
+    font-size: var(--type-secondary);
     color: var(--text);
   }
   kbd {
@@ -101,7 +101,7 @@
     border-bottom-width: 2px;
     border-radius: 4px;
     color: var(--project-color);
-    font-size: 0.78rem;
+    font-size: var(--type-caption);
   }
 }
 
@@ -133,7 +133,7 @@
 }
 .page header p {
   max-width: 34rem;
-  font-size: 1.1rem;
+  line-height: var(--leading-copy);
 }
 .page a:focus-visible {
   outline: 2px solid var(--project-color);

@@ -1,5 +1,6 @@
 .giantsSlotContainer {
   position: relative;
+  font-weight: bold;
 }
 
 .slot {
@@ -37,11 +38,9 @@
   border: 1px solid var(--accent);
   border-radius: var(--border-radius-md);
   background: var(--dark-bg);
-  font-size: 1.1rem;
   text-align: left;
 
   em {
-    font-weight: normal;
     font-family: 'Georgia', serif;
     letter-spacing: 0.03em;
   }
@@ -61,7 +60,6 @@
   p {
     margin: 0 0 1rem;
     font-weight: normal;
-    line-height: 1.5rem;
 
     &:last-of-type {
       margin: 0;

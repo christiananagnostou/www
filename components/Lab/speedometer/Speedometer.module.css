@@ -65,7 +65,7 @@
   bottom: 50%;
   left: 50%;
   font-weight: bold;
-  font-size: 0.65rem;
+  font-size: var(--type-diagram);
   color: var(--off-white);
   white-space: nowrap;
   pointer-events: none;
@@ -121,12 +121,12 @@
 }
 
 .speedText {
-  font-size: 1rem;
+  font-size: var(--type-body);
   color: var(--off-white);
 }
 
 .throttleText {
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
   color: var(--text-dark);
 }
 

@@ -27,7 +27,7 @@
   padding: 0.4rem 0.5rem;
   border-radius: var(--border-radius-sm);
   color: var(--text-dark);
-  font-size: 0.8rem;
+  font-size: var(--type-secondary);
   line-height: 1.25;
   text-decoration: none;
 }
@@ -72,21 +72,19 @@
   text-decoration: none;
 }
 .row h2 {
-  font-size: 1rem;
+  font-size: var(--type-body);
   color: var(--heading);
   font-weight: 500;
 }
-.row p,
-.year {
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--text-dark);
-}
 .row p {
+  font-size: var(--type-secondary);
+  color: var(--text-dark);
   margin-top: 0.25rem;
   max-width: 30.25em;
 }
 .year {
+  font-size: var(--type-caption);
+  color: var(--text-dark);
   white-space: nowrap;
   align-self: start;
   font-variant-numeric: tabular-nums;
@@ -106,7 +104,7 @@
   width: fit-content;
   margin-top: 0.65rem;
   color: var(--text-dark);
-  font-size: 0.75rem;
+  font-size: var(--type-caption);
 }
 .detail b {
   font-weight: 500;

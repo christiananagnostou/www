@@ -47,7 +47,7 @@
 .timezone {
   position: relative;
   padding-bottom: 0.25rem;
-  font-size: 8px;
+  font-size: var(--type-diagram);
   text-align: center;
 }
 
@@ -61,18 +61,18 @@
 .currentDay {
   margin-bottom: 2px;
   font-weight: 600;
-  font-size: 11px;
+  font-size: var(--type-caption);
   color: var(--blue);
   text-transform: uppercase;
 }
 
 .currentDate {
   display: grid;
-  width: 30px;
-  height: 30px;
+  min-width: 2em;
+  min-height: 2em;
   border-radius: 100%;
   background: var(--blue);
-  font-size: 18px;
+  font-size: var(--type-body);
   color: var(--header-curr-date-color);
   place-items: center;
 }
@@ -100,10 +100,9 @@
 .hourBarTime {
   position: relative;
   display: block;
-  height: 12px;
   padding-left: 0.5rem;
-  font-size: 12px;
-  line-height: 12px;
+  font-size: var(--type-caption);
+  line-height: 1;
   user-select: none;
   transform: translateY(-50%);
 }
@@ -136,7 +135,7 @@
   height: 100%;
   padding: 0.05rem 0.5rem;
   font-weight: bold;
-  font-size: 10px;
+  font-size: var(--type-diagram);
 }
 
 .dailyEventInner {

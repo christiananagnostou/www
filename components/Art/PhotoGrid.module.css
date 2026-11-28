@@ -53,12 +53,12 @@
   }
 
   :global(.title) {
-    font-size: 1rem;
+    font-size: var(--type-body);
     color: #ffffff;
   }
 
   :global(.date) {
-    font-size: 0.8rem;
+    font-size: var(--type-caption);
     color: var(--text-light);
   }
 
@@ -70,7 +70,7 @@
 
   :global(.tags) button {
     padding: 2px 5px;
-    font-size: 0.7rem;
+    font-size: var(--type-caption);
     border: 1px solid var(--accent);
     border-radius: var(--border-radius-sm);
     cursor: pointer;

@@ -20,7 +20,7 @@
 
 .title {
   min-width: max-content;
-  font-size: 1rem;
+  font-size: var(--type-body);
 }
 
 .label {
@@ -31,7 +31,7 @@
 .zoomTitle {
   margin-right: 0.5rem;
   font-weight: 300;
-  font-size: 0.875rem;
+  font-size: var(--type-secondary);
 }
 
 .zoomInput {
@@ -147,7 +147,7 @@
 .legendItem {
   display: flex;
   align-items: center;
-  font-size: 0.875rem;
+  font-size: var(--type-secondary);
 }
 
 .legendColor {

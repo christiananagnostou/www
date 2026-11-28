@@ -25,10 +25,6 @@
     outline-offset: 0.25rem;
   }
 
-  :global(.print) {
-    font-weight: inherit;
-  }
-
   @media screen and (prefers-reduced-motion: reduce) {
     &:is([data-ink], :focus-visible) {
       :global(.print) {

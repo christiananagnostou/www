@@ -15,7 +15,7 @@
   align-items: start;
   justify-content: space-between;
   margin-bottom: 4rem;
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
 
   a {
     display: flex;
@@ -62,7 +62,6 @@
   }
 
   span {
-    font-weight: inherit;
     min-width: max-content;
   }
 }
@@ -73,16 +72,9 @@
   text-align: left;
 
   h1 {
-    font-size: 2rem;
+    font-size: var(--type-title);
     margin-bottom: 1.5rem;
     font-weight: 500;
-  }
-
-  @media (max-width: 768px) {
-    padding: 0;
-    h1 {
-      font-size: 1.75rem;
-    }
   }
 }
 
@@ -106,9 +98,20 @@
     margin: 1rem 0;
   }
 
+  > :where(p, ol, ul, blockquote) {
+    max-inline-size: 70ch;
+  }
+
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 500;
+  }
+
   p {
     font-weight: 300;
-    line-height: 1.8;
+    line-height: var(--leading-reading);
     color: var(--text);
   }
 
@@ -154,7 +157,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    line-height: 1.8;
+    line-height: var(--leading-reading);
     list-style-position: inside;
 
     li {
@@ -199,7 +202,7 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
       backdrop-filter: blur(10px);
       width: 220px;
-      font-size: 0.8em;
+      font-size: var(--type-secondary);
       float: left;
       margin-left: calc(-220px - 2rem);
       overflow: hidden;
@@ -422,9 +425,5 @@
   :global(.hljs-punctuation),
   :global(.hljs-tag) {
     /* purposely ignored */
-  }
-
-  @media (max-width: 1000px) {
-    font-size: 90%;
   }
 }

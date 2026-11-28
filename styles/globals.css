@@ -9,6 +9,19 @@
   --nav-height: 50px;
   --max-w-screen: 800px;
 
+  /* Choose by purpose, not by viewport. Body is the default for new UI. */
+  --type-body: 1rem;
+  --type-secondary: 0.875rem;
+  --type-caption: 0.75rem;
+  --type-heading: 1.25rem;
+  --type-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --type-display: clamp(2.5rem, 1.75rem + 6vw, 5.25rem);
+  --type-display-compact: min(var(--type-display), 3.75rem);
+  --type-diagram: 0.7rem;
+  --type-field: max(16px, var(--type-body));
+  --leading-copy: 1.5;
+  --leading-reading: 1.7;
+
   /* Border Radius Variables */
   --border-radius-xs: 2px;
   --border-radius-sm: 4px;
@@ -71,6 +84,7 @@ html {
   }
 
   @media (width <= 1200px) {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- This scales all rem-based layout, not a text role. */
     font-size: 95%;
   }
 }
@@ -83,6 +97,35 @@ body {
 
 .site {
   font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: var(--type-body);
+}
+
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:where(button) {
+  font-size: inherit;
+}
+
+:where(input, select, textarea) {
+  font-size: var(--type-field);
+}
+
+:where(h1, h2) {
+  font-size: var(--type-heading);
+}
+
+:where(h3, h4, h5, h6) {
+  font-size: var(--type-body);
+}
+
+:where(small, figcaption) {
+  font-size: var(--type-caption);
+}
+
+:where(p) {
+  line-height: var(--leading-copy);
 }
 
 .body-dragging {
@@ -100,9 +143,6 @@ h6 {
 
 p {
   color: var(--text);
-}
-span {
-  font-weight: bold;
 }
 a {
   font-family: inherit;

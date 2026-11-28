@@ -17,14 +17,12 @@
     max-width: 34rem;
     margin: 0.85rem 0 1rem;
     font-weight: normal;
-    font-size: clamp(2.35rem, 8vw, 5.4rem);
+    font-size: var(--type-display);
     line-height: 0.96;
   }
 
   p {
     max-width: 680px;
-    font-size: 1rem;
-    line-height: 1.6;
     color: var(--text);
   }
 }
@@ -70,19 +68,16 @@
   span {
     color: var(--project-accent);
     font-weight: 500;
-    font-size: 0.72rem;
+    font-size: var(--type-caption);
     text-transform: uppercase;
   }
 
   h2 {
     font-weight: normal;
-    font-size: 1.35rem;
   }
 
   p {
     max-width: 360px;
-    font-size: 0.92rem;
-    line-height: 1.55;
   }
 }
 
@@ -103,7 +98,7 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--type-secondary);
     cursor: pointer;
     transition:
       border-color 0.2s ease,
@@ -158,7 +153,7 @@
   margin-bottom: 0.9rem;
   color: var(--heading);
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
-  font-size: 0.84rem;
+  font-size: var(--type-secondary);
   line-height: 1.55;
 
   span {
@@ -173,7 +168,7 @@
   margin: 0;
   color: var(--text);
   font-family: 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
-  font-size: 0.78rem;
+  font-size: var(--type-caption);
   line-height: 1.5;
   white-space: pre-wrap;
 
@@ -187,7 +182,7 @@
   flex-wrap: wrap;
   gap: 0.65rem 1rem;
   color: var(--text-dark);
-  font-size: 0.75rem;
+  font-size: var(--type-caption);
   text-transform: uppercase;
 
   span {
@@ -209,7 +204,7 @@
     border: 1px solid var(--accent);
     border-radius: var(--border-radius-sm);
     color: var(--heading);
-    font-size: 0.8rem;
+    font-size: var(--type-secondary);
     text-decoration: none;
 
     &:hover {
@@ -260,13 +255,11 @@
   h3 {
     color: var(--heading);
     font-weight: normal;
-    font-size: 0.95rem;
   }
 
   p {
     font-weight: 200;
-    font-size: 0.95rem;
-    line-height: 1.65;
+    line-height: var(--leading-reading);
   }
 }
 
@@ -294,14 +287,14 @@
   span {
     color: var(--text-dark);
     font-weight: normal;
-    font-size: 0.72rem;
+    font-size: var(--type-caption);
     text-transform: uppercase;
   }
 
   strong {
     color: var(--heading);
     font-weight: normal;
-    font-size: 0.85rem;
+    font-size: var(--type-secondary);
     line-height: 1.4;
   }
 }

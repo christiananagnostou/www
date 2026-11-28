@@ -1,6 +1,6 @@
 .back {
   display: inline-flex;
-  font-size: 0.85rem;
+  font-size: var(--type-secondary);
   color: var(--project-accent);
   text-decoration: none;
 

@@ -7,6 +7,11 @@
   padding: 0 1rem;
   margin: 2rem auto;
 
+  .successMessage,
+  .errorMessage {
+    font-size: var(--type-secondary);
+  }
+
   .successMessage {
     transition: opacity 0.3s ease;
     text-align: center;
@@ -31,7 +36,7 @@
 .privacyLink {
   margin-top: 0.25rem;
   padding: 0.25rem 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--type-secondary);
   line-height: 1.5;
   color: var(--text-dark);
   text-decoration-color: currentcolor;
@@ -53,10 +58,8 @@
     border: 1px solid var(--accent);
     border-radius: var(--border-radius-sm);
     padding: 0.5rem;
-    font-size: 1.1rem;
     font-weight: 300;
     color: var(--heading);
-    font-family: inherit;
     letter-spacing: 0.5px;
   }
   textarea {

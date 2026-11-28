@@ -135,7 +135,7 @@
     padding: 0.75rem 1rem;
     border: none;
     background: none;
-    font-size: 1rem;
+    font-size: var(--type-body);
     color: var(--heading);
     text-decoration: none;
     cursor: pointer;
@@ -246,7 +246,6 @@
 
     li a {
       padding: 0.5rem 1rem;
-      font-size: 0.95rem;
       &::after {
         content: none;
       }

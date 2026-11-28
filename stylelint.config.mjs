@@ -1,6 +1,13 @@
+import { readFileSync } from 'node:fs'
+
+// Derive the allowed values from the scale itself so adding a role is a single edit.
+const globals = readFileSync(new URL('./styles/globals.css', import.meta.url), 'utf8')
+const typeSizes = Array.from(globals.matchAll(/^\s*(--type-[a-z-]+):/gm), ([, name]) => `var(${name})`)
+
 /** @type {import('stylelint').Config} */
 export default {
   overrides: [
+    { files: ['styles/globals.css'], rules: { 'property-disallowed-list': null } },
     {
       files: ['**/*.module.css'],
       rules: {
@@ -11,6 +18,11 @@ export default {
   ],
   extends: ['stylelint-config-recommended'],
   rules: {
+    'declaration-property-value-allowed-list': [
+      { 'font-size': ['inherit', ...typeSizes], font: ['inherit'] },
+      { message: 'Inherit the text size or use a typography role from styles/globals.css.' },
+    ],
+    'property-disallowed-list': ['/^--type-/'],
     'at-rule-no-unknown': [true, { ignoreAtRules: ['extends'] }],
     'font-family-no-duplicate-names': true,
     'font-family-no-missing-generic-family-keyword': true,
@@ -39,7 +51,7 @@ export default {
     'value-no-vendor-prefix': true,
     'shorthand-property-no-redundant-values': true,
     'number-max-precision': 3,
-    'unit-allowed-list': ['px', '%', 's', 'ms', 'fr', 'rem', 'em', 'vw', 'vh', 'deg'],
+    'unit-allowed-list': ['px', '%', 's', 'ms', 'fr', 'rem', 'em', 'ch', 'vw', 'vh', 'deg'],
     'nesting-selector-no-missing-scoping-root': null,
   },
 }
