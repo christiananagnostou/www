@@ -160,30 +160,64 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
 
   const interactive = await browser.newPage({ hasTouch: true })
   await t.test('fits diagram captions and maps calendar input to the enlarged grid', async () => {
-    await interactive.setViewportSize({ width: 320, height: 800 })
+    await interactive.setViewportSize({ width: 1440, height: 900 })
     await interactive.goto(`${site.origin}/lab`)
     await interactive.waitForFunction(() => window.next?.router?.isReady)
+    const hour = interactive.locator('[data-hour="10"]')
+    const addEvent = async (x = 5) => {
+      const height = await hour.evaluate((el) => el.getBoundingClientRect().height)
+      await hour.click({ position: { x, y: height * 0.32 } })
+    }
+    const range = '10:15 AM – 10:30 AM'
+    const events = interactive.getByRole('button', { name: range, exact: true })
+    const detail = interactive.getByText(range, { exact: true })
+    const visibleParts = () =>
+      events.first().evaluate(async (button) => {
+        await Promise.all(button.parentElement.getAnimations().map((animation) => animation.finished))
+        const label = button.firstElementChild
+        const box = label.getBoundingClientRect()
+        return [...label.children]
+          .filter((part) => {
+            const ink = part.getBoundingClientRect()
+            return ink.top >= box.top - 1 && ink.bottom <= box.bottom + 1 && ink.right <= box.right + 1
+          })
+          .map((part) => part.textContent)
+      })
+    await addEvent(160)
+    await addEvent()
+    await events.nth(1).waitFor()
+    assert.deepEqual(await visibleParts(), ['10:15', '–10:30 AM'], 'Overlapping short events fit on one line')
+    await interactive.setViewportSize({ width: 320, height: 800 })
     await interactive.evaluate(() => {
       const root = document.documentElement
       root.style.fontSize = `${2 * parseFloat(getComputedStyle(root).fontSize)}px`
     })
-    const hour = interactive.locator('[data-hour="10"]')
-    const height = await hour.evaluate((el) => el.getBoundingClientRect().height)
-    await hour.click({ position: { x: 160, y: height * 0.55 } })
-    const event = interactive.getByText('10:30 AM - 10:45 AM', { exact: true })
+    assert.deepEqual(await visibleParts(), ['10:15'], 'A narrow card shows the start without a trailing dash')
+    await events.first().focus()
+    await detail.waitFor()
+    await events.first().press('Shift+Tab')
+    await detail.waitFor({ state: 'hidden' })
+    await events.first().tap()
+    await detail.waitFor()
     assert.ok(
-      await event.evaluate((p) => {
-        const text = document.createRange()
-        text.selectNodeContents(p)
-        const bounds = p.offsetParent.getBoundingClientRect()
-        const ink = text.getBoundingClientRect()
-        return ink.top >= bounds.top - 1 && ink.bottom <= bounds.bottom + 1 && ink.right <= bounds.right + 1
-      }),
-      'The shortest event must contain its full time range'
+      await events
+        .first()
+        .locator('span > span')
+        .first()
+        .evaluate((start) => start.scrollWidth <= start.clientWidth + 1),
+      'Selecting the event leaves its start legible beside the delete control'
     )
-    await event.click()
-    await interactive.getByRole('button', { name: 'Delete event' }).click()
-    await event.waitFor({ state: 'detached' })
+    await events.first().tap()
+    await detail.waitFor({ state: 'hidden' })
+    await events.first().press('Enter')
+    await events.first().press('Tab')
+    const remove = interactive.getByRole('button', { name: 'Delete event' })
+    assert.ok(await isFocused(remove))
+    await remove.press('Enter')
+    await events.nth(1).waitFor({ state: 'detached' })
+    await detail.waitFor({ state: 'hidden' })
+    await addEvent()
+    await events.nth(1).waitFor() // Hit testing still maps to the same 15-minute slot at 200%.
     const ticks = await interactive
       .getByRole('button', { name: 'Gas pedal' })
       .evaluate((pedal) =>

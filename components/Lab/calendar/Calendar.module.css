@@ -40,8 +40,26 @@
 .stickyHeader {
   display: grid;
   align-items: end;
-  grid-template-columns: var(--row-grid);
+  grid-template-columns: 3rem auto minmax(0, 1fr);
   border-bottom: 1px solid var(--border-color);
+
+  @container (width < 16em) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    .timezone,
+    .dateWrap,
+    .eventDetail {
+      padding-inline: 0.25rem;
+    }
+  }
+}
+
+.eventDetail {
+  align-self: center;
+  padding-inline: 0.5rem;
+  font-size: var(--type-caption);
+  line-height: 1.3;
+  text-align: end;
+  text-wrap: balance;
 }
 
 .timezone {
@@ -87,6 +105,9 @@
 
   @container (width < 14em) {
     --hour-bar-height: 9rem;
+    /* The taller slot can put Delete below the label instead of taking space from its start time. */
+    --event-action-top: 1.3em;
+    --event-action-space: 0px;
   }
 }
 
@@ -124,41 +145,80 @@
   z-index: 1;
   border-radius: 4px;
   background: var(--red);
+  font-size: var(--type-caption);
+  font-weight: bold;
+  color: var(--daily-event-text-color);
   transition:
     top 50ms ease-in-out,
     height 50ms ease-in-out,
     width 150ms ease-in-out,
     left 150ms ease-in-out;
 
-  &:global(.selected) {
+  &:has([aria-pressed='true']) {
     z-index: 4;
     box-shadow: 0 0 0 1px var(--border-color);
   }
 }
 
-.dailyEventRelative {
-  position: relative;
+.eventButton {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   height: 100%;
-  padding-inline: 0.25em;
-  font-weight: bold;
-  font-size: var(--type-caption);
+  padding: 0 0.25em;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    padding-inline-end: calc(var(--event-action-space, 14px) + 0.25em);
+  }
+
+  &:disabled {
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 }
 
-.dailyEventInner {
-  color: var(--daily-event-text-color);
-  p {
-    line-height: 1.3;
+.eventTime {
+  /* If the rest of the range won't fit alongside the start, move it wholly off the visible line. */
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  align-self: stretch;
+  height: 1.3em;
+  overflow: hidden;
+  line-height: 1.3;
+
+  > span {
+    flex: none;
+    white-space: pre;
+  }
+
+  > :first-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
 .deleteButton {
   position: absolute;
-  top: 0;
+  top: var(--event-action-top, 0);
   right: 0;
   margin: 0;
   padding: 0;
   border: none;
   background: none;
+  font: inherit;
   color: inherit;
   cursor: pointer;
   transition: opacity 0.2s ease-in-out;

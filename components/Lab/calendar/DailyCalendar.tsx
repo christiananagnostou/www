@@ -6,7 +6,15 @@ import utc from 'dayjs/plugin/utc'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import DailyEvent from './DailyEvent'
-import { addMinutes, computeLayoutStyles, formatTime, getRandomColor, hourLength, hoursIntoDay } from './utils'
+import {
+  addMinutes,
+  computeLayoutStyles,
+  formatEventTimeRange,
+  formatTime,
+  getRandomColor,
+  hourLength,
+  hoursIntoDay,
+} from './utils'
 
 import styles from './Calendar.module.css'
 
@@ -39,6 +47,13 @@ const DailyCalendar = () => {
   const [dailyEvents, setDailyEvents] = useState<DailyEventT[]>([])
   const [newEvent, setNewEvent] = useState<DailyEventT | null>(null)
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null)
+  const [focusedEventId, setFocusedEventId] = useState<number | null>(null)
+  const inspectedEvent = dailyEvents.find(({ id }) => id === (focusedEventId ?? selectedEventId))
+
+  const clearInspection = () => {
+    setSelectedEventId(null)
+    setFocusedEventId(null)
+  }
 
   const updateDailyEvent = useCallback((dailyEvent: DailyEventT) => {
     setDailyEvents((prev) => prev.map((evt) => (evt.id === dailyEvent.id ? dailyEvent : evt)))
@@ -105,8 +120,7 @@ const DailyCalendar = () => {
     if (!(mouseDownEvent.nativeEvent.target as HTMLElement).hasAttribute('data-list-events')) return
 
     mouseDownEvent.nativeEvent.preventDefault()
-    setSelectedEventId(null)
-
+    clearInspection()
     startDragCreation(mouseDownEvent, 'mousemove', 'mouseup')
   }
 
@@ -114,7 +128,7 @@ const DailyCalendar = () => {
     if (!(touchStartEvent.nativeEvent.target as HTMLElement).hasAttribute('data-list-events')) return
 
     touchStartEvent.nativeEvent.preventDefault() // Lock scrolling on the event list
-    setSelectedEventId(null)
+    clearInspection()
     isTouchActiveRef.current = true
 
     // Start a hold timer
@@ -153,6 +167,11 @@ const DailyCalendar = () => {
           <div className={styles.currentDay}>{WEEKDAYS[DATE.day()].substring(0, 3)}</div>
           <div className={styles.currentDate}>{DATE.date()}</div>
         </div>
+        {inspectedEvent && (
+          <span className={styles.eventDetail}>
+            {formatEventTimeRange(inspectedEvent.start, inspectedEvent.end).full}
+          </span>
+        )}
       </div>
 
       <div
@@ -170,8 +189,9 @@ const DailyCalendar = () => {
               deleteDailyEvent={deleteDailyEvent}
               layoutStyle={layoutMapping[dailyEvent.id]}
               pointerEventToDate={pointerEventToDate}
-              selectedEventId={selectedEventId}
-              setSelectedEventId={setSelectedEventId}
+              selected={selectedEventId === dailyEvent.id}
+              onSelect={setSelectedEventId}
+              onFocusChange={setFocusedEventId}
               updateDailyEvent={updateDailyEvent}
             />
           ))}

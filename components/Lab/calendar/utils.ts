@@ -4,7 +4,22 @@ import type { DailyEventT } from './DailyCalendar'
 
 export const hoursIntoDay = (date: Dayjs) => date.hour() + date.minute() / 60
 export const hourLength = (hours: number) => `calc(var(--hour-bar-height) * ${hours})`
-export const dateToTime = (date: Dayjs) => date.format(date.minute() ? 'h:mm A' : 'h A')
+
+const clock = (date: Dayjs) => date.format(date.minute() ? 'h:mm' : 'h')
+
+export function formatEventTimeRange(a: Dayjs, b: Dayjs) {
+  const [from, to] = a.isAfter(b) ? [b, a] : [a, b]
+  const start = clock(from)
+  const period = from.format('A')
+  const endPeriod = to.format('A')
+  const end = `${clock(to)} ${endPeriod}`
+
+  return {
+    start,
+    remainder: `${period === endPeriod ? '' : ' ' + period}–${end}`,
+    full: `${start} ${period} – ${end}`,
+  }
+}
 
 export function getRandomColor(max = 150, min = 50) {
   const random = (): number => {
