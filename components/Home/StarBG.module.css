@@ -3,6 +3,7 @@
   top: var(--top);
   left: var(--left);
   opacity: 0;
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- Decorative SVG stars. */
   color: #414141;
   animation: sparkle 5s linear forwards;
   rotate: var(--initial-rotate);

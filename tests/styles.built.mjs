@@ -6,6 +6,11 @@ import { startBuiltApp } from './helpers/builtApp.mjs'
 
 const isFocused = (locator) => locator.evaluate((el) => el === document.activeElement)
 const drawerToggle = (page) => page.getByRole('button', { name: 'Toggle navigation menu' })
+const textColor = (page, selector) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((el) => getComputedStyle(el).color)
 
 it('preserves no-JS styles and keyboard navigation across breakpoints', async (t) => {
   const site = await startBuiltApp()
@@ -21,6 +26,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
         .first()
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
     await page.goto(site.origin)
+    assert.equal(await textColor(page, 'main h1 + p'), 'rgb(214, 214, 214)', 'The homepage bio stays body text')
     const body = await size('main h1 + p')
     const summary = await size('main a[href^="/article/"] p + p')
     assert.ok(summary < body, 'A summary is subordinate to body copy')
@@ -82,6 +88,34 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
         rootRules.some((rule) => declaration.test(rule)),
         `Keep ${property} on the document root`
       )
+    }
+  })
+
+  await t.test('mutes shared page subtitles without dimming primary copy or text on photos', async () => {
+    const body = 'rgb(214, 214, 214)'
+    const muted = 'rgb(168, 168, 168)'
+    const strong = 'rgb(237, 237, 237)'
+    for (const path of [
+      '/articles',
+      '/bookmarklets',
+      '/projects',
+      '/fitness',
+      '/lab',
+      '/contact',
+      '/privacy',
+      '/art',
+    ]) {
+      await page.goto(site.origin + path)
+      assert.equal(await textColor(page, 'main h1'), strong, path)
+      assert.equal(await textColor(page, 'main h1 + p'), muted, path)
+    }
+    assert.equal(await textColor(page, '.title-date .date'), strong, 'Photo dates use the overlay foreground')
+    for (const [path, selector] of [
+      ['/article/leading-with-agents', 'main article p'],
+      ['/work/liftclub', 'main header p'],
+    ]) {
+      await page.goto(site.origin + path)
+      assert.equal(await textColor(page, selector), body, path)
     }
   })
 

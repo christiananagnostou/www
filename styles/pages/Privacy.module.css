@@ -5,7 +5,6 @@
 }
 
 .copy {
-  color: var(--text);
   p {
     line-height: var(--leading-reading);
   }
@@ -13,7 +12,6 @@
     margin: 1.75rem 0 0.5rem;
     font-size: var(--type-body);
     font-weight: 500;
-    color: var(--heading);
   }
   p + p {
     margin-top: 0.75rem;

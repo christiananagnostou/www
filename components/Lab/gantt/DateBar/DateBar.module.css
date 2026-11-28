@@ -47,7 +47,7 @@
   }
 
   &[data-today] {
-    color: #ffffff;
+    color: var(--text-contrast);
   }
   &[data-today]::after {
     display: block;

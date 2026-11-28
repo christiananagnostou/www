@@ -6,7 +6,8 @@
     text-align: left;
   }
 
-  p {
+  > p {
     padding-top: 1.5rem;
+    color: var(--text-muted);
   }
 }

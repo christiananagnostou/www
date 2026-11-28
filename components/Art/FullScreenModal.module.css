@@ -43,13 +43,13 @@
   align-items: baseline;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-size: var(--type-secondary);
   font-variant-numeric: tabular-nums;
 
   strong {
     margin-right: auto;
-    color: var(--heading);
+    color: var(--text-strong);
     overflow-wrap: anywhere;
     /* The caption is the initial reading position, not a control. */
     outline: none;
@@ -105,7 +105,7 @@
   @media (hover: hover) {
     button:enabled:hover {
       background: var(--accent);
-      color: var(--heading);
+      color: var(--text-strong);
     }
   }
 
@@ -116,6 +116,6 @@
 }
 
 .modalOverlay button:focus-visible {
-  outline: 2px solid var(--heading);
+  outline: 2px solid var(--text-strong);
   outline-offset: -2px;
 }

@@ -24,6 +24,7 @@
   svg {
     height: 100%;
     width: 100%;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- Giants logo ink, not text. */
     color: #fd5a1e;
   }
 }

@@ -2,8 +2,10 @@
   --instrument-transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
   --accent: #303030;
   --text: #d6d6d6;
-  --text-dark: #a8a8a8;
-  --heading: #ededed;
+  --text-muted: #a8a8a8;
+  --text-strong: #ededed;
+  --text-contrast: #ffffff;
+  --text-error: #ff6b6b;
   --body-bg: #1b1b1b;
   --dark-bg: #141414;
   --nav-height: 50px;
@@ -136,12 +138,9 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--heading);
+  color: var(--text-strong);
 }
 
-p {
-  color: var(--text);
-}
 a {
   font-family: inherit;
   color: inherit;
@@ -151,7 +150,7 @@ a {
 
   &:hover,
   &:active {
-    color: var(--heading);
+    color: var(--text-strong);
     text-decoration: underline solid var(--text);
   }
 }

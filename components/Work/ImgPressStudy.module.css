@@ -24,7 +24,7 @@
     text-underline-offset: 0.25em;
   }
   footer {
-    color: var(--text-dark);
+    color: var(--text-muted);
     margin-top: 2rem;
     font-size: var(--type-secondary);
   }
@@ -80,7 +80,7 @@
   grid-template-columns: repeat(2, 1fr);
   padding-block: clamp(0.65rem, 2vw, 1.1rem) 1.5rem;
   background: linear-gradient(#102431db, #102431a8 55%, transparent);
-  color: #ffffff;
+  color: var(--text-contrast);
   div {
     padding-left: clamp(0.4rem, 1.4vw, 0.9rem);
   }
@@ -148,7 +148,7 @@
     white-space: normal;
     text-decoration: underline;
     text-underline-offset: 0.2em;
-    text-decoration-color: var(--text-dark);
+    text-decoration-color: var(--text-muted);
   }
   th button::after {
     content: '';
@@ -172,7 +172,7 @@
     border-radius: var(--border-radius-sm);
   }
   thead th {
-    color: var(--text-dark);
+    color: var(--text-muted);
     font-size: var(--type-secondary);
   }
   td {
@@ -183,7 +183,7 @@
   }
   tfoot th,
   tfoot td {
-    color: var(--heading);
+    color: var(--text-strong);
     font-weight: 600;
     padding-top: 1rem;
   }

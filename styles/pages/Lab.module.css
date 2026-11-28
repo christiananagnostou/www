@@ -24,7 +24,7 @@
 .dateStyle {
   width: 100%;
   text-align: right;
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-size: var(--type-caption);
   margin-bottom: 1rem;
 

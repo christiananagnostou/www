@@ -51,7 +51,7 @@
   }
   button[aria-pressed='true'] {
     background: var(--accent);
-    color: var(--heading);
+    color: var(--text-strong);
   }
   ul {
     align-items: center;
@@ -89,7 +89,7 @@
   }
   p,
   time {
-    color: var(--text-dark);
+    color: var(--text-muted);
   }
 }
 

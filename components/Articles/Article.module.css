@@ -1,5 +1,4 @@
 .article {
-  color: var(--text);
   max-width: var(--max-w-screen);
   padding: 0 1rem;
   margin: 2rem auto;
@@ -91,7 +90,6 @@
   h6 {
     margin: 2rem 0 0.5rem;
     font-weight: normal;
-    color: var(--heading);
   }
 
   h1 {
@@ -112,7 +110,6 @@
   p {
     font-weight: 300;
     line-height: var(--leading-reading);
-    color: var(--text);
   }
 
   blockquote {
@@ -175,7 +172,7 @@
       &::marker {
         margin: 0 1rem;
         font-weight: 300;
-        color: var(--text-dark);
+        color: var(--text-muted);
       }
     }
   }
@@ -251,7 +248,7 @@
     }
     nav a {
       text-decoration: none;
-      color: var(--text-dark);
+      color: var(--text-muted);
       padding: 0.35rem 0.6rem;
       border-radius: 6px;
       position: relative;
@@ -261,11 +258,11 @@
         transform 0.3s ease;
     }
     nav a:hover {
-      color: var(--heading);
+      color: var(--text-strong);
       transform: translateX(2px);
     }
     nav a[data-active='true'] {
-      color: var(--heading);
+      color: var(--text-strong);
     }
 
     /* Hide empty nav */
@@ -310,6 +307,7 @@
     padding: 1em;
   }
 
+  /* stylelint-disable declaration-property-value-allowed-list -- Preserve the syntax theme's token colors. */
   :global(.hljs) {
     /* var(--highlight-color) */
     color: #c9d1d9;
@@ -409,6 +407,7 @@
     /* var(--highlight-addition) */
     color: #76c490;
   }
+  /* stylelint-enable declaration-property-value-allowed-list */
 
   :global(.hljs-emphasis) {
     font-style: italic;

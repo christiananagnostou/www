@@ -6,7 +6,6 @@
   max-width: var(--max-w-screen);
   margin: 2rem auto 4rem;
   padding: 0 1rem;
-  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .page button {
@@ -48,7 +47,7 @@
   min-height: 44px;
   padding: 0 0.5rem;
   border-radius: var(--border-radius-sm);
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-size: var(--type-secondary);
 }
 .periods button::before,
@@ -60,7 +59,7 @@
   border-radius: inherit;
 }
 .page button[aria-pressed='true'] {
-  color: var(--heading);
+  color: var(--text-strong);
 }
 .page button[aria-pressed='true']::before {
   background: var(--accent);
@@ -83,7 +82,7 @@
 .panelHeader p,
 .empty p {
   margin-top: 0.35rem;
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-size: var(--type-secondary);
   line-height: 1.45;
 }
@@ -112,7 +111,7 @@
 .chartNote,
 .scale,
 .ticks {
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-size: var(--type-caption);
 }
 .legend i {
@@ -158,7 +157,7 @@
   border-top-style: solid;
 }
 .average {
-  stroke: var(--heading);
+  stroke: var(--text-strong);
   stroke-width: 1.5;
   stroke-dasharray: 3 4;
   fill: none;
@@ -173,7 +172,7 @@
 .cursor {
   position: absolute;
   inset-block: 0;
-  border-left: 1px solid var(--heading);
+  border-left: 1px solid var(--text-strong);
   pointer-events: none;
 }
 .ticks {
@@ -210,11 +209,11 @@
 .trends dt,
 .measurements dt {
   font-size: var(--type-caption);
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .totals dd {
   margin-top: 0.24rem;
-  color: var(--heading);
+  color: var(--text-strong);
   font-size: var(--type-heading);
   line-height: 1.25;
   letter-spacing: -0.025em;
@@ -222,7 +221,7 @@
 .totals small {
   font-size: var(--type-caption);
   letter-spacing: normal;
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .disciplines {
   margin-top: 2.7rem;
@@ -232,7 +231,7 @@
 }
 .listHeading span {
   font-size: var(--type-caption);
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .sportList {
   list-style: none;
@@ -268,7 +267,7 @@
 }
 .sportTitle {
   font-size: var(--type-body);
-  color: var(--heading);
+  color: var(--text-strong);
   line-height: 1.3;
 }
 .sportList h3 {
@@ -281,7 +280,7 @@
 }
 .sportRow small,
 .chevron {
-  color: var(--text-dark);
+  color: var(--text-muted);
   font-weight: normal;
 }
 :where(.sportRow) .distance,
@@ -330,7 +329,7 @@
 }
 .noSessions {
   font-size: var(--type-secondary);
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .trends {
   display: grid;
@@ -359,7 +358,7 @@
 }
 .readings {
   font-size: var(--type-secondary);
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 .readings summary {
   width: fit-content;
@@ -387,13 +386,13 @@
   position: sticky;
   top: 0;
   background: var(--body-bg);
-  color: var(--heading);
+  color: var(--text-strong);
 }
 @media (hover: hover) and (pointer: fine) {
   .periods button:hover,
   .unitSwitch button:hover,
   .readings summary:hover {
-    color: var(--heading);
+    color: var(--text-strong);
   }
   .sportRow:hover .sportTitle,
   .sportRow:hover .chevron {

@@ -91,6 +91,7 @@
     width: 1.125rem;
     height: 1.125rem;
     filter: blur(0.5px);
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- Watermarked corner illustrations. */
     color: rgb(255 255 255 / 15%);
   }
 
@@ -112,13 +113,13 @@
   gap: 0.5rem;
   font-weight: 500;
   font-size: var(--type-secondary);
-  color: var(--text-dark);
+  color: var(--text-muted);
   letter-spacing: 0.3px;
   transition: all 0.3s ease;
 
   .seeAllContent:hover &,
   .seeAllContent:focus-visible &,
   .seeAllContent[data-in-view='true'] & {
-    color: var(--heading);
+    color: var(--text-strong);
   }
 }

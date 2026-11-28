@@ -10,7 +10,7 @@
 
     &[aria-pressed='true'] {
       background: var(--accent);
-      color: #ffffff;
+      color: var(--text-contrast);
     }
 
     @media (prefers-reduced-motion: reduce) {

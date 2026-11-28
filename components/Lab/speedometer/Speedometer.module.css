@@ -64,7 +64,7 @@
   }
   &[data-major] {
     --length: 6cqw;
-    background: var(--off-white);
+    background: var(--text);
   }
 }
 
@@ -74,7 +74,7 @@
   left: 50%;
   font-weight: bold;
   font-size: var(--type-caption);
-  color: var(--off-white);
+  color: var(--text);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
@@ -96,8 +96,8 @@
   width: 2px;
   height: 2px;
   border-radius: 50%;
-  background: var(--off-white);
-  filter: drop-shadow(0 0 2px var(--off-white));
+  background: var(--text);
+  filter: drop-shadow(0 0 2px var(--text));
   transform: rotate(var(--angle)) translateY(calc(8px - 50cqw));
   transform-origin: center;
   translate: -50% 50%;
@@ -139,12 +139,12 @@
 
 .speedText {
   font-size: var(--type-body);
-  color: var(--off-white);
+  color: var(--text);
 }
 
 .throttleText {
   font-size: var(--type-secondary);
-  color: var(--text-dark);
+  color: var(--text-muted);
 }
 
 .pedalBtn {
@@ -227,7 +227,6 @@
   --accent-light: #be4242;
   --accent-dim: #555555;
   --white-10: rgb(255 255 255 / 10%);
-  --off-white: #d6d6d6;
   --gray-dark: #333333;
   --gray-darker: #111111;
   --gray-medium: #444444;

@@ -23,7 +23,7 @@
 
     &:global(.selected) {
       background: var(--accent);
-      color: #ffffff;
+      color: var(--text-contrast);
     }
   }
 }

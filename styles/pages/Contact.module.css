@@ -23,7 +23,7 @@
     transition: opacity 0.3s ease;
     text-align: center;
     width: 100%;
-    color: #ff6b6b;
+    color: var(--text-error);
     margin-bottom: 2rem;
   }
 }
@@ -38,7 +38,7 @@
   padding: 0.25rem 0.5rem;
   font-size: var(--type-secondary);
   line-height: 1.5;
-  color: var(--text-dark);
+  color: var(--text-muted);
   text-decoration-color: currentcolor;
 }
 
@@ -59,7 +59,7 @@
     border-radius: var(--border-radius-sm);
     padding: 0.5rem;
     font-weight: 300;
-    color: var(--heading);
+    color: var(--text-strong);
     letter-spacing: 0.5px;
   }
   textarea {
@@ -69,7 +69,7 @@
   }
   :global(.form-btn) {
     padding: 1rem;
-    color: var(--heading);
+    color: var(--text-strong);
     background: var(--accent);
     border-radius: var(--border-radius-sm);
     border: none;

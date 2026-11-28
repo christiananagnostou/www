@@ -121,7 +121,7 @@
       font-weight: 200;
       font-size: var(--type-secondary);
       line-height: 1rem;
-      color: #888888;
+      color: var(--text-muted);
       transition: all 0.5s ease;
       inset: 0;
       place-items: center;
@@ -132,7 +132,7 @@
 
       :global(.inner) {
         opacity: 1 !important;
-        color: rgb(255 255 255 / 90%);
+        color: var(--text-strong);
       }
     }
   }

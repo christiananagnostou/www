@@ -20,7 +20,7 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid var(--heading);
+    outline: 2px solid var(--text-strong);
     outline-offset: -2px;
   }
 }
@@ -37,7 +37,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  color: var(--heading);
+  color: var(--text-strong);
 
   p,
   button {
@@ -54,12 +54,11 @@
 
   :global(.title) {
     font-size: var(--type-body);
-    color: #ffffff;
+    color: var(--text-contrast);
   }
 
   :global(.date) {
     font-size: var(--type-caption);
-    color: var(--text-light);
   }
 
   :global(.tags) {
