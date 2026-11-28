@@ -37,7 +37,14 @@
   border: 1px solid var(--accent);
   border-radius: var(--border-radius-md);
   background: var(--dark-bg);
+  font-size: 1.1rem;
   text-align: left;
+  text-size-adjust: 100%;
+
+  /* Keep Safari's fallback separate: the CSS optimizer strips it when paired with the unprefixed property. */
+  @supports not (text-size-adjust: 100%) {
+    -webkit-text-size-adjust: 100%;
+  }
 
   em {
     font-weight: normal;
@@ -48,7 +55,7 @@
   h1 {
     margin: 0 0 0.75rem;
     font-weight: 200;
-    font-size: 1.1rem;
+    font-size: inherit;
   }
 
   hr {
@@ -60,7 +67,6 @@
   p {
     margin: 0 0 1rem;
     font-weight: normal;
-    font-size: 0.95rem;
     line-height: 1.5rem;
 
     &:last-of-type {

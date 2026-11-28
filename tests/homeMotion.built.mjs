@@ -134,6 +134,47 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(await layers(), { ink: 'hidden', print: '1' }, 'The native name must take over at rest')
   })
 
+  await t.test('keeps the name and signature on the bio type scale after rotation', async (subtest) => {
+    const phone = await browser.newPage({ hasTouch: true, viewport: { width: 390, height: 844 } })
+    subtest.after(() => phone.close())
+    await phone.goto(site.origin)
+    await phone.waitForFunction(() => window.next?.router?.isReady)
+    await phone.evaluate(() => document.fonts.ready.then(() => true))
+    // Mobile Safari needs the prefixed declaration in the shipped CSS, not just in the source.
+    const css = await phone
+      .locator('link[rel="stylesheet"]')
+      .evaluateAll((links) => Promise.all(links.map(async ({ href }) => (await fetch(href)).text())))
+    assert.ok(
+      css.some((sheet) => /-webkit-text-size-adjust:\s*100%/.test(sheet)),
+      'Keep the iOS fallback in the build'
+    )
+    const name = phone.getByRole('button', { name: 'Christian Anagnostou', exact: true })
+    await name.focus()
+    await name.locator('svg[data-ready]').waitFor({ state: 'attached' })
+
+    const measure = async () => {
+      const { print, copy, ink } = await name.evaluate((button) => ({
+        print: getComputedStyle(button.querySelector('.print')).fontSize,
+        copy: getComputedStyle(button.closest('section').querySelector('p')).fontSize,
+        ink: button.querySelector('svg').getScreenCTM().a,
+      }))
+      assert.equal(print, copy, 'Printed name and bio copy should use the same type size')
+      return { size: parseFloat(print), ink }
+    }
+    const portrait = await measure()
+    await phone.setViewportSize({ width: 844, height: 390 })
+    const landscape = await measure()
+    assert.deepEqual(landscape, portrait, 'Rotation alone should not resize the type or the artwork')
+
+    await phone.evaluate(() => {
+      const root = document.documentElement
+      root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * 1.25}px`
+    })
+    const larger = await measure()
+    assert.ok(Math.abs(larger.size / landscape.size - 1.25) < 0.01, 'Text should follow the reader font size')
+    assert.ok(Math.abs(larger.ink / landscape.ink - 1.25) < 0.01, 'The signature should scale with the text')
+  })
+
   await t.test('blends prints while dragging and settles on a whole photograph after release', async () => {
     await page.reload()
     const gallery = page.getByRole('link', { name: 'Photos', exact: true })
