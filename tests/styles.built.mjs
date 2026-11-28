@@ -14,6 +14,43 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
   t.after(() => browser.close())
   const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
 
+  await t.test('keeps descriptions at their authored size on rotation and respects larger text', async () => {
+    for (const path of ['/articles', '/bookmarklets']) {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.goto(site.origin + path)
+      const sizes = () =>
+        page
+          .locator('main h1 + p, main p.summary')
+          .evaluateAll((items) => items.map((el) => parseFloat(getComputedStyle(el).fontSize)))
+      const portrait = await sizes()
+      assert.ok(portrait.length >= 2, `Checked the intro and item descriptions on ${path}`)
+      await page.setViewportSize({ width: 844, height: 390 })
+      assert.deepEqual(await sizes(), portrait, `Rotation should not change the type scale on ${path}`)
+
+      await page.evaluate(() => {
+        const root = document.documentElement
+        root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * 1.25}px`
+      })
+      const larger = await sizes()
+      assert.ok(
+        larger.every((size, i) => Math.abs(size / portrait[i] - 1.25) < 0.01),
+        `Larger text on ${path}`
+      )
+    }
+    // Desktop Firefox doesn't implement iOS autosizing. Check the optimized CSS, where Safari's prefix can be stripped.
+    const urls = await page.locator('link[rel="stylesheet"]').evaluateAll((links) => links.map((link) => link.href))
+    const sheets = await Promise.all(urls.map(async (url) => (await page.request.get(url)).text()))
+    const rootRules = sheets.flatMap((sheet) => [...sheet.matchAll(/\bhtml\s*\{([^{}]*)\}/g)].map(([, rule]) => rule))
+    for (const property of ['text-size-adjust', '-webkit-text-size-adjust']) {
+      const declaration = new RegExp(`(?:^|;)\\s*${property}:\\s*100%(?:;|$)`)
+      assert.ok(
+        rootRules.some((rule) => declaration.test(rule)),
+        `Keep ${property} on the document root`
+      )
+    }
+  })
+
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${site.origin}/projects`)
   const heading = page.getByRole('heading', { name: 'Projects', exact: true })
   const family = await heading.evaluate((el) => getComputedStyle(el).fontFamily.replaceAll(/["']/g, '').split(/,\s*/))

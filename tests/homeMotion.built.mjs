@@ -140,14 +140,6 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await phone.goto(site.origin)
     await phone.waitForFunction(() => window.next?.router?.isReady)
     await phone.evaluate(() => document.fonts.ready.then(() => true))
-    // Mobile Safari needs the prefixed declaration in the shipped CSS, not just in the source.
-    const css = await phone
-      .locator('link[rel="stylesheet"]')
-      .evaluateAll((links) => Promise.all(links.map(async ({ href }) => (await fetch(href)).text())))
-    assert.ok(
-      css.some((sheet) => /-webkit-text-size-adjust:\s*100%/.test(sheet)),
-      'Keep the iOS fallback in the build'
-    )
     const name = phone.getByRole('button', { name: 'Christian Anagnostou', exact: true })
     await name.focus()
     await name.locator('svg[data-ready]').waitFor({ state: 'attached' })

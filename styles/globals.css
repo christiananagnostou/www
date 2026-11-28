@@ -62,7 +62,13 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
   text-rendering: optimizeLegibility;
+  text-size-adjust: 100%;
   touch-action: manipulation;
+
+  /* Stop per-block inflation on iOS rotation. The optimizer drops Safari's prefix if the declarations are adjacent. */
+  @supports not (text-size-adjust: 100%) {
+    -webkit-text-size-adjust: 100%;
+  }
 
   @media (width <= 1200px) {
     font-size: 95%;
