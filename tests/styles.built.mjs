@@ -85,6 +85,14 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     }
   })
 
+  await t.test('uses the same display size for split and full-width project heroes', async () => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    for (const slug of ['knip-html-reporter', 'liftclub', 'jukebox', 'imgpress']) {
+      await page.goto(`${site.origin}/work/${slug}`)
+      assert.equal(await page.locator('main h1').evaluate((el) => getComputedStyle(el).fontSize), '60px', slug)
+    }
+  })
+
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`${site.origin}/projects`)
   const heading = page.getByRole('heading', { name: 'Projects', exact: true })
@@ -115,6 +123,49 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
   }
 
   const interactive = await browser.newPage({ hasTouch: true })
+  await t.test('fits diagram captions and maps calendar input to the enlarged grid', async () => {
+    await interactive.setViewportSize({ width: 320, height: 800 })
+    await interactive.goto(`${site.origin}/lab`)
+    await interactive.waitForFunction(() => window.next?.router?.isReady)
+    await interactive.evaluate(() => {
+      const root = document.documentElement
+      root.style.fontSize = `${2 * parseFloat(getComputedStyle(root).fontSize)}px`
+    })
+    const hour = interactive.locator('[data-hour="10"]')
+    const height = await hour.evaluate((el) => el.getBoundingClientRect().height)
+    await hour.click({ position: { x: 160, y: height * 0.55 } })
+    const event = interactive.getByText('10:30 AM - 10:45 AM', { exact: true })
+    assert.ok(
+      await event.evaluate((p) => {
+        const text = document.createRange()
+        text.selectNodeContents(p)
+        const bounds = p.offsetParent.getBoundingClientRect()
+        const ink = text.getBoundingClientRect()
+        return ink.top >= bounds.top - 1 && ink.bottom <= bounds.bottom + 1 && ink.right <= bounds.right + 1
+      }),
+      'The shortest event must contain its full time range'
+    )
+    await event.click()
+    await interactive.getByRole('button', { name: 'Delete event' }).click()
+    await event.waitFor({ state: 'detached' })
+    const ticks = await interactive
+      .getByRole('button', { name: 'Gas pedal' })
+      .evaluate((pedal) =>
+        [...pedal.parentElement.querySelectorAll('span')]
+          .filter((n) => /^\d+$/.test(n.textContent) && n.getClientRects().length)
+          .map((n) => ({ value: n.textContent, ...n.getBoundingClientRect().toJSON() }))
+      )
+    assert.equal(ticks[0].value, '0')
+    assert.equal(ticks.at(-1).value, '220')
+    for (const [i, a] of ticks.entries()) {
+      for (const b of ticks.slice(i + 1)) {
+        assert.ok(
+          a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom,
+          `Dial numbers ${a.value} and ${b.value} must not overlap`
+        )
+      }
+    }
+  })
   await interactive.goto(`${site.origin}/contact`)
   await interactive.waitForFunction(() => window.next?.router?.isReady)
   const nav = interactive.getByRole('navigation', { name: 'Main Navigation' })

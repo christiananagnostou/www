@@ -2,34 +2,9 @@ import type { Dayjs } from 'dayjs'
 
 import type { DailyEventT } from './DailyCalendar'
 
-export const HOUR_BAR_HEIGHT = 60
-
-/**
- * @param date Dayjs object
- * @param format 12-hour or 24-hour clock format
- */
-export const dateToTime = (date: Dayjs, format: 12 | 24 = 24) => {
-  const mins = date.minute()
-  let hours = date.hour()
-  if (format === 12) {
-    const suffix = hours >= 12 ? ' PM' : ' AM'
-    hours = hours > 12 ? hours - 12 : hours
-    hours = hours || 12
-    return `${hours}${mins > 0 ? `:${mins.toString().padStart(2, '0')}` : ''}${suffix}`
-  } else {
-    return `${hours}${mins > 0 ? `:${mins.toString().padStart(2, '0')}` : ''}`
-  }
-}
-
-/**
- * @param time formatted as 00:00 on a 24-hour clock. For example: 01:42 or 17:24
- */
-export const timeToPx = (time: string) => {
-  const [hours, mins] = time.split(':')
-  const hoursPx = parseInt(hours) * HOUR_BAR_HEIGHT
-  const minsPx = (parseInt(mins || '0') / 60) * HOUR_BAR_HEIGHT
-  return hoursPx + minsPx
-}
+export const hoursIntoDay = (date: Dayjs) => date.hour() + date.minute() / 60
+export const hourLength = (hours: number) => `calc(var(--hour-bar-height) * ${hours})`
+export const dateToTime = (date: Dayjs) => date.format(date.minute() ? 'h:mm A' : 'h A')
 
 export function getRandomColor(max = 150, min = 50) {
   const random = (): number => {

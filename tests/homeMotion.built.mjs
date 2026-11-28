@@ -145,24 +145,35 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await name.locator('svg[data-ready]').waitFor({ state: 'attached' })
 
     const measure = async () => {
-      const { print, copy, ink } = await name.evaluate((button) => ({
-        print: getComputedStyle(button.querySelector('.print')).fontSize,
-        copy: getComputedStyle(button.closest('section').querySelector('p')).fontSize,
-        ink: button.querySelector('svg').getScreenCTM().a,
-      }))
-      assert.equal(print, copy, 'Printed name and bio copy should use the same type size')
-      return { size: parseFloat(print), ink }
+      return name.evaluate((button) => {
+        const print = button.querySelector('.print')
+        const text = getComputedStyle(print)
+        const copy = getComputedStyle(button.closest('section').querySelector('p'))
+        const svg = button.querySelector('svg')
+        const size = parseFloat(text.fontSize)
+        return {
+          size,
+          ink: svg.getScreenCTM().a,
+          sameType: text.fontSize === copy.fontSize && text.fontWeight === copy.fontWeight,
+          // The printed SVG contours are in 200 units/em. A different weight also has a different advance.
+          advanceError: Math.abs(print.getBoundingClientRect().width - (svg.viewBox.baseVal.width / 200) * size),
+        }
+      })
     }
     const portrait = await measure()
     await phone.setViewportSize({ width: 844, height: 390 })
     const landscape = await measure()
-    assert.deepEqual(landscape, portrait, 'Rotation alone should not resize the type or the artwork')
+    assert.deepEqual(landscape, portrait, 'Rotation alone should not change the type or the artwork')
 
     await phone.evaluate(() => {
       const root = document.documentElement
       root.style.fontSize = `${parseFloat(getComputedStyle(root).fontSize) * 1.25}px`
     })
     const larger = await measure()
+    for (const state of [portrait, landscape, larger]) {
+      assert.ok(state.sameType, 'The printed name must match both the size and weight of the bio')
+      assert.ok(state.advanceError < 1, 'The outlines must match the advance of the real printed name')
+    }
     assert.ok(Math.abs(larger.size / landscape.size - 1.25) < 0.01, 'Text should follow the reader font size')
     assert.ok(Math.abs(larger.ink / landscape.ink - 1.25) < 0.01, 'The signature should scale with the text')
   })

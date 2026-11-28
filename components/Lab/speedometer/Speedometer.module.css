@@ -3,7 +3,8 @@
 
   position: relative;
   width: var(--dial-size);
-  height: var(--dial-size);
+  aspect-ratio: 1;
+  container-type: inline-size;
   border-radius: 50%;
 
   /* Enhanced inner gloss and metallic look with off-center highlights */
@@ -46,16 +47,23 @@
 }
 
 .tick {
+  --length: 3cqw;
   position: absolute;
   bottom: 50%;
   left: 50%;
   width: 1px;
+  height: var(--length);
 
   background: var(--accent-dim);
   transform-origin: center;
+  transform: rotate(var(--angle)) translateY(calc(4px + var(--length) - 50cqw));
   translate: -50% 50%;
 
+  &[data-medium] {
+    --length: 4.5cqw;
+  }
   &[data-major] {
+    --length: 6cqw;
     background: var(--off-white);
   }
 }
@@ -65,12 +73,20 @@
   bottom: 50%;
   left: 50%;
   font-weight: bold;
-  font-size: var(--type-diagram);
+  font-size: var(--type-caption);
   color: var(--off-white);
   white-space: nowrap;
   pointer-events: none;
   user-select: none;
+  transform: rotate(var(--angle)) translateY(calc(45px - 50cqw)) rotate(calc(-1 * var(--angle)));
   translate: -50% 50%;
+}
+
+@container (width < 14em) {
+  /* Keep both endpoints and all tick marks when there isn't room for every number. */
+  .label:nth-of-type(even):not(:last-of-type) {
+    display: none;
+  }
 }
 
 .marker {
@@ -82,6 +98,7 @@
   border-radius: 50%;
   background: var(--off-white);
   filter: drop-shadow(0 0 2px var(--off-white));
+  transform: rotate(var(--angle)) translateY(calc(8px - 50cqw));
   transform-origin: center;
   translate: -50% 50%;
 }

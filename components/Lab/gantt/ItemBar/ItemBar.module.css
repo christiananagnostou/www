@@ -17,8 +17,8 @@
   align-items: center;
 
   border-radius: 4px;
-
-  font-size: var(--type-diagram);
+  min-height: 1.4em;
+  font-size: var(--type-caption);
 }
 
 .barLabel {
@@ -55,7 +55,6 @@
   z-index: 20;
   padding: 0.25rem 0.5rem;
   color: var(--text);
-  font-size: var(--type-diagram);
   white-space: nowrap;
   pointer-events: none;
   background: var(--dark-bg, rgba(30, 30, 30, 0.95));

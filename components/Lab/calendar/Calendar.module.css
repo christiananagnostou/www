@@ -11,7 +11,8 @@
   position: relative;
   width: 100%;
 
-  max-width: calc(50% - 0.5rem);
+  max-width: max(calc(50% - 0.5rem), min(100%, 18rem));
+  container-type: inline-size;
   margin: auto;
 
   border: 1px solid var(--border-color);
@@ -47,7 +48,7 @@
 .timezone {
   position: relative;
   padding-bottom: 0.25rem;
-  font-size: var(--type-diagram);
+  font-size: var(--type-caption);
   text-align: center;
 }
 
@@ -78,10 +79,16 @@
 }
 
 .hourListWrap {
+  /* A quarter-hour slot must be able to contain its caption, even with larger reader fonts. */
+  --hour-bar-height: max(60px, 4.5rem);
   position: relative;
   height: 500px;
   overflow-y: auto;
   scroll-padding-top: 50%;
+
+  @container (width < 14em) {
+    --hour-bar-height: 9rem;
+  }
 }
 
 .hourBar {
@@ -133,13 +140,16 @@
 .dailyEventRelative {
   position: relative;
   height: 100%;
-  padding: 0.05rem 0.5rem;
+  padding-inline: 0.25em;
   font-weight: bold;
-  font-size: var(--type-diagram);
+  font-size: var(--type-caption);
 }
 
 .dailyEventInner {
   --text: var(--daily-event-text-color);
+  p {
+    line-height: 1.3;
+  }
 }
 
 .deleteButton {

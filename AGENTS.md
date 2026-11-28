@@ -107,8 +107,8 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 ### Typography
 
 - Most text needs no declaration. Body copy, page intros, and article prose inherit `--type-body`. Paragraphs use `--leading-copy` by default; long-form prose uses `--leading-reading`. Inline spans inherit weight; use `strong` for emphasis.
-- Use `--type-secondary` for summaries and controls, `--type-caption` for dates and metadata, and `--type-heading` for standard page headings. Reuse `Heading` on index pages.
-- Reserve `--type-title` for editorial titles/section headings and `--type-display` for project heroes (`--type-display-compact` in a split hero). `--type-diagram` is only for dense diagram labels; editable fields use `--type-field` to avoid iPhone focus zoom.
+- Use `--type-secondary` for summaries and controls, `--type-caption` for dates, metadata, and diagram labels, and `--type-heading` for standard page headings. Reuse `Heading` on index pages.
+- Reserve `--type-title` for editorial titles/section headings and `--type-display` for all project heroes, including split layouts. Editable fields use `--type-field` to avoid iPhone focus zoom.
 - The scale lives in `styles/globals.css`. For example, use `font-size: var(--type-secondary)`, not a local rem value, a breakpoint override, or an inline JSX size. Stylelint enforces the published roles. SVG artwork may use its own drawing coordinates.
 
 ### Stylesheets
@@ -120,7 +120,7 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 - `stylelint` rules enforce:
   - No named colors; prefer hex.
   - Long hex format (e.g., `#ffffff`).
-  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `ch`, `vw`, `vh`, `deg`.
+  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `ch`, `vw`, `vh`, `cqw`, `deg`.
   - No unknown properties/selectors.
 
 ## Naming

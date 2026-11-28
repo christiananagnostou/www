@@ -2,7 +2,7 @@ import type { Dayjs } from 'dayjs'
 
 import X from '../../SVG/X'
 import type { DailyEventT } from './DailyCalendar'
-import { dateToTime, timeToPx } from './utils'
+import { dateToTime, hourLength, hoursIntoDay } from './utils'
 
 import styles from './Calendar.module.css'
 
@@ -22,12 +22,12 @@ interface Props {
 }
 
 const getDailyEventBoxStyles = (event: DailyEventT, layoutStyle?: LayoutStyle) => {
-  const startPx = timeToPx(dateToTime(event.start))
-  const endPx = timeToPx(dateToTime(event.end))
+  const start = hoursIntoDay(event.start)
+  const end = event.end.isAfter(event.start, 'day') ? 24 : hoursIntoDay(event.end)
 
   return {
-    height: Math.abs(endPx - startPx),
-    top: Math.min(startPx, endPx),
+    height: hourLength(Math.abs(end - start)),
+    top: hourLength(Math.min(start, end)),
     background: event.color,
     ...layoutStyle,
   }
@@ -94,8 +94,8 @@ const DailyEvent = ({
           <div className={styles.dailyEventInner}>
             <p>
               {dailyEvent.start.isBefore(dailyEvent.end)
-                ? `${dateToTime(dailyEvent.start, 12)} - ${dateToTime(dailyEvent.end, 12)}`
-                : `${dateToTime(dailyEvent.end, 12)} - ${dateToTime(dailyEvent.start, 12)}`}
+                ? `${dateToTime(dailyEvent.start)} - ${dateToTime(dailyEvent.end)}`
+                : `${dateToTime(dailyEvent.end)} - ${dateToTime(dailyEvent.start)}`}
             </p>
 
             {/* Delete */}

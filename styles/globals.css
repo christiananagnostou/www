@@ -15,9 +15,7 @@
   --type-caption: 0.75rem;
   --type-heading: 1.25rem;
   --type-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
-  --type-display: clamp(2.5rem, 1.75rem + 6vw, 5.25rem);
-  --type-display-compact: min(var(--type-display), 3.75rem);
-  --type-diagram: 0.7rem;
+  --type-display: clamp(2.25rem, 1.5rem + 4vw, 3.75rem);
   --type-field: max(16px, var(--type-body));
   --leading-copy: 1.5;
   --leading-reading: 1.7;

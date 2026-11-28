@@ -2,7 +2,7 @@
   composes: listing from '../PageFrame.module.css';
 
   @media (width <= 768px) {
-    padding: 2rem 1rem 4rem;
+    padding: 2rem min(1rem, 5vw) 4rem;
   }
 }
 
@@ -39,6 +39,6 @@
   border-radius: var(--border-radius-lg);
 
   @media (width <= 768px) {
-    padding: 1rem;
+    padding: 1rem min(1rem, 5vw);
   }
 }
