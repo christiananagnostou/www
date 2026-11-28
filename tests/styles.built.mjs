@@ -6,11 +6,19 @@ import { startBuiltApp } from './helpers/builtApp.mjs'
 
 const isFocused = (locator) => locator.evaluate((el) => el === document.activeElement)
 const drawerToggle = (page) => page.getByRole('button', { name: 'Toggle navigation menu' })
+const bodyColor = 'rgb(214, 214, 214)'
+const strongColor = 'rgb(237, 237, 237)'
 const textColor = (page, selector) =>
   page
     .locator(selector)
     .first()
     .evaluate((el) => getComputedStyle(el).color)
+async function assertHeadingColors(page, path) {
+  const colors = await page
+    .locator('main h1, main h1 + p')
+    .evaluateAll((els) => els.map((el) => getComputedStyle(el).color))
+  assert.deepEqual(colors, [strongColor, 'rgb(168, 168, 168)'], path)
+}
 
 it('preserves no-JS styles and keyboard navigation across breakpoints', async (t) => {
   const site = await startBuiltApp()
@@ -26,7 +34,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
         .first()
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
     await page.goto(site.origin)
-    assert.equal(await textColor(page, 'main h1 + p'), 'rgb(214, 214, 214)', 'The homepage bio stays body text')
+    assert.equal(await textColor(page, 'main h1 + p'), bodyColor, 'The homepage bio stays body text')
     const body = await size('main h1 + p')
     const summary = await size('main a[href^="/article/"] p + p')
     assert.ok(summary < body, 'A summary is subordinate to body copy')
@@ -37,6 +45,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     ]) {
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(site.origin + path)
+      await assertHeadingColors(page, path)
       const sizes = () =>
         page
           .locator(`main h1 + p, main ${excerpt}`)
@@ -63,13 +72,16 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     }
     await page.goto(site.origin + '/article/leading-with-agents')
     assert.equal(await size('main article p'), body, 'Reading prose must not shrink again on small screens')
+    assert.equal(await textColor(page, 'main article p'), bodyColor, 'Reading prose stays body text')
     await page.goto(site.origin + '/contact')
+    await assertHeadingColors(page, '/contact')
     assert.equal(await size('main h1 + p'), body)
     assert.ok((await size('input[type="email"]')) >= 16, 'iPhone should not zoom to focus a small text field')
 
     await page.setViewportSize({ width: 390, height: 844 })
     for (const path of ['/fitness', '/work/imgpress']) {
       await page.goto(site.origin + path)
+      if (path === '/fitness') await assertHeadingColors(page, path)
       const overflow = await page.evaluate(() => {
         const root = document.documentElement
         root.style.fontSize = `${2 * parseFloat(getComputedStyle(root).fontSize)}px`
@@ -91,32 +103,12 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     }
   })
 
-  await t.test('mutes shared page subtitles without dimming primary copy or text on photos', async () => {
-    const body = 'rgb(214, 214, 214)'
-    const muted = 'rgb(168, 168, 168)'
-    const strong = 'rgb(237, 237, 237)'
-    for (const path of [
-      '/articles',
-      '/bookmarklets',
-      '/projects',
-      '/fitness',
-      '/lab',
-      '/contact',
-      '/privacy',
-      '/art',
-    ]) {
+  await t.test('mutes the privacy and photography subtitles without dimming photo captions', async () => {
+    for (const path of ['/privacy', '/art']) {
       await page.goto(site.origin + path)
-      assert.equal(await textColor(page, 'main h1'), strong, path)
-      assert.equal(await textColor(page, 'main h1 + p'), muted, path)
+      await assertHeadingColors(page, path)
     }
-    assert.equal(await textColor(page, '.title-date .date'), strong, 'Photo dates use the overlay foreground')
-    for (const [path, selector] of [
-      ['/article/leading-with-agents', 'main article p'],
-      ['/work/liftclub', 'main header p'],
-    ]) {
-      await page.goto(site.origin + path)
-      assert.equal(await textColor(page, selector), body, path)
-    }
+    assert.equal(await textColor(page, '.title-date .date'), strongColor, 'Photo dates use the overlay foreground')
   })
 
   await t.test('uses the same display size for split and full-width project heroes', async () => {
@@ -124,6 +116,8 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     for (const slug of ['knip-html-reporter', 'liftclub', 'jukebox', 'imgpress']) {
       await page.goto(`${site.origin}/work/${slug}`)
       assert.equal(await page.locator('main h1').evaluate((el) => getComputedStyle(el).fontSize), '60px', slug)
+      if (slug === 'liftclub')
+        assert.equal(await textColor(page, 'main header p'), bodyColor, 'The project hero stays body text')
     }
   })
 
@@ -134,6 +128,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
   assert.deepEqual(family, ['Inter', 'Inter Fallback', 'system-ui', 'sans-serif'])
 
   await page.goto(`${site.origin}/lab`)
+  await assertHeadingColors(page, '/lab')
   const timeline = await page
     .locator('.gantt-bar[data-item-id]')
     .first()
