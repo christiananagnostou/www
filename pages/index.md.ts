@@ -3,6 +3,7 @@ import type { GetServerSideProps } from 'next'
 import { SITE_ORIGIN } from '../lib/constants'
 import { formatHomeActivityDate, HOME_ACTIVITY_LABELS, HOME_ACTIVITY_LIMIT } from '../lib/fitness/home'
 import { getHomeContent, HOME_REVALIDATE_SECONDS } from '../lib/home/content'
+import { soundPostcard } from '../lib/home/soundPostcard'
 import { HOME_VARY, MARKDOWN } from '../lib/http/pageFormat'
 
 export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
@@ -26,6 +27,10 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
     '',
     `- [Lift Club](${SITE_ORIGIN}/work/liftclub): A training log I started for my cousin and me.`,
     `- [Jukebox](${SITE_ORIGIN}/work/jukebox): A music player for my own library, at home or away.`,
+    '',
+    '## Sound postcard',
+    '',
+    `[${soundPostcard.title}](${SITE_ORIGIN}${soundPostcard.asset}.m4a) (${soundPostcard.duration}). ${soundPostcard.description}`,
     '',
     `## [Articles](${SITE_ORIGIN}/articles)`,
     '',

@@ -1,0 +1,133 @@
+.postcard {
+  composes: box from './HomepageBox.module.css';
+  display: grid;
+  grid-template: 'heading heading' auto 'art art' 1fr 'title control' auto / minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  min-width: 0;
+  padding-block: 0.25rem 0.5rem;
+}
+
+.heading {
+  grid-area: heading;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 44px;
+  border-bottom: 1px solid var(--accent);
+
+  time {
+    color: var(--text-muted);
+    font-size: var(--type-caption);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.art {
+  grid-area: art;
+  position: relative;
+  min-width: 0;
+
+  img,
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 32 / 21;
+    object-fit: contain;
+  }
+
+  video {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    video[data-picture] {
+      visibility: visible;
+    }
+  }
+}
+
+.title {
+  grid-area: title;
+  font-size: var(--type-secondary);
+  overflow-wrap: anywhere;
+}
+
+.control {
+  grid-area: control;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 150ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--text-muted);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+@media (scripting: none) {
+  .postcard noscript {
+    display: contents;
+  }
+
+  button.control {
+    display: none;
+  }
+}
+
+.error {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+}
+
+@media (width <= 768px) {
+  .postcard {
+    grid-template: 'art title control' auto 'art heading control' auto / minmax(0, 19%) minmax(0, 1fr) auto;
+    align-content: center;
+    min-height: 4.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .art {
+    max-width: 6rem;
+  }
+
+  .title {
+    align-self: end;
+  }
+
+  .heading {
+    align-self: start;
+    min-height: 0;
+    justify-content: start;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    border: 0;
+    color: var(--text-muted);
+    font-size: var(--type-caption);
+
+    h2 {
+      color: inherit;
+      font-weight: inherit;
+    }
+  }
+}

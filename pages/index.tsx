@@ -10,6 +10,7 @@ import FitnessActivities from '../components/Home/FitnessActivities'
 import HomeSocials from '../components/Home/HomeSocials'
 import RecentArt from '../components/Home/RecentArt'
 import RecentArticles from '../components/Home/RecentArticles'
+import SoundPostcard from '../components/Home/SoundPostcard'
 import { SITE_ORIGIN } from '../lib/constants'
 import { getHomeContent, HOME_REVALIDATE_SECONDS } from '../lib/home/content'
 import { getHomeStructuredData } from '../lib/structured/home'
@@ -72,7 +73,10 @@ const Home = ({ posts, fitnessActivities }: Props) => {
       >
         <div className={styles.pageInnerContainer}>
           <Bio />
-          <FeaturedProjects />
+          <div className={styles.projectsRow}>
+            <FeaturedProjects />
+            <SoundPostcard />
+          </div>
 
           <section className={styles.middleSection}>
             <RecentArt />
