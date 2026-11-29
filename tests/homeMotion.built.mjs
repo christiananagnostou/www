@@ -101,8 +101,16 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     )
     assert.equal(await projects.getByRole('group', { name: 'Preview layout' }).isVisible(), false)
     await staticPage.goto(site.origin + '/#project-layouts')
-    for (const width of [320, 768, 1440]) {
+    for (const [width, textSize] of [
+      [320, ''],
+      [768, ''],
+      [1440, ''],
+      [320, '200%'],
+    ]) {
       await staticPage.setViewportSize({ width, height: 844 })
+      await staticPage.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
       const socialBox = await socials.getByRole('list').boundingBox()
       const panelBox = await projects.boundingBox()
       assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (panelBox.x + panelBox.width / 2)) <= 1)
@@ -125,6 +133,23 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
           })
         })
         assert.ok(targetsFit, `${name}: project links are equal and fit at ${width}px`)
+        if (name === 'Patchbay') {
+          const joins = await projects.locator('path[pathLength]').evaluateAll((paths) =>
+            paths.map((path) => {
+              const panel = path.closest('span').querySelector('svg')
+              const box = panel.getBoundingClientRect()
+              const pin = panel.querySelector('circle').getBoundingClientRect()
+              const point = (distance) => path.getPointAtLength(distance).matrixTransform(path.getScreenCTM())
+              const start = point(0)
+              const end = point(path.getTotalLength())
+              return (
+                Math.hypot(start.x - box.left, start.y - (box.top + box.height / 2)) < 1 &&
+                Math.hypot(end.x - (pin.left + pin.width / 2), end.y - (pin.top + pin.height / 2)) < 1
+              )
+            })
+          )
+          assert.deepEqual(joins, Array(5).fill(true), `All five cables meet their lead and socket at ${width}px`)
+        }
       }
     }
     const directory = staticPage.getByRole('link', { name: 'All projects' })

@@ -50,7 +50,8 @@ function ProjectMark({ project }: { project: (typeof projects)[number] }) {
 function ProjectArtwork({ id, channel }: { id: keyof typeof featuredColors; channel: number }) {
   const proof = `/project-proofs.svg#${id}`
   const pin = 118 + 18 * channel
-  const trace = `M0 24h18c22 0 27 10 48 10S${pin - 22} 14 ${pin} 14`
+  const socket = `${(pin / 208) * 100}%`
+  const trace = `M0 24h18c22 0 27 10 48 10S${pin - 22} 12 ${pin} 12`
   return (
     <>
       <svg className={s.proof} aria-hidden="true" viewBox="0 0 132 64">
@@ -58,12 +59,15 @@ function ProjectArtwork({ id, channel }: { id: keyof typeof featuredColors; chan
         <use href={proof} />
       </svg>
       <span className={s.wire} aria-hidden="true">
-        <svg viewBox="0 0 208 48" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor">
-          <path className={s.bus} d="M118 0v48m18-48v48m18-48v48m18-48v48m18-48v48" />
-          <path d={trace} />
-          <path className={s.pulse} d={trace} pathLength="1" />
-          <circle cx={pin} cy="14" r="3.5" />
-          <circle className={s.contact} cx={pin} cy="14" r="1.15" />
+        <svg fill="none" stroke="currentColor">
+          {/* The cable adapts to the available width; its socket stays round at every size. */}
+          <svg width="100%" height="100%" viewBox="0 0 208 48" preserveAspectRatio="none">
+            <path className={s.bus} d="M118 0v48m18-48v48m18-48v48m18-48v48m18-48v48" />
+            <path d={trace} />
+            <path className={s.pulse} d={trace} pathLength="1" />
+          </svg>
+          <circle cx={socket} cy="25%" r="3.5" />
+          <circle className={s.contact} cx={socket} cy="25%" r="1.15" />
         </svg>
       </span>
     </>
