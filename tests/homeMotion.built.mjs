@@ -161,9 +161,17 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         assert.ok(aligned, `Every cable ends on its socket under the corresponding platform at ${width}px`)
       }
     }
-    const directory = projects.getByRole('link', { name: 'All projects' })
+    const directory = projects
+      .getByRole('heading', { level: 2, name: 'Projects' })
+      .getByRole('link', { name: 'Projects', exact: true })
     assert.equal(await directory.getAttribute('href'), '/projects')
-    await directory.click()
+    assert.equal(
+      await projects.locator('a[href="/projects"]').count(),
+      1,
+      'Only the section title links to the directory'
+    )
+    await directory.focus()
+    await staticPage.keyboard.press('Enter')
     await staticPage.waitForURL('**/projects')
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })

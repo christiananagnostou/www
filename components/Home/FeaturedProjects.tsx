@@ -7,7 +7,6 @@ import JukeboxLogo from '../../public/logo-jukebox.webp'
 import JukeboxIOSLogo from '../../public/logo-jukebox-ios.webp'
 import LiftClubLogo from '../../public/logo-liftclub.webp'
 import { fade, staggerFade } from '../animation'
-import RightArrow from '../SVG/RightArrow'
 import { projectTheme } from '../Work/projectTheme'
 
 import s from './FeaturedProjects.module.css'
@@ -111,7 +110,11 @@ export default function FeaturedProjects() {
   return (
     <m.nav id="project-layouts" className={s.projects} aria-label="Selected projects" variants={staggerFade}>
       <m.header className={s.header} variants={fade}>
-        <h2>Projects</h2>
+        <h2>
+          <Link href="/projects" prefetch={false}>
+            Projects
+          </Link>
+        </h2>
         <span className={s.axis} aria-hidden="true">
           Runs on
         </span>
@@ -149,11 +152,6 @@ export default function FeaturedProjects() {
           </m.li>
         ))}
       </ul>
-      <m.div className={s.directory} variants={fade}>
-        <Link href="/projects" prefetch={false}>
-          All projects <RightArrow />
-        </Link>
-      </m.div>
     </m.nav>
   )
 }

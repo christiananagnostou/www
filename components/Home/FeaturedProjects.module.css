@@ -11,7 +11,6 @@
 
   a {
     min-height: 44px;
-    text-decoration: none;
     /* Motion alone owns the entrance opacity, including on Firefox back navigation. */
     transition-property: color;
   }
@@ -36,6 +35,10 @@
     grid-area: 1 / 1;
     font-size: var(--type-body);
     font-weight: 200;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
   }
 }
 
@@ -63,6 +66,10 @@
   display: grid;
   grid-auto-rows: 1fr;
   list-style: none;
+
+  a {
+    text-decoration: none;
+  }
 }
 
 .project {
@@ -160,20 +167,6 @@
   stroke-width: 2;
   stroke-dasharray: 1;
   stroke-dashoffset: var(--unpatched, 1);
-}
-
-.directory {
-  display: flex;
-  justify-content: end;
-  border-top: 1px solid var(--accent);
-
-  a {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    color: var(--text-muted);
-    font-size: var(--type-secondary);
-  }
 }
 
 .project:is(:active, :focus-visible) {
