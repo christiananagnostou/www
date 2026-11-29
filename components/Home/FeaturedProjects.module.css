@@ -1,128 +1,59 @@
 .projects {
+  composes: box from './HomepageBox.module.css';
   width: 100%;
   min-width: 0;
-  padding: 0.25rem 1rem 0.5rem;
+  padding-block: 0.25rem 0.5rem;
   container-type: inline-size;
   scroll-margin-top: var(--nav-height);
-  border: 1px solid var(--accent);
-  border-radius: var(--border-radius-md);
-  background: var(--dark-bg);
 
   a {
     min-height: 44px;
-    /* Motion alone owns the entrance opacity, including on Firefox back navigation. */
-    transition-property: color;
+    /* Motion owns the entrance opacity, including on Firefox back navigation. */
+    transition-property: color, text-decoration-color;
   }
   a:where(:focus-visible) {
     outline: 2px solid var(--text);
     outline-offset: 1px;
     border-radius: var(--border-radius-sm);
   }
-}
-
-.header {
-  h2 {
-    font-size: var(--type-body);
-    font-weight: 200;
-  }
-  a {
+  h2 a {
     display: inline-flex;
     align-items: center;
   }
 }
 
 .list {
-  display: grid;
+  border-top: 1px solid var(--accent);
   list-style: none;
-
-  li {
-    min-width: 0;
-    border-top: 1px solid var(--accent);
-  }
 }
 
 .project {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.625rem;
-  height: 100%;
-  padding-block: 0.75rem;
-  color: var(--text);
-  font-size: var(--type-secondary);
-  text-decoration: none;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 0.125rem;
+  padding-block: 0.5rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 
-  &:hover {
-    color: var(--project-accent);
+  &,
+  &:is(:hover, :active) {
     text-decoration: none;
   }
-}
-
-.study .project {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.mark {
-  position: relative;
-  width: 1.75rem;
-  height: 1.75rem;
-  color: var(--project-color);
-
-  img,
-  svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  &:is(:hover, :focus-visible, :active) > :first-child {
+    text-decoration: underline;
   }
-}
-
-[data-project='jukebox-ios'] .mark img {
-  border-radius: 22%;
-}
-
-.label {
-  min-width: 0;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
 }
 
 .purpose {
-  display: block;
-  margin-top: 0.125rem;
   color: var(--text-muted);
-  font-size: var(--type-caption);
-  text-wrap: pretty;
+  font-size: var(--type-secondary);
 }
 
-@container (min-width: 37rem) {
-  .list {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    column-gap: 1.5rem;
-
-    li {
-      grid-column: span 2;
-    }
-    .study {
-      grid-column: span 3;
-    }
-  }
-}
-
-/* At large text sizes the example gets its own line; it never squeezes the name. */
-@container (max-width: 15rem) {
-  .study .project {
-    grid-template-columns: auto minmax(0, 1fr);
-
-    > :last-child {
-      grid-column: 1 / -1;
-      justify-self: start;
-    }
-  }
-  .label {
-    display: contents;
-  }
-  .purpose {
-    grid-column: 1 / -1;
+@container (min-width: 28rem) {
+  .project {
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 1rem;
   }
 }

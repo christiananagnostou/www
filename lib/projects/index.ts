@@ -1,7 +1,6 @@
 import type { StaticImageData } from 'next/image'
 
 import type { ProjectCategory } from './categories'
-import { featuredColors } from './featuredColors'
 // ImgPress
 import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
@@ -100,7 +99,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'npm',
     github: 'https://github.com/ChristianAnagnostou/skillbox',
     slug: 'skillbox',
-    themeColor: featuredColors.skillbox,
+    themeColor: '#cf895d',
     summary: 'Local-first, agent-agnostic skills manager for AI coding agents',
     meta: [
       { label: 'Stack', value: 'TypeScript CLI' },
@@ -251,7 +250,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'Releases',
     github: 'https://github.com/ChristianAnagnostou/jukebox',
     slug: 'jukebox',
-    themeColor: featuredColors.jukebox,
+    themeColor: '#a8c1eb',
     summary:
       'A desktop player for the music on your hard drive. I built Jukebox around two things: a local collection and a keyboard.',
     meta: [
@@ -456,7 +455,7 @@ export const ProjectState: ProjectType[] = [
     mobileImgs: [LiftClubProgress],
     externalLink: 'https://www.liftclub.app/',
     slug: 'liftclub',
-    themeColor: featuredColors.liftclub,
+    themeColor: '#4361ee',
     summary:
       'I started Lift Club in 2021 as a workout log for my cousin George and me. These days, more than 100 people use it, including a lot of our family and friends.',
     meta: [
