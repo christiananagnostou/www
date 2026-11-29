@@ -73,7 +73,6 @@ const Home = ({ posts, fitnessActivities }: Props) => {
         <div className={styles.pageInnerContainer}>
           <Bio />
           <FeaturedProjects />
-          <HomeSocials />
 
           <section className={styles.middleSection}>
             <RecentArt />
@@ -81,8 +80,7 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           </section>
 
           <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
-
-          {/* <TVBar onBarFilled={setShowRevealBar} /> */}
+          <HomeSocials />
         </div>
       </m.div>
     </>

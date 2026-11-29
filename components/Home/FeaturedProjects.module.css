@@ -1,6 +1,8 @@
 .projects {
+  --ports-width: clamp(8rem, 44cqw, 16rem);
   width: 100%;
   min-width: 0;
+  padding-inline: 1rem;
   container-type: inline-size;
   scroll-margin-top: var(--nav-height);
   border: 1px solid var(--accent);
@@ -10,7 +12,7 @@
   a {
     min-height: 44px;
     text-decoration: none;
-    /* Motion owns the entrance opacity, including on Firefox back navigation. */
+    /* Motion alone owns the entrance opacity, including on Firefox back navigation. */
     transition-property: color;
   }
   a:where(:focus-visible) {
@@ -20,65 +22,78 @@
   }
 }
 
-.header {
-  display: flex;
-  min-height: 3rem;
-  flex-wrap: wrap;
+.header,
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--ports-width);
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.375rem 1rem;
+}
+
+.header {
+  min-height: 3rem;
 
   h2 {
+    grid-area: 1 / 1;
     font-size: var(--type-body);
     font-weight: 200;
   }
 }
 
-/* A sheet of equal-sized prints. The sixth space is a way out, not a sixth project. */
-.grid {
-  --plate-height: clamp(3.25rem, 10cqw, 4.5rem);
+.axis,
+.ports,
+.purpose {
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+}
+
+.axis {
+  grid-area: 1 / 1;
+  justify-self: end;
+  margin-right: 0.375rem;
+}
+
+.ports {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.list {
+  display: grid;
   grid-auto-rows: 1fr;
-  gap: 0.75rem;
-  padding: 0 1rem 1rem;
   list-style: none;
-  font-size: var(--type-secondary);
 }
 
 .project {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: var(--plate-height) auto;
-  align-items: center;
+  position: relative;
   height: 100%;
+  min-height: max(44px, 3.25rem);
+  border-top: 1px solid var(--accent);
   color: var(--text);
-
-  &::before {
-    content: '';
-    grid-area: 1 / 1 / 2 / -1;
-    align-self: stretch;
-    border: 1px solid color-mix(in srgb, var(--project-accent) 24%, var(--dark-bg));
-    border-radius: var(--border-radius-sm);
-    background: color-mix(in srgb, var(--project-accent) 12%, var(--dark-bg));
-  }
+  font-size: var(--type-secondary);
 }
 
-.name {
-  grid-area: 2 / 1 / 3 / -1;
+.identity {
+  display: flex;
   min-width: 0;
-  margin-top: 0.375rem;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  align-items: center;
+  gap: 0.625rem;
+  padding-block: 0.5rem;
+
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--project-accent);
+    opacity: 0.4;
+  }
 }
 
 .mark {
   position: relative;
-  grid-area: 1 / 1;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-left: 0.75rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
   color: var(--project-color);
 
   img,
@@ -90,126 +105,55 @@
   }
 }
 
-.mark .signal {
-  position: absolute;
-  right: -0.4rem;
-  bottom: -0.15rem;
-  width: 0.8rem;
-  height: 0.65rem;
-  color: var(--project-accent);
-  opacity: var(--tuned, 0);
-}
-
 [data-project='jukebox-ios'] .mark img {
   border-radius: 22%;
 }
 
-.proof {
-  grid-area: 1 / 2;
-  justify-self: end;
-  width: min(100%, 9rem);
-  max-height: 100%;
-  padding: 0.15rem 0.3rem;
-  color: var(--project-accent);
-  pointer-events: none;
+.label {
+  min-width: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
-.impression {
-  opacity: 0.18;
+.purpose {
+  display: block;
 }
 
-.directory a {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.4rem;
-  height: var(--plate-height);
-  border: 1px dashed var(--accent);
-  border-radius: var(--border-radius-sm);
-  color: var(--text-muted);
-  svg {
-    flex: none;
-  }
+.platformText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .wire {
-  display: none;
-}
+  display: block;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--ports-width);
+  height: 100%;
+  color: var(--project-accent);
+  pointer-events: none;
 
-/* A patch panel: five equal channels. Each trace terminates at its own socket. */
-.projects:where(:has(input[value='patchbay']:checked)) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-auto-rows: auto;
-    gap: 0;
+  path {
+    vector-effect: non-scaling-stroke;
   }
-  .project {
-    display: flex;
-    gap: 0.75rem;
-    min-height: max(44px, 3.1rem);
-    border-top: 1px solid var(--accent);
+  circle {
+    fill: var(--dark-bg);
   }
-  .project::before,
-  .proof {
-    display: none;
-  }
-  .mark {
-    flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    margin-left: 0;
-  }
-  .name {
-    margin: 0;
-  }
-  .wire {
-    --bus-width: clamp(8rem, 40cqw, 13rem);
-    position: relative;
-    display: block;
-    flex: 1;
-    align-self: stretch;
-    min-width: 0;
-    color: var(--project-accent);
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 50% min(100%, var(--bus-width)) auto 0;
-      border-top: 1px solid currentColor;
-      opacity: 0.3;
-      transform: translateY(-50%);
-    }
-    > svg {
-      position: absolute;
-      right: 0;
-      width: min(100%, var(--bus-width));
-      height: 100%;
-      stroke-opacity: 0.85;
-    }
-    path {
-      vector-effect: non-scaling-stroke;
-    }
-    circle:not(.contact) {
-      fill: var(--dark-bg);
-    }
-  }
-  .directory a {
-    justify-content: end;
-    height: auto;
-    padding-top: 0.375rem;
-    border: 0;
-    border-top: 1px solid var(--accent);
-    border-radius: 0;
+  .contact {
+    fill: currentColor;
+    stroke: none;
   }
 }
 
-.bus {
+.rails {
   stroke: var(--accent);
 }
 
-.contact {
-  fill: currentColor;
-  stroke: none;
+.remote {
+  stroke-dasharray: 2 2;
 }
 
 .pulse {
@@ -218,103 +162,67 @@
   stroke-dashoffset: var(--unpatched, 1);
 }
 
-@container (width < 31rem) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@container (width < 16rem) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /* When enlarged labels need the row, give the cable its own line instead of squeezing it to zero. */
-  .projects:where(:has(input[value='patchbay']:checked)) {
-    .grid {
-      grid-auto-rows: 1fr;
-    }
-    .project {
-      display: grid;
-      grid-template-rows: auto 1rem;
-      gap: 0 0.5rem;
-      padding-block: 0.25rem;
-    }
-    .name {
-      grid-area: 1 / 2;
-    }
-    .wire {
-      grid-area: 2 / 1 / 3 / -1;
-    }
-  }
-}
-
-/* Expose the review controls only when the shared preview link targets this section. */
-.picker {
-  display: none;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  min-width: 0;
-  border: 0;
-  font-size: var(--type-caption);
-  color: var(--text-muted);
-
-  label {
-    position: relative;
-    display: grid;
-    min-width: 44px;
-    min-height: 44px;
-    place-items: center;
-    cursor: pointer;
-  }
-  input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-  }
-  span {
-    padding: 0.25em 0.65em;
-    border: 1px solid transparent;
-    border-radius: var(--border-radius-sm);
-  }
-  input:checked + span {
-    border-color: var(--accent);
-    background: var(--body-bg);
-    color: var(--text-strong);
-  }
-  input:focus-visible + span {
-    outline: 2px solid currentColor;
-  }
-}
-
-.projects:target .picker {
+.directory {
   display: flex;
+  justify-content: end;
+  border-top: 1px solid var(--accent);
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-size: var(--type-secondary);
+  }
 }
 
 .project:is(:active, :focus-visible) {
   --unpatched: 0;
-  --registered: none;
-}
-.projects:has([data-project^='jukebox'] a:is(:active, :focus-visible)) {
-  --tuned: 1;
 }
 @media (hover: hover) and (pointer: fine) {
   .project:hover {
     --unpatched: 0;
-    --registered: none;
-  }
-  .projects:has([data-project^='jukebox'] a:hover) {
-    --tuned: 1;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .impression {
-    transform: var(--registered, translate(2px, 0.75px));
-    transition: transform 220ms ease-out;
-  }
   .pulse {
     transition: stroke-dashoffset 260ms ease-out;
   }
-  .signal {
-    transition: opacity 160ms ease;
+}
+
+/* When even four short column headings won't fit, print each connection next to its project. */
+@container (width < 16rem) {
+  .header,
+  .project {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .axis,
+  .ports,
+  .wire,
+  .identity::after {
+    display: none;
+  }
+  .identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.125rem 0.5rem;
+  }
+  .mark {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .label {
+    display: contents;
+  }
+  .purpose {
+    grid-column: 1 / -1;
+  }
+  .platformText {
+    display: block;
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
   }
 }

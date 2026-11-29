@@ -71,20 +71,35 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
   })
 
-  await t.test('keeps five equal projects and separate centered socials without JavaScript', async (subtest) => {
+  await t.test('wires projects to their platforms and keeps socials last without JavaScript', async (subtest) => {
     const staticPage = await browser.newPage({ javaScriptEnabled: false })
     subtest.after(() => staticPage.close())
     await staticPage.goto(site.origin)
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('[data-project] a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.getAttribute('href'))), [
-      'https://cardcapes.com/',
-      '/work/liftclub',
-      '/work/skillbox',
-      '/work/jukebox',
-      'https://github.com/christiananagnostou/jukebox-ios',
-    ])
+    const routes = [
+      ['CardCapes', 'https://cardcapes.com/', ['Web']],
+      ['Lift Club', '/work/liftclub', ['Web']],
+      ['Skillbox', '/work/skillbox', ['CLI']],
+      ['Jukebox', '/work/jukebox', ['Desktop', 'Web']],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', ['iOS']],
+    ]
+    const wired = await links.evaluateAll((items) =>
+      items.map((a) => ({
+        name: document.getElementById(a.getAttribute('aria-labelledby')).textContent,
+        description: document.getElementById(a.getAttribute('aria-describedby')).textContent,
+        href: a.getAttribute('href'),
+        sockets: [...a.querySelectorAll('[data-socket]')].map((socket) => socket.getAttribute('data-socket')),
+      }))
+    )
+    assert.deepEqual(
+      wired.map(({ name, href, sockets }) => [name, href, sockets]),
+      routes
+    )
+    for (const { description, sockets } of wired) {
+      for (const port of sockets) assert.ok(description.includes(port === 'CLI' ? 'Command line' : port))
+    }
     assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
       'GitHub',
       'LinkedIn',
@@ -96,13 +111,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       'Photos',
       'Articles',
     ])
-    assert.ok(
-      await projects.evaluate((nav) => nav.nextElementSibling?.getAttribute('aria-label') === 'Social profiles')
-    )
-    assert.equal(await projects.getByRole('group', { name: 'Preview layout' }).isVisible(), false)
-    await staticPage.goto(site.origin + '/#project-layouts')
+    assert.ok(await socials.evaluate((el) => el === el.parentElement.lastElementChild), 'Socials close the homepage')
+
     for (const [width, textSize] of [
       [320, ''],
+      [390, ''],
       [768, ''],
       [1440, ''],
       [320, '200%'],
@@ -111,48 +124,44 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       await staticPage.evaluate((size) => {
         document.documentElement.style.fontSize = size
       }, textSize)
+      const box = await projects.boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
-      const panelBox = await projects.boundingBox()
-      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (panelBox.x + panelBox.width / 2)) <= 1)
-      for (const name of ['Proofs', 'Patchbay']) {
-        await projects.getByText(name, { exact: true }).click()
-        assert.ok(await projects.getByRole('radio', { name }).isChecked())
-        const targetsFit = await links.evaluateAll((items) => {
-          const first = items[0].getBoundingClientRect()
-          return items.every((a) => {
-            const rect = a.getBoundingClientRect()
-            const bounds = a.closest('nav').getBoundingClientRect()
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (box.x + box.width / 2)) <= 1)
+      const heights = await links.evaluateAll((items) => items.map((a) => a.getBoundingClientRect().height))
+      assert.ok(heights[0] >= 44 && heights.every((h) => Math.abs(h - heights[0]) < 1), 'Equal tap targets')
+      assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'The board must not widen the page')
+      if (textSize) {
+        assert.equal(await projects.locator('[data-cable-to]').first().isVisible(), false)
+        assert.ok(
+          await projects
+            .getByText('Platform: Desktop · Web remote')
+            .evaluate((el) => el.getBoundingClientRect().height > 1)
+        )
+      } else {
+        assert.ok(heights[0] < 80, 'The SVG must not impose its intrinsic height on the links')
+        const aligned = await projects.locator('[data-cable-to]').evaluateAll((paths) =>
+          paths.every((path) => {
+            const name = path.getAttribute('data-cable-to')
+            const wire = path.ownerSVGElement.ownerSVGElement
+            const socket = wire.querySelector(`[data-socket="${name}"]`).getBoundingClientRect()
+            const headers = wire.closest('nav').querySelectorAll('header div > span')
+            const label = [...headers].find((el) => el.textContent === name).getBoundingClientRect()
+            const primary = wire.querySelector('[data-cable-to]')
+            const start = path.getPointAtLength(0)
+            const joined = path === primary ? start.x === 0 && start.y === 24 : primary.isPointInStroke(start)
+            const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM())
             return (
-              rect.height >= 44 &&
-              rect.width >= 44 &&
-              Math.abs(rect.width - first.width) <= 1 &&
-              Math.abs(rect.height - first.height) <= 1 &&
-              rect.left >= bounds.left - 1 &&
-              rect.right <= bounds.right + 1
+              joined &&
+              socket.width > 0 &&
+              Math.abs(end.x - (label.x + label.width / 2)) < 1 &&
+              Math.hypot(end.x - (socket.x + socket.width / 2), end.y - (socket.y + socket.height / 2)) < 1
             )
           })
-        })
-        assert.ok(targetsFit, `${name}: project links are equal and fit at ${width}px`)
-        if (name === 'Patchbay') {
-          const joins = await projects.locator('path[pathLength]').evaluateAll((paths) =>
-            paths.map((path) => {
-              const panel = path.closest('span').querySelector('svg')
-              const box = panel.getBoundingClientRect()
-              const pin = panel.querySelector('circle').getBoundingClientRect()
-              const point = (distance) => path.getPointAtLength(distance).matrixTransform(path.getScreenCTM())
-              const start = point(0)
-              const end = point(path.getTotalLength())
-              return (
-                Math.hypot(start.x - box.left, start.y - (box.top + box.height / 2)) < 1 &&
-                Math.hypot(end.x - (pin.left + pin.width / 2), end.y - (pin.top + pin.height / 2)) < 1
-              )
-            })
-          )
-          assert.deepEqual(joins, Array(5).fill(true), `All five cables meet their lead and socket at ${width}px`)
-        }
+        )
+        assert.ok(aligned, `Every cable ends on its socket under the corresponding platform at ${width}px`)
       }
     }
-    const directory = staticPage.getByRole('link', { name: 'All projects' })
+    const directory = projects.getByRole('link', { name: 'All projects' })
     assert.equal(await directory.getAttribute('href'), '/projects')
     await directory.click()
     await staticPage.waitForURL('**/projects')
