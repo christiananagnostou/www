@@ -1,8 +1,7 @@
 .projects {
-  --ports-width: clamp(8rem, 44cqw, 16rem);
   width: 100%;
   min-width: 0;
-  padding-inline: 1rem;
+  padding: 0.25rem 1rem 0.5rem;
   container-type: inline-size;
   scroll-margin-top: var(--nav-height);
   border: 1px solid var(--accent);
@@ -21,18 +20,8 @@
   }
 }
 
-.header,
-.project {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--ports-width);
-  align-items: center;
-}
-
 .header {
-  min-height: 3rem;
-
   h2 {
-    grid-area: 1 / 1;
     font-size: var(--type-body);
     font-weight: 200;
   }
@@ -42,65 +31,41 @@
   }
 }
 
-.axis,
-.ports,
-.purpose {
-  color: var(--text-muted);
-  font-size: var(--type-caption);
-}
-
-.axis {
-  grid-area: 1 / 1;
-  justify-self: end;
-  margin-right: 0.375rem;
-}
-
-.ports {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  justify-items: center;
-}
-
 .list {
   display: grid;
-  grid-auto-rows: 1fr;
   list-style: none;
 
-  a {
-    text-decoration: none;
+  li {
+    min-width: 0;
+    border-top: 1px solid var(--accent);
   }
 }
 
 .project {
-  position: relative;
-  height: 100%;
-  min-height: max(44px, 3.25rem);
-  border-top: 1px solid var(--accent);
-  color: var(--text);
-  font-size: var(--type-secondary);
-}
-
-.identity {
-  display: flex;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.625rem;
-  padding-block: 0.5rem;
+  height: 100%;
+  padding-block: 0.75rem;
+  color: var(--text);
+  font-size: var(--type-secondary);
+  text-decoration: none;
 
-  &::after {
-    content: '';
-    flex: 1;
-    border-top: 1px solid var(--project-accent);
-    opacity: 0.4;
+  &:hover {
+    color: var(--project-accent);
+    text-decoration: none;
   }
+}
+
+.study .project {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 .mark {
   position: relative;
   width: 1.75rem;
   height: 1.75rem;
-  flex: none;
   color: var(--project-color);
 
   img,
@@ -124,98 +89,40 @@
 
 .purpose {
   display: block;
+  margin-top: 0.125rem;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+  text-wrap: pretty;
 }
 
-.platformText {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
+@container (min-width: 37rem) {
+  .list {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 1.5rem;
 
-.wire {
-  display: block;
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: var(--ports-width);
-  height: 100%;
-  color: var(--project-accent);
-  pointer-events: none;
-
-  path {
-    vector-effect: non-scaling-stroke;
-  }
-  circle {
-    fill: var(--dark-bg);
-  }
-  .contact {
-    fill: currentColor;
-    stroke: none;
+    li {
+      grid-column: span 2;
+    }
+    .study {
+      grid-column: span 3;
+    }
   }
 }
 
-.rails {
-  stroke: var(--accent);
-}
-
-.remote {
-  stroke-dasharray: 2 2;
-}
-
-.pulse {
-  stroke-width: 2;
-  stroke-dasharray: 1;
-  stroke-dashoffset: var(--unpatched, 1);
-}
-
-.project:is(:active, :focus-visible) {
-  --unpatched: 0;
-}
-@media (hover: hover) and (pointer: fine) {
-  .project:hover {
-    --unpatched: 0;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pulse {
-    transition: stroke-dashoffset 260ms ease-out;
-  }
-}
-
-/* When even four short column headings won't fit, print each connection next to its project. */
-@container (width < 16rem) {
-  .header,
-  .project {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .axis,
-  .ports,
-  .wire,
-  .identity::after {
-    display: none;
-  }
-  .identity {
-    display: grid;
+/* At large text sizes the example gets its own line; it never squeezes the name. */
+@container (max-width: 15rem) {
+  .study .project {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.125rem 0.5rem;
-  }
-  .mark {
-    width: 1.25rem;
-    height: 1.25rem;
+
+    > :last-child {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
   }
   .label {
     display: contents;
   }
   .purpose {
     grid-column: 1 / -1;
-  }
-  .platformText {
-    display: block;
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip-path: none;
   }
 }

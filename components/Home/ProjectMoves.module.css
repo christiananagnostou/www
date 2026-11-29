@@ -1,0 +1,150 @@
+.card,
+.sync {
+  justify-self: end;
+  width: 5.25rem;
+  min-height: 4.5rem;
+  pointer-events: none;
+}
+
+.card {
+  display: grid;
+  place-items: center;
+}
+
+/* The magnet and the photograph belong to the holder. Only its bumper moves. */
+.holder {
+  display: grid;
+  position: relative;
+  width: 2.875rem;
+  height: 3.875rem;
+  padding: 0.625rem 0.35rem 0.35rem;
+  border-radius: 0.35rem;
+  background: #65666b;
+  transform: rotate(-6deg);
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0.24rem;
+    left: calc(50% - 0.13rem);
+    width: 0.26rem;
+    height: 0.26rem;
+    border-radius: 50%;
+    background: #d3d0ca;
+  }
+}
+
+.print {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #e2ddcf;
+  background: #d3d0ca;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(2.4);
+    transform-origin: 28% 49%;
+  }
+}
+
+.frame {
+  position: absolute;
+  inset: -2px;
+  border: 0.23rem solid var(--project-color);
+  border-radius: 0.42rem;
+}
+
+.sync {
+  --row: max(0.95rem, 1.35em);
+  display: grid;
+  grid-auto-rows: var(--row);
+  align-content: center;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+  line-height: 1.35;
+
+  svg {
+    width: 0.8rem;
+    height: 0.95rem;
+    flex: none;
+    color: var(--project-accent);
+  }
+}
+
+.source,
+.destination {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.source {
+  color: var(--project-accent);
+  font-size: inherit;
+}
+
+.destination {
+  --origin-y: calc(-1 * var(--row));
+  position: relative;
+  padding-left: 0.7rem;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0.35rem;
+    width: 0.22rem;
+    height: 50%;
+    border-bottom: 1px solid var(--accent);
+    border-left: 1px solid var(--accent);
+  }
+  &:last-child {
+    --origin-y: calc(-2 * var(--row));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  a:hover .frame {
+    animation: fit 650ms cubic-bezier(0.22, 0.72, 0.22, 1);
+  }
+  a:hover .destination svg {
+    animation: deliver 540ms cubic-bezier(0.22, 0.72, 0.22, 1);
+  }
+  a:hover .destination:last-child svg {
+    animation-delay: 75ms;
+  }
+}
+
+@keyframes fit {
+  0%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: translate(0.8rem, -0.3rem) rotate(8deg);
+  }
+}
+
+@keyframes deliver {
+  0% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0;
+    transform: translate(-0.7rem, var(--origin-y));
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}

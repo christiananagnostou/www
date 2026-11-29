@@ -5,6 +5,10 @@ import sharp from 'sharp'
 
 import { startBuiltApp } from './helpers/builtApp.mjs'
 
+function countCssMoves(link) {
+  return link.getAnimations({ subtree: true }).filter((animation) => animation instanceof CSSAnimation).length
+}
+
 // Start on Contact so the browser sees the very first frame of the Home entrance.
 function observeHomeEntrance() {
   const peak = new Map()
@@ -71,35 +75,33 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
   })
 
-  await t.test('wires projects to their platforms and keeps socials last without JavaScript', async (subtest) => {
+  await t.test('explains each project and keeps socials last without JavaScript', async (subtest) => {
     const staticPage = await browser.newPage({ javaScriptEnabled: false })
     subtest.after(() => staticPage.close())
     await staticPage.goto(site.origin)
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('[data-project] a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const routes = [
-      ['CardCapes', 'https://cardcapes.com/', ['Web']],
-      ['Lift Club', '/work/liftclub', ['Web']],
-      ['Skillbox', '/work/skillbox', ['CLI']],
-      ['Jukebox', '/work/jukebox', ['Desktop', 'Web']],
-      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', ['iOS']],
+    const expected = [
+      ['CardCapes', 'https://cardcapes.com/', 'Try a frame on your trading card.'],
+      ['Skillbox', '/work/skillbox', 'Sync a skill across coding agents.'],
+      ['Lift Club', '/work/liftclub', 'Log your sets and reps.'],
+      ['Jukebox', '/work/jukebox', 'Play your local music library.'],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Stream your Jellyfin library.'],
     ]
-    const wired = await links.evaluateAll((items) =>
-      items.map((a) => ({
-        name: document.getElementById(a.getAttribute('aria-labelledby')).textContent,
-        description: document.getElementById(a.getAttribute('aria-describedby')).textContent,
-        href: a.getAttribute('href'),
-        sockets: [...a.querySelectorAll('[data-socket]')].map((socket) => socket.getAttribute('data-socket')),
-      }))
-    )
     assert.deepEqual(
-      wired.map(({ name, href, sockets }) => [name, href, sockets]),
-      routes
+      await links.evaluateAll((items) =>
+        items.map((a) => [
+          document.getElementById(a.getAttribute('aria-labelledby')).textContent,
+          a.getAttribute('href'),
+          document.getElementById(a.getAttribute('aria-describedby')).textContent,
+        ])
+      ),
+      expected
     )
-    for (const { description, sockets } of wired) {
-      for (const port of sockets) assert.ok(description.includes(port === 'CLI' ? 'Command line' : port))
-    }
+    for (const text of ['create-pr', 'Codex', 'Cursor'])
+      assert.ok(await projects.getByText(text, { exact: true }).isVisible())
+    assert.ok(await projects.locator('img[src*="bnw_baseball"]').isVisible())
     assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
       'GitHub',
       'LinkedIn',
@@ -127,38 +129,22 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       const box = await projects.boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
       assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (box.x + box.width / 2)) <= 1)
-      const heights = await links.evaluateAll((items) => items.map((a) => a.getBoundingClientRect().height))
-      assert.ok(heights[0] >= 44 && heights.every((h) => Math.abs(h - heights[0]) < 1), 'Equal tap targets')
-      assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'The board must not widen the page')
-      if (textSize) {
-        assert.equal(await projects.locator('[data-cable-to]').first().isVisible(), false)
-        assert.ok(
-          await projects
-            .getByText('Platform: Desktop · Web remote')
-            .evaluate((el) => el.getBoundingClientRect().height > 1)
-        )
+      const rows = await links.evaluateAll((items) =>
+        items.map((a) => ({ ...a.getBoundingClientRect().toJSON(), overflow: a.scrollWidth - a.clientWidth }))
+      )
+      assert.ok(
+        rows.every((r) => r.height >= 44 && r.overflow <= 1),
+        `Every project fits and has a full tap target at ${width}px / ${textSize || 'default text'}`
+      )
+      assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'The section must not widen the page')
+      const [card, skill] = rows
+      assert.ok(Math.abs(card.width - skill.width) <= 1, 'The studies have equal weight')
+      if (width >= 768) {
+        assert.equal(card.y, skill.y, 'Studies sit side by side on tablet and desktop')
+        assert.ok(card.x + card.width < skill.x)
       } else {
-        assert.ok(heights[0] < 80, 'The SVG must not impose its intrinsic height on the links')
-        const aligned = await projects.locator('[data-cable-to]').evaluateAll((paths) =>
-          paths.every((path) => {
-            const name = path.getAttribute('data-cable-to')
-            const wire = path.ownerSVGElement.ownerSVGElement
-            const socket = wire.querySelector(`[data-socket="${name}"]`).getBoundingClientRect()
-            const headers = wire.closest('nav').querySelectorAll('header div > span')
-            const label = [...headers].find((el) => el.textContent === name).getBoundingClientRect()
-            const primary = wire.querySelector('[data-cable-to]')
-            const start = path.getPointAtLength(0)
-            const joined = path === primary ? start.x === 0 && start.y === 24 : primary.isPointInStroke(start)
-            const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM())
-            return (
-              joined &&
-              socket.width > 0 &&
-              Math.abs(end.x - (label.x + label.width / 2)) < 1 &&
-              Math.hypot(end.x - (socket.x + socket.width / 2), end.y - (socket.y + socket.height / 2)) < 1
-            )
-          })
-        )
-        assert.ok(aligned, `Every cable ends on its socket under the corresponding platform at ${width}px`)
+        assert.equal(card.x, skill.x, 'Studies stack on narrow screens')
+        assert.ok(card.y + card.height <= skill.y + 1)
       }
     }
     const directory = projects
@@ -175,6 +161,55 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await staticPage.waitForURL('**/projects')
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
+
+  await t.test(
+    'plays each project move once on hover while leaving the finished result available by default',
+    async () => {
+      for (const [id, copies] of [
+        ['cardcapes', 1],
+        ['skillbox', 2],
+      ]) {
+        const link = page.locator(`[data-project="${id}"] a`)
+        assert.equal(await link.evaluate(countCssMoves), 0)
+        await link.hover()
+        const result = await link.evaluate((a) =>
+          a
+            .getAnimations({ subtree: true })
+            .filter((m) => m instanceof CSSAnimation)
+            .map((m) => {
+              m.pause()
+              const { delay, duration, iterations } = m.effect.getTiming()
+              m.currentTime = delay + duration * 0.4
+              const midway = getComputedStyle(m.effect.target).transform
+              m.finish()
+              return { midway, iterations, done: getComputedStyle(m.effect.target).transform }
+            })
+        )
+        assert.equal(result.length, copies)
+        for (const move of result) {
+          assert.equal(move.iterations, 1)
+          assert.notEqual(move.midway, 'none')
+          assert.equal(move.done, 'none')
+        }
+        assert.equal(
+          await link.evaluate(countCssMoves),
+          0,
+          'Holding the pointer still must not restart a demonstration'
+        )
+      }
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      try {
+        for (const id of ['cardcapes', 'skillbox']) {
+          const link = page.locator(`[data-project="${id}"] a`)
+          await link.hover()
+          assert.equal(await link.evaluate(countCssMoves), 0)
+        }
+      } finally {
+        await page.mouse.move(0, 0)
+        await page.emulateMedia({ reducedMotion: 'no-preference' })
+      }
+    }
+  )
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {
     const name = page.getByRole('button', { name: 'Christian Anagnostou', exact: true })
