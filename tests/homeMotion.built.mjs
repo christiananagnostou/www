@@ -95,6 +95,15 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       ),
       expected
     )
+    const marks = await links.evaluateAll((items) =>
+      items.map((a) => {
+        // A static import adds a content hash between the filename and extension.
+        const src = a.querySelector('img')?.getAttribute('src')
+        return src?.split('/').pop().split('.')[0] ?? null
+      })
+    )
+    assert.deepEqual(marks, ['logo-cardcapes', 'logo-liftclub', null, 'logo-jukebox', 'logo-jukebox-ios'])
+    assert.equal(await projects.locator('img:not([alt=""])').count(), 0, 'The visible name already labels the link')
     assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
       'GitHub',
       'LinkedIn',
