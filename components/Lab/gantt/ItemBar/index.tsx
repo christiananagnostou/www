@@ -9,6 +9,7 @@ import styles from './ItemBar.module.css'
 const MIN_INLINE_LABEL_WIDTH = 100
 
 interface RenderItemBarProps {
+  today: dayjs.Dayjs
   item: ItemProps
   dateWidth: number
   itemsDateRange: { firstDate: dayjs.Dayjs }
@@ -26,7 +27,7 @@ const ItemBar = (props: RenderItemBarProps) => {
 
   const minWidth = dateWidth / 3
   const barWidth = daysBetween * dateWidth
-  const startsAndEndsToday = dayjs(startDate).isSame(endDate, 'day') && dayjs(endDate).isSame(dayjs(), 'day')
+  const startsAndEndsToday = dayjs(startDate).isSame(endDate, 'day') && dayjs(endDate).isSame(props.today, 'day')
   const showTooltip = barWidth <= MIN_INLINE_LABEL_WIDTH
 
   return (
