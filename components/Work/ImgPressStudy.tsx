@@ -89,41 +89,43 @@ export default function ImgPressStudy({ project }: { project: ProjectType }) {
           <h2>{batch.title}</h2>
           <p>{batch.description}</p>
         </div>
-        <table className={styles.files} aria-label="Measured JPEG file sizes">
-          <thead>
-            <tr>
-              <th scope="col">Photograph</th>
-              <th scope="col">Original</th>
-              <th scope="col">Export</th>
-            </tr>
-          </thead>
-          <tbody>
-            {photos.map((item) => (
-              <tr key={item.title}>
-                <th scope="row">
-                  <button
-                    type="button"
-                    aria-pressed={item === photo}
-                    aria-controls="imgpress-comparison"
-                    onClick={() => compare(item)}
-                  >
-                    <Image src={item.image} alt="" width={50} height={50} />
-                    {item.title}
-                  </button>
-                </th>
-                <td>{formatKilobytes(item.original)}</td>
-                <td>{formatKilobytes(item.output)}</td>
+        <div className={styles.fileScroll} role="region" aria-label="JPEG file size comparison" tabIndex={0}>
+          <table className={styles.files} aria-label="Measured JPEG file sizes">
+            <thead>
+              <tr>
+                <th scope="col">Photograph</th>
+                <th scope="col">Original</th>
+                <th scope="col">Export</th>
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">Batch total</th>
-              <td>{formatKilobytes(IMG_PRESS_BATCH.original)}</td>
-              <td>{formatKilobytes(IMG_PRESS_BATCH.output)}</td>
-            </tr>
-          </tfoot>
-        </table>
+            </thead>
+            <tbody>
+              {photos.map((item) => (
+                <tr key={item.title}>
+                  <th scope="row">
+                    <button
+                      type="button"
+                      aria-pressed={item === photo}
+                      aria-controls="imgpress-comparison"
+                      onClick={() => compare(item)}
+                    >
+                      <Image src={item.image} alt="" width={50} height={50} />
+                      {item.title}
+                    </button>
+                  </th>
+                  <td>{formatKilobytes(item.original)}</td>
+                  <td>{formatKilobytes(item.output)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">Batch total</th>
+                <td>{formatKilobytes(IMG_PRESS_BATCH.original)}</td>
+                <td>{formatKilobytes(IMG_PRESS_BATCH.output)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </section>
       <section className={styles.result}>
         <div>

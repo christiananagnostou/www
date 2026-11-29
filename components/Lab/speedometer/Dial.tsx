@@ -8,15 +8,11 @@ import styles from './Speedometer.module.css'
 interface DialProps {
   speed: MotionValue<number>
   maxSpeed: number
-  diameter: number
 }
 
-const Dial: React.FC<DialProps> = ({ speed, maxSpeed, diameter }) => {
-  // Tick sizes
-  const TICK_MAJOR = diameter * 0.06
-  const TICK_MED = diameter * 0.045
-  const TICK_MINOR = diameter * 0.03
+const atAngle = (angle: number) => ({ '--angle': `${angle}deg` }) as CSSProperties
 
+const Dial: React.FC<DialProps> = ({ speed, maxSpeed }) => {
   const startAngle = -135
   const endAngle = 135
   const angleRange = endAngle - startAngle
@@ -36,10 +32,6 @@ const Dial: React.FC<DialProps> = ({ speed, maxSpeed, diameter }) => {
     return res
   }, [maxSpeed])
 
-  const radius = diameter / 2
-  const tickInner = radius - 4 // Start of tick inside shell
-  const labelRadius = radius - 45
-
   // Redline – from ~80% to 100% of scale
   const redStart = startAngle + 0.8181 * angleRange
   const redEnd = startAngle + 1.0 * angleRange
@@ -52,22 +44,17 @@ const Dial: React.FC<DialProps> = ({ speed, maxSpeed, diameter }) => {
       />
 
       {ticks.map(({ angle, major, med, label }, i) => {
-        const len = major ? TICK_MAJOR : med ? TICK_MED : TICK_MINOR
-        const rotate = `rotate(${angle}deg)`
+        const style = atAngle(angle)
         return (
           <Fragment key={`tick-${i}`}>
             <div
-              style={{ height: len, transform: `${rotate} translateY(-${tickInner - len}px)` }}
+              style={style}
+              data-medium={(med && !major) || undefined}
               data-major={major || undefined}
               className={styles.tick}
             />
             {label ? (
-              <span
-                className={styles.label}
-                style={{
-                  transform: `${rotate} translateY(-${labelRadius}px) rotate(${-angle}deg)`,
-                }}
-              >
+              <span className={styles.label} style={style}>
                 {label}
               </span>
             ) : null}
@@ -78,11 +65,7 @@ const Dial: React.FC<DialProps> = ({ speed, maxSpeed, diameter }) => {
       {ticks
         .filter((t) => t.major)
         .map(({ angle }, i) => (
-          <div
-            className={styles.marker}
-            key={`m${i}`}
-            style={{ transform: `rotate(${angle}deg) translateY(-${radius - 8}px)` }}
-          />
+          <div className={styles.marker} key={`m${i}`} style={atAngle(angle)} />
         ))}
 
       <m.div className={styles.needle} style={{ rotate: needleAngle }} />

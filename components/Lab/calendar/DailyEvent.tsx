@@ -2,7 +2,7 @@ import type { Dayjs } from 'dayjs'
 
 import X from '../../SVG/X'
 import type { DailyEventT } from './DailyCalendar'
-import { dateToTime, timeToPx } from './utils'
+import { formatEventTimeRange, hourLength, hoursIntoDay } from './utils'
 
 import styles from './Calendar.module.css'
 
@@ -15,19 +15,20 @@ interface Props {
   dailyEvent: DailyEventT
   updateDailyEvent?: (dailyEvent: DailyEventT) => void
   pointerEventToDate?: (e: MouseEvent) => Dayjs
-  selectedEventId?: number | null
-  setSelectedEventId?: React.Dispatch<React.SetStateAction<number | null>>
+  selected?: boolean
+  onSelect?: (id: number | null) => void
+  onFocusChange?: (id: number | null) => void
   deleteDailyEvent?: (dailyEvent: DailyEventT) => void
   layoutStyle?: LayoutStyle
 }
 
 const getDailyEventBoxStyles = (event: DailyEventT, layoutStyle?: LayoutStyle) => {
-  const startPx = timeToPx(dateToTime(event.start))
-  const endPx = timeToPx(dateToTime(event.end))
+  const start = hoursIntoDay(event.start)
+  const end = event.end.isAfter(event.start, 'day') ? 24 : hoursIntoDay(event.end)
 
   return {
-    height: Math.abs(endPx - startPx),
-    top: Math.min(startPx, endPx),
+    height: hourLength(Math.abs(end - start)),
+    top: hourLength(Math.min(start, end)),
     background: event.color,
     ...layoutStyle,
   }
@@ -37,11 +38,13 @@ const DailyEvent = ({
   dailyEvent,
   updateDailyEvent,
   pointerEventToDate,
-  selectedEventId,
-  setSelectedEventId,
+  selected = false,
+  onSelect,
+  onFocusChange,
   deleteDailyEvent,
   layoutStyle,
 }: Props) => {
+  const range = formatEventTimeRange(dailyEvent.start, dailyEvent.end)
   const onResizeDown = (mouseDownEvent: React.MouseEvent<HTMLDivElement>, position: 'start' | 'end') => {
     mouseDownEvent.stopPropagation()
     document.body.style.cursor = 'ns-resize'
@@ -70,61 +73,51 @@ const DailyEvent = ({
     }
 
     document.body.addEventListener('mousemove', onMouseMove)
-    document.body.addEventListener('mouseup', onMouseUp)
-  }
-
-  const onContainerClick = (clickEvent: React.MouseEvent<HTMLDivElement>) => {
-    if (!setSelectedEventId) return
-    clickEvent.stopPropagation()
-    if (selectedEventId === dailyEvent.id) {
-      setSelectedEventId(null)
-    } else {
-      setSelectedEventId(dailyEvent.id)
-    }
+    document.body.addEventListener('mouseup', onMouseUp, { once: true })
   }
 
   return (
-    <div
-      className={`${styles.dailyEventContainer} ${selectedEventId === dailyEvent.id ? 'selected' : ''}`}
-      style={getDailyEventBoxStyles(dailyEvent, layoutStyle)}
-      onClick={onContainerClick}
-    >
-      <div className={styles.dailyEventRelative}>
-        {dailyEvent.start.valueOf() !== dailyEvent.end.valueOf() && (
-          <div className={styles.dailyEventInner}>
-            <p>
-              {dailyEvent.start.isBefore(dailyEvent.end)
-                ? `${dateToTime(dailyEvent.start, 12)} - ${dateToTime(dailyEvent.end, 12)}`
-                : `${dateToTime(dailyEvent.end, 12)} - ${dateToTime(dailyEvent.start, 12)}`}
-            </p>
-
-            {/* Delete */}
-            {selectedEventId === dailyEvent.id && (
-              <button
-                className={styles.deleteButton}
-                aria-label="Delete event"
-                onClick={() => deleteDailyEvent?.(dailyEvent)}
-              >
-                <X />
-              </button>
-            )}
-          </div>
-        )}
-        {selectedEventId === dailyEvent.id && (
-          <>
-            <div
-              className={styles.resizeBar}
-              style={{ top: 'calc(var(--height) / -2)' }}
-              onMouseDown={(e) => onResizeDown(e, 'start')}
-            />
-            <div
-              className={styles.resizeBar}
-              style={{ bottom: 'calc(var(--height) / -2)' }}
-              onMouseDown={(e) => onResizeDown(e, 'end')}
-            />
-          </>
-        )}
-      </div>
+    <div className={styles.dailyEventContainer} style={getDailyEventBoxStyles(dailyEvent, layoutStyle)}>
+      <button
+        type="button"
+        className={styles.eventButton}
+        disabled={!onSelect}
+        aria-label={range.full}
+        aria-pressed={selected}
+        onFocus={() => onFocusChange?.(dailyEvent.id)}
+        onBlur={() => onFocusChange?.(null)}
+        onClick={() => {
+          onFocusChange?.(null)
+          onSelect?.(selected ? null : dailyEvent.id)
+        }}
+      >
+        <span className={styles.eventTime} aria-hidden="true">
+          <span>{range.start}</span>
+          <span>{range.remainder}</span>
+        </span>
+      </button>
+      {selected && (
+        <>
+          <button
+            type="button"
+            className={styles.deleteButton}
+            aria-label="Delete event"
+            onClick={() => deleteDailyEvent?.(dailyEvent)}
+          >
+            <X />
+          </button>
+          <div
+            className={styles.resizeBar}
+            style={{ top: 'calc(var(--height) / -2)' }}
+            onMouseDown={(e) => onResizeDown(e, 'start')}
+          />
+          <div
+            className={styles.resizeBar}
+            style={{ bottom: 'calc(var(--height) / -2)' }}
+            onMouseDown={(e) => onResizeDown(e, 'end')}
+          />
+        </>
+      )}
     </div>
   )
 }

@@ -4,26 +4,24 @@
   max-width: var(--max-w-screen);
   margin: auto;
   padding: 2rem 1rem 5rem;
-  color: var(--text);
   h1,
   h2 {
-    color: var(--heading);
     font-weight: 500;
   }
   h2 {
-    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-size: var(--type-title);
     line-height: 1.12;
     letter-spacing: -0.035em;
   }
   p {
-    line-height: 1.65;
+    line-height: var(--leading-reading);
   }
   header a {
     color: inherit;
     text-underline-offset: 0.25em;
   }
   a:focus-visible {
-    outline: 2px solid var(--heading);
+    outline: 2px solid var(--text-strong);
     outline-offset: 4px;
   }
   img {
@@ -38,27 +36,22 @@
   gap: 1.6rem;
   margin-top: 2.8rem;
   h1 {
-    font-size: clamp(3.4rem, 9vw, 5.3rem);
+    font-size: var(--type-display);
     line-height: 1;
     letter-spacing: -0.055em;
   }
   p {
     max-width: 34rem;
     margin: 0.9rem 0 1.25rem;
-    font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+    line-height: var(--leading-copy);
   }
   @media (width >= 1200px) {
     grid-template-columns: minmax(0, 9fr) minmax(0, 11fr);
     align-items: center;
     gap: var(--story-gutter);
     margin-top: 2.25rem;
-    h1 {
-      font-size: 3.75rem;
-    }
     p {
       margin: 0.75rem 0 1.25rem;
-      font-size: 1.05rem;
-      line-height: 1.5;
       text-wrap: pretty;
     }
   }
@@ -68,12 +61,12 @@
   display: flex;
   gap: 1.3rem;
   align-items: center;
-  font-size: 0.9rem;
+  font-size: var(--type-secondary);
   a:first-child {
     padding: 0.65rem 1rem;
     border-radius: var(--border-radius-sm);
     background: var(--project-color);
-    color: #ffffff;
+    color: var(--text-contrast);
     text-decoration: none;
   }
 }

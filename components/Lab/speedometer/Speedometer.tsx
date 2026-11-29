@@ -140,7 +140,7 @@ const Speedometer: React.FC<SpeedometerProps> = ({ maxSpeed = 220, diameter = 28
 
   return (
     <div style={{ '--dial-size': `${diameter}px` } as CSSProperties} className={styles.dashboardPanel}>
-      <Dial diameter={diameter} maxSpeed={maxSpeed} speed={speedMv} />
+      <Dial maxSpeed={maxSpeed} speed={speedMv} />
 
       <div className={styles.readout}>
         <span className={styles.speedText}>{Math.round(speed)} mph</span>

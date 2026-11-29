@@ -2,12 +2,25 @@
   --instrument-transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
   --accent: #303030;
   --text: #d6d6d6;
-  --text-dark: #a8a8a8;
-  --heading: #ededed;
+  --text-muted: #a8a8a8;
+  --text-strong: #ededed;
+  --text-contrast: #ffffff;
+  --text-error: #ff6b6b;
   --body-bg: #1b1b1b;
   --dark-bg: #141414;
   --nav-height: 50px;
   --max-w-screen: 800px;
+
+  /* Choose by purpose, not by viewport. Body is the default for new UI. */
+  --type-body: 1rem;
+  --type-secondary: 0.875rem;
+  --type-caption: 0.75rem;
+  --type-heading: 1.25rem;
+  --type-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+  --type-display: clamp(2.25rem, 1.5rem + 4vw, 3.75rem);
+  --type-field: max(16px, var(--type-body));
+  --leading-copy: 1.5;
+  --leading-reading: 1.7;
 
   /* Border Radius Variables */
   --border-radius-xs: 2px;
@@ -62,9 +75,16 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 90px;
   text-rendering: optimizeLegibility;
+  text-size-adjust: 100%;
   touch-action: manipulation;
 
+  /* Stop per-block inflation on iOS rotation. The optimizer drops Safari's prefix if the declarations are adjacent. */
+  @supports not (text-size-adjust: 100%) {
+    -webkit-text-size-adjust: 100%;
+  }
+
   @media (width <= 1200px) {
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- This scales all rem-based layout, not a text role. */
     font-size: 95%;
   }
 }
@@ -77,6 +97,35 @@ body {
 
 .site {
   font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: var(--type-body);
+}
+
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+
+:where(button) {
+  font-size: inherit;
+}
+
+:where(input, select, textarea) {
+  font-size: var(--type-field);
+}
+
+:where(h1, h2) {
+  font-size: var(--type-heading);
+}
+
+:where(h3, h4, h5, h6) {
+  font-size: var(--type-body);
+}
+
+:where(small, figcaption) {
+  font-size: var(--type-caption);
+}
+
+:where(p) {
+  line-height: var(--leading-copy);
 }
 
 .body-dragging {
@@ -89,15 +138,9 @@ h3,
 h4,
 h5,
 h6 {
-  color: var(--heading);
+  color: var(--text-strong);
 }
 
-p {
-  color: var(--text);
-}
-span {
-  font-weight: bold;
-}
 a {
   font-family: inherit;
   color: inherit;
@@ -107,7 +150,7 @@ a {
 
   &:hover,
   &:active {
-    color: var(--heading);
+    color: var(--text-strong);
     text-decoration: underline solid var(--text);
   }
 }

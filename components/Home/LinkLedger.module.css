@@ -1,29 +1,36 @@
 .ledger {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-self: center;
-  width: fit-content;
-  max-width: 100%;
+  width: 100%;
+  min-width: 0;
   border: 1px solid var(--accent);
   border-radius: var(--border-radius-md);
   background: var(--dark-bg);
-  a:focus-visible {
+  a:where(:focus-visible) {
     outline: 2px solid var(--text);
     outline-offset: -2px;
   }
-  @media (width < 768px) {
-    width: 100%;
-  }
 }
 
-.profiles {
-  display: grid;
-  place-items: center;
-  padding: 0 0.5rem;
-  border-left: 1px solid var(--accent);
-  @media (width < 768px) {
-    ul {
-      flex-direction: column;
-    }
+.rail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 1rem 0.5rem;
+  border-top: 1px solid var(--accent);
+  > a {
+    display: inline-flex;
+    min-height: max(44px, 2.75rem);
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-muted);
+    font-size: var(--type-secondary);
+    text-decoration: none;
+    transition-property: color;
+  }
+  > a:is(:hover, :focus-visible) {
+    color: var(--text-strong);
+  }
+  svg {
+    flex: none;
   }
 }

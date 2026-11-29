@@ -17,8 +17,8 @@
   align-items: center;
 
   border-radius: 4px;
-
-  font-size: 0.65rem;
+  min-height: 1.4em;
+  font-size: var(--type-caption);
 }
 
 .barLabel {
@@ -26,6 +26,7 @@
   left: 0;
   width: 100%;
   margin-left: 0.25rem;
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- The chart uses dark labels on its colored bars. */
   color: #000000;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -55,7 +56,6 @@
   z-index: 20;
   padding: 0.25rem 0.5rem;
   color: var(--text);
-  font-size: 0.65rem;
   white-space: nowrap;
   pointer-events: none;
   background: var(--dark-bg, rgba(30, 30, 30, 0.95));

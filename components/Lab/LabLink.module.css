@@ -8,7 +8,7 @@
   gap: 0.25rem;
   border-radius: var(--border-radius-sm);
   filter: url('#fire');
-  font-size: 1rem;
+  font-size: var(--type-body);
   color: var(--fire-color) !important;
 
   text-decoration: none !important;
@@ -19,7 +19,7 @@
   letter-spacing: 0.03em;
   transition: all 0.3s ease-in-out;
 
-  --fire-color: var(--text-dark);
+  --fire-color: var(--text-muted);
 
   :global(.fire-svg) {
     width: 0;

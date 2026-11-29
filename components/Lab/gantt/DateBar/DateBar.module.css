@@ -11,7 +11,7 @@
   height: 100%;
   border: none;
   background: transparent;
-  font-size: 0.7rem;
+  font-size: var(--type-caption);
   color: inherit;
   cursor: pointer;
 }
@@ -47,7 +47,7 @@
   }
 
   &[data-today] {
-    color: #ffffff;
+    color: var(--text-contrast);
   }
   &[data-today]::after {
     display: block;

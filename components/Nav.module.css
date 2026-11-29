@@ -1,15 +1,16 @@
 .skipLink {
   position: absolute;
-  top: -40px;
+  top: 0;
   left: 0;
   z-index: 10000;
   padding: 8px 16px;
   border-radius: var(--border-radius-sm);
   background: var(--accent);
   color: var(--text);
-  transition: top 0.3s;
+  transform: translateY(-100%);
+  transition: transform 0.3s;
   &:focus {
-    top: 0;
+    transform: none;
   }
 }
 
@@ -19,16 +20,19 @@
   z-index: 9999;
   border-bottom: 1px solid var(--accent);
   background: var(--dark-bg);
-  transition: top 0.4s ease;
+  transition: transform 0.4s ease;
 
-  :global(.nav-inner) {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    height: var(--nav-height);
-    margin: auto;
-    padding: 0;
+  &[data-scrolled-away='true']:not(:has(:focus-visible)) {
+    transform: translateY(-100%);
   }
+}
+
+.inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--nav-height);
+  margin: auto;
 }
 
 .logoWrapper {
@@ -61,162 +65,200 @@
     width: 22px;
     height: 1px;
     border-radius: 1px;
-    background: var(--text-dark);
-    transition: all 0.3s ease;
+    background: var(--text-muted);
+    transition:
+      transform 0.3s ease,
+      opacity 0.3s ease;
   }
 
   &[aria-expanded='true'] {
     span:nth-child(1) {
       transform: rotate(45deg) translateY(5px) translateX(5px);
-      transform-origin: center;
     }
     span:nth-child(2) {
       opacity: 0;
     }
     span:nth-child(3) {
       transform: rotate(-45deg) translateY(-5px) translateX(5px);
-      transform-origin: center;
     }
-  }
-
-  @media (width >= 768px) {
-    display: none;
   }
 }
 
 .menu {
-  position: relative;
+  position: absolute;
+  inset: var(--nav-height) 0 auto;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border-block: 1px solid var(--accent);
+  background: var(--dark-bg);
+  box-shadow: 0 8px 16px rgb(0 0 0 / 20%);
   list-style: none;
+  visibility: hidden;
+  opacity: 0;
+  interactivity: inert;
+  transform: translateY(-8px) scaleY(0.98);
+  transform-origin: top;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease,
+    visibility 0s var(--exit-delay, 0s);
 
-  /* Desktop */
-  @media (width >= 768px) {
-    display: flex;
-    align-items: center;
-    gap: 0;
-    height: auto !important;
-    opacity: 1 !important;
+  /* Only keep the fade-out visible if the browser can disable focus immediately. */
+  @supports (interactivity: inert) {
+    --exit-delay: 150ms;
   }
 
-  /* Mobile */
-  @media (width <= 767px) {
-    position: absolute;
-    top: var(--nav-height);
-    right: 0;
-    left: 0;
-    border-top: 1px solid var(--accent);
-    border-bottom: 1px solid var(--accent);
-    background: var(--dark-bg);
-    box-shadow: 0 8px 16px rgb(0 0 0 / 20%);
-    transform-origin: top;
-    overflow: hidden;
-
-    &[data-menu-open='false'] {
-      display: none;
-    }
+  &:where([data-menu-open='true']) {
+    visibility: visible;
+    opacity: 1;
+    interactivity: auto;
+    transform: none;
+    transition-delay: 0s;
   }
 }
 
 .menuItem {
   position: relative;
 
-  /* Mobile */
-  @media (width <= 767px) {
-    &:last-child {
-      margin-bottom: 0.5rem;
-    }
+  &:last-child {
+    margin-bottom: 0.5rem;
   }
 
-  & a,
-  & button {
+  :is(a, button) {
     display: flex;
+    flex-direction: row-reverse;
+    justify-content: end;
     align-items: center;
     gap: 0.25rem;
-    padding: 0.5rem 1rem;
+    width: 100%;
+    padding: 0.75rem 1rem;
     border: none;
     background: none;
-    font-size: 1rem;
-    color: var(--heading);
+    font-size: var(--type-body);
+    color: var(--text-strong);
     text-decoration: none;
     cursor: pointer;
     transition: color 0.3s;
-
-    @media (width <= 767px) {
-      flex-direction: row-reverse;
-      justify-content: end;
-      width: 100%;
-      padding: 0.75rem 1rem;
-    }
   }
 }
 
 .dropdownToggle {
-  width: 100%;
   text-align: left;
-  cursor: s-resize !important;
 
-  /* Mobile */
-  @media (width <= 767px) {
-    &[aria-expanded='true'] {
-      svg {
-        transform: rotate(180deg);
-      }
-    }
+  &[aria-expanded='true'] svg {
+    transform: rotate(180deg);
   }
 }
 
 .submenu {
-  margin: 0;
-  padding: 0;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 200ms ease,
+    opacity 200ms ease;
 
-  /* Shared */
-  list-style: none;
-  overflow: hidden;
+  &[inert] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  ul {
+    min-height: 0;
+    overflow: hidden;
+    list-style: none;
+  }
 
   li a {
-    color: var(--heading);
-    text-decoration: none;
+    position: relative;
+    padding: 0.5rem 3rem;
 
-    @media (hover: hover) {
-      &:hover,
-      &:focus {
-        background: var(--body-bg);
-      }
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0 1.5rem 0 auto;
+      width: 1px;
+      background: var(--accent);
+    }
+
+    &:is(:hover, :focus-visible) {
+      background: var(--body-bg);
+    }
+  }
+}
+
+@media (width >= 768px) {
+  .hamburger {
+    display: none;
+  }
+
+  .menu {
+    position: static;
+    display: flex;
+    align-items: center;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    visibility: visible;
+    opacity: 1;
+    interactivity: auto;
+    transform: none;
+    transition: none;
+  }
+
+  .menuItem {
+    &:last-child {
+      margin: 0;
+    }
+    :is(a, button) {
+      flex-direction: row;
+      justify-content: start;
+      width: auto;
+      padding: 0.5rem 1rem;
     }
   }
 
-  /* Desktop dropdown */
-  @media (width >= 768px) {
+  .menuItem .dropdownToggle {
+    cursor: s-resize;
+    &[aria-expanded='true'] svg {
+      transform: none;
+    }
+  }
+
+  .submenu {
     position: absolute;
-    top: 100%;
-    left: -0;
+    display: block;
+    inset: 100% auto auto 0;
     min-width: 120px;
     border: 1px solid var(--accent);
     border-radius: var(--border-radius-sm);
     background: var(--dark-bg);
     box-shadow: 0 8px 16px rgb(0 0 0 / 20%);
+    overflow: hidden;
+    transition:
+      transform 150ms ease,
+      opacity 150ms ease;
 
-    li a {
-      font-size: 0.95rem;
+    &[inert] {
+      transform: translateY(-5px);
     }
-  }
 
-  /* Mobile dropdown */
-  @media (width <= 767px) {
     li a {
-      position: relative;
-      padding: 0.5rem 3rem;
-
+      padding: 0.5rem 1rem;
       &::after {
-        content: '';
-        position: absolute;
-        top: 0;
-        right: 1.5rem;
-        width: 1px;
-        height: 100%;
-        background: var(--accent);
+        content: none;
       }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skipLink,
+  .nav,
+  .hamburger span,
+  .menu,
+  .submenu {
+    transition: none;
   }
 }

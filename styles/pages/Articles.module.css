@@ -15,7 +15,7 @@
   width: 100%;
 
   :global(.date) {
-    font-size: 0.7rem;
+    font-size: var(--type-caption);
     font-weight: 300;
     margin-top: 0.7rem;
     min-width: 100px;
@@ -40,12 +40,11 @@
       h2 {
         font-weight: 300;
         width: fit-content;
-        font-size: 1rem;
-        color: #ffffff;
+        font-size: var(--type-body);
       }
 
       p {
-        font-size: 0.8rem;
+        font-size: var(--type-secondary);
         margin: 0.5rem 0 0;
         font-weight: 300;
       }

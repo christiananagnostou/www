@@ -2,7 +2,6 @@
   max-width: var(--max-w-screen);
   margin: 2rem auto 4rem;
   padding: 0 1rem;
-  color: var(--text);
 }
 
 .heading {
@@ -26,14 +25,14 @@
   gap: 0.3rem;
   padding: 0.4rem 0.5rem;
   border-radius: var(--border-radius-sm);
-  color: var(--text-dark);
-  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-size: var(--type-secondary);
   line-height: 1.25;
   text-decoration: none;
 }
 .categories a[aria-current] {
   background: var(--accent);
-  color: var(--heading);
+  color: var(--text-strong);
 }
 .categories a:focus-visible {
   outline: 2px solid var(--text);
@@ -42,7 +41,7 @@
 @media (hover: hover) and (pointer: fine) {
   .categories a:hover {
     background: var(--accent);
-    color: var(--heading);
+    color: var(--text-strong);
     text-decoration: none;
   }
 }
@@ -72,21 +71,18 @@
   text-decoration: none;
 }
 .row h2 {
-  font-size: 1rem;
-  color: var(--heading);
+  font-size: var(--type-body);
   font-weight: 500;
 }
-.row p,
-.year {
-  font-size: 0.88rem;
-  line-height: 1.5;
-  color: var(--text-dark);
-}
 .row p {
+  font-size: var(--type-secondary);
+  color: var(--text-muted);
   margin-top: 0.25rem;
   max-width: 30.25em;
 }
 .year {
+  font-size: var(--type-caption);
+  color: var(--text-muted);
   white-space: nowrap;
   align-self: start;
   font-variant-numeric: tabular-nums;
@@ -105,8 +101,8 @@
   gap: 0.35rem;
   width: fit-content;
   margin-top: 0.65rem;
-  color: var(--text-dark);
-  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
 }
 .detail b {
   font-weight: 500;
@@ -121,7 +117,7 @@
   border: 1px solid #464646;
   border-radius: 4px;
   text-align: center;
-  color: var(--heading);
+  color: var(--text-strong);
 }
 .detail kbd:not(:first-child) {
   margin-left: 0.35rem;
