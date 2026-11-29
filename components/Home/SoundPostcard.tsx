@@ -1,5 +1,6 @@
 import * as m from 'framer-motion/m'
 import { useEffect, useRef, useState } from 'react'
+import type { SyntheticEvent } from 'react'
 
 import { soundPostcard } from '../../lib/home/soundPostcard'
 import poster from '../../public/postcards/marble-to-redwoods.webp'
@@ -52,8 +53,13 @@ export default function SoundPostcard() {
       if (player.getAttribute('src') !== src || player.error) player.src = src
     }
     void player.play().catch((error: Error) => {
-      if (error.name !== 'AbortError' && media.current === player) setState('error')
+      if (error.name !== 'AbortError' && media.current === player && (player.error || player.paused)) setState('error')
     })
+  }
+
+  function syncPlayback({ currentTarget: player }: SyntheticEvent<HTMLVideoElement>) {
+    // A retry can queue pause/play events for the old source. Read the current player, not the event name.
+    setState(player.error ? 'error' : player.ended ? 'ended' : player.paused ? 'idle' : 'playing')
   }
 
   return (
@@ -71,12 +77,11 @@ export default function SoundPostcard() {
           onLoadedData={({ currentTarget }) =>
             currentTarget.toggleAttribute('data-picture', currentTarget.videoWidth > 0)
           }
-          onPlay={() => setState('playing')}
-          onPause={({ currentTarget }) => {
-            if (!currentTarget.ended && !currentTarget.error) setState('idle')
-          }}
-          onEnded={() => setState('ended')}
-          onError={() => setState('error')}
+          onPlay={syncPlayback}
+          onPlaying={syncPlayback}
+          onPause={syncPlayback}
+          onEnded={syncPlayback}
+          onError={syncPlayback}
         />
       </div>
       <p className={styles.title}>{title}</p>

@@ -215,6 +215,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
 
   await t.test('plays the sound postcard only on request and keeps reduced motion still', async (subtest) => {
     const listener = await browser.newPage()
+    listener.setDefaultTimeout(5000)
     subtest.after(() => listener.close())
     const requests = []
     listener.on('request', (r) => {
@@ -232,6 +233,10 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       const video = card.locator('video')
       assert.deepEqual(requests, [])
       assert.equal(await video.getAttribute('src'), null)
+      // Exercise the real decoder and clock without requiring an audio output device on a headless runner.
+      await video.evaluate((el) => {
+        el.muted = true
+      })
       assert.ok(!(await card.innerText()).includes('<a'), 'Fallback markup must never paint as text')
       const track = `/postcards/marble-to-redwoods.${ext}`
       if (ext === 'mp4') {
@@ -241,9 +246,18 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         assert.ok(await card.getByRole('link', { name: 'Open audio' }).isVisible())
       }
       await card.getByRole('button', { name: /^(Play|Retry) / }).press('Enter')
-      await listener.waitForFunction(() => document.querySelector('#sound-postcard video').currentTime > 0.1)
+      await listener.waitForFunction(() => {
+        const el = document.querySelector('#sound-postcard video')
+        if (el.error) throw new Error(`Media error ${el.error.code}: ${el.error.message}`)
+        return el.currentTime > 0.1
+      })
       assert.ok(requests.length && requests.every((src) => src === track))
       assert.equal(await video.evaluate((el) => getComputedStyle(el).visibility), ext === 'mp4' ? 'visible' : 'hidden')
+      assert.deepEqual(await video.evaluate((el) => [el.paused, el.ended, el.error?.message ?? null]), [
+        false,
+        false,
+        null,
+      ])
       await card.getByRole('button', { name: /^Pause / }).press('Space')
       assert.ok(await video.evaluate((el) => el.paused && el.currentTime > 0))
       // Seek near the real end instead of spending twelve CI seconds waiting for each version.
