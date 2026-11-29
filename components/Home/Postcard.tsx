@@ -2,13 +2,14 @@ import * as m from 'framer-motion/m'
 import { useEffect, useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 
-import { soundPostcard } from '../../lib/home/soundPostcard'
+import { postcard } from '../../lib/home/postcard'
 import poster from '../../public/postcards/marble-to-redwoods.webp'
 import { fade } from '../animation'
 
-import styles from './SoundPostcard.module.css'
+import styles from './Postcard.module.css'
 
-const { asset, title, description, duration } = soundPostcard
+const { film, title, description, duration, heading } = postcard
+const reducedMotion = '(prefers-reduced-motion: reduce)'
 
 function PlaybackMark({ playing = false }) {
   return (
@@ -24,7 +25,7 @@ function PlaybackMark({ playing = false }) {
   )
 }
 
-export default function SoundPostcard() {
+export default function Postcard() {
   const media = useRef<HTMLVideoElement>(null)
   const [state, setState] = useState<'idle' | 'playing' | 'ended' | 'error'>('idle')
   const playing = state === 'playing'
@@ -32,26 +33,25 @@ export default function SoundPostcard() {
 
   useEffect(() => {
     const player = media.current
-    const pauseWhenHidden = () => {
-      if (document.hidden) player?.pause()
+    const preference = window.matchMedia(reducedMotion)
+    const pauseIfNeeded = () => {
+      if (document.hidden || preference.matches) player?.pause()
     }
-    document.addEventListener('visibilitychange', pauseWhenHidden)
+    document.addEventListener('visibilitychange', pauseIfNeeded)
+    preference.addEventListener('change', pauseIfNeeded)
     return () => {
-      document.removeEventListener('visibilitychange', pauseWhenHidden)
+      document.removeEventListener('visibilitychange', pauseIfNeeded)
+      preference.removeEventListener('change', pauseIfNeeded)
       player?.pause()
     }
   }, [])
 
   function toggle() {
     const player = media.current
-    if (!player) return
+    if (!player || window.matchMedia(reducedMotion).matches) return
     // Firefox can report paused=false after a failed request; Retry must reload, not pause.
     if (!player.paused && state !== 'error') return player.pause()
-    if (!player.hasAttribute('src') || player.ended || player.error) {
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      const src = `${asset}.${still ? 'm4a' : 'mp4'}`
-      if (player.getAttribute('src') !== src || player.error) player.src = src
-    }
+    if (!player.hasAttribute('src') || player.error) player.src = film
     void player.play().catch((error: Error) => {
       if (error.name !== 'AbortError' && media.current === player && (player.error || player.paused)) setState('error')
     })
@@ -63,15 +63,22 @@ export default function SoundPostcard() {
   }
 
   return (
-    <m.section id="sound-postcard" aria-labelledby="postcard-heading" className={styles.postcard} variants={fade}>
+    <m.section
+      id="sound-postcard"
+      aria-labelledby="postcard-heading"
+      aria-describedby="postcard-description"
+      className={styles.postcard}
+      variants={fade}
+    >
       <div className={styles.heading}>
-        <h2 id="postcard-heading">Sound postcard</h2>
+        <h2 id="postcard-heading">{heading}</h2>
         <time dateTime="PT12S">{duration}</time>
       </div>
       <div className={styles.art} aria-hidden="true">
         <img src={poster.src} width={poster.width} height={poster.height} loading="lazy" decoding="async" alt="" />
         <video
           ref={media}
+          muted
           playsInline
           preload="none"
           onLoadedData={({ currentTarget }) =>
@@ -88,28 +95,17 @@ export default function SoundPostcard() {
       <span id="postcard-description" hidden>
         {description}
       </span>
-      <button
-        type="button"
-        className={styles.control}
-        onClick={toggle}
-        aria-label={`${action} ${title}`}
-        aria-describedby="postcard-description"
-      >
+      <button type="button" className={styles.control} onClick={toggle} aria-label={`${action} ${title}`}>
         <PlaybackMark playing={playing} />
       </button>
       <noscript>
-        <a
-          href={`${asset}.m4a`}
-          className={styles.control}
-          aria-label={`Listen to ${title}`}
-          aria-describedby="postcard-description"
-        >
+        <a href={film} className={styles.control} aria-label={`Watch ${title}`}>
           <PlaybackMark />
         </a>
       </noscript>
       {state === 'error' && (
         <p role="status" className={styles.error}>
-          Couldn’t play · <a href={`${asset}.m4a`}>Open audio</a>
+          Couldn’t play · <a href={film}>Open film</a>
         </p>
       )}
     </m.section>

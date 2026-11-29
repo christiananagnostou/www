@@ -99,6 +99,14 @@
   font-size: var(--type-caption);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .control,
+  .error,
+  .heading time {
+    display: none;
+  }
+}
+
 @media (width <= 768px) {
   .postcard {
     grid-template: 'art title control' auto 'art heading control' auto / minmax(0, 19%) minmax(0, 1fr) auto;
