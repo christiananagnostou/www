@@ -158,11 +158,19 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     assert.equal(await drawerToggle(page).isVisible(), width < 768, `Layout at ${width}px without hydration`)
   }
 
-  const interactive = await browser.newPage({ hasTouch: true })
+  const interactive = await browser.newPage({ hasTouch: true, timezoneId: 'America/Los_Angeles' })
   await t.test('fits diagram captions and maps calendar input to the enlarged grid', async () => {
+    const errors = []
+    interactive.on('pageerror', (error) => errors.push(error.message))
+    // Deliberately disagree with both the static build date and UTC's calendar day.
+    await interactive.clock.install({ time: new Date('2025-01-01T00:15:00Z') })
     await interactive.setViewportSize({ width: 1440, height: 900 })
     await interactive.goto(`${site.origin}/lab`)
     await interactive.waitForFunction(() => window.next?.router?.isReady)
+    await interactive.getByRole('button', { name: 'Tue, Dec 31' }).waitFor()
+    await interactive.getByText('PST', { exact: true }).waitFor()
+    assert.equal(await interactive.locator('[data-today]').textContent(), '31')
+    assert.deepEqual(errors, [], 'Switch from the static UTC clock without rebuilding the page')
     const hour = interactive.locator('[data-hour="10"]')
     const addEvent = async (x = 5) => {
       const height = await hour.evaluate((el) => el.getBoundingClientRect().height)

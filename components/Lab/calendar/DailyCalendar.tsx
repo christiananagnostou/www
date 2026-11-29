@@ -27,7 +27,6 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i)
 
 const TOUCH_HOLD_DELAY = 500
 const BAR_INTERVAL_MINS = 15
-const DATE = dayjs()
 
 const createEventItem = (date: Dayjs) => ({
   start: date,
@@ -39,7 +38,7 @@ const createEventItem = (date: Dayjs) => ({
 
 export type DailyEventT = ReturnType<typeof createEventItem>
 
-const DailyCalendar = () => {
+const DailyCalendar = ({ now }: { now: Dayjs }) => {
   const isTouchActiveRef = useRef(false)
   const eventListRef = useRef<HTMLDivElement>(null)
   const firstHour = useRef<HTMLDivElement>(null)
@@ -69,11 +68,11 @@ const DailyCalendar = () => {
 
   const pointerEventToDate = (e: MouseEvent | TouchEvent): Dayjs => {
     const row = firstHour.current?.getBoundingClientRect()
-    if (!row?.height) return DATE.startOf('day')
+    if (!row?.height) return now.startOf('day')
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY
     const minutes = ((clientY - row.top) / row.height) * 60
     const slot = Math.floor(Math.max(0, Math.min(minutes, HOURS.length * 60 - 1)) / BAR_INTERVAL_MINS)
-    return DATE.startOf('day').minute(slot * BAR_INTERVAL_MINS)
+    return now.startOf('day').minute(slot * BAR_INTERVAL_MINS)
   }
 
   const startDragCreation = (
@@ -150,10 +149,10 @@ const DailyCalendar = () => {
 
   useEffect(() => {
     const list = eventListRef.current
-    if (list && firstHour.current) {
-      list.scrollTop = hoursIntoDay(DATE) * firstHour.current.getBoundingClientRect().height - list.clientHeight / 2
+    if (!now.isUTC() && list && firstHour.current) {
+      list.scrollTop = hoursIntoDay(now) * firstHour.current.getBoundingClientRect().height - list.clientHeight / 2
     }
-  }, [])
+  }, [now])
 
   // Compute layout for all events (include newEvent if active)
   const allEvents = [...dailyEvents, ...(newEvent ? [newEvent] : [])]
@@ -162,10 +161,10 @@ const DailyCalendar = () => {
   return (
     <div className={styles.calendar}>
       <div className={styles.stickyHeader}>
-        <span className={styles.timezone}>{DATE.format('z')}</span>
+        <span className={styles.timezone}>{now.isUTC() ? 'UTC' : now.format('z')}</span>
         <div className={styles.dateWrap}>
-          <div className={styles.currentDay}>{WEEKDAYS[DATE.day()].substring(0, 3)}</div>
-          <div className={styles.currentDate}>{DATE.date()}</div>
+          <div className={styles.currentDay}>{WEEKDAYS[now.day()].substring(0, 3)}</div>
+          <div className={styles.currentDate}>{now.date()}</div>
         </div>
         {inspectedEvent && (
           <span className={styles.eventDetail}>
@@ -201,7 +200,11 @@ const DailyCalendar = () => {
         </div>
 
         {/* Current Time */}
-        <div className={styles.currentTimeBar} id="CurrentTime" style={{ top: hourLength(hoursIntoDay(dayjs())) }} />
+        <div
+          className={styles.currentTimeBar}
+          id="CurrentTime"
+          style={{ top: hourLength(hoursIntoDay(now.isUTC() ? now : dayjs())) }}
+        />
 
         {/* Hours */}
         <div>

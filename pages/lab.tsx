@@ -1,19 +1,30 @@
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
 import * as m from 'framer-motion/m'
 import Head from 'next/head'
+import { useEffect, useMemo, useState } from 'react'
 
 import { fade, pageAnimation } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import DailyCalendar from '../components/Lab/calendar/DailyCalendar'
 import Gantt from '../components/Lab/gantt'
-import ganttProps from '../components/Lab/gantt/mockProps'
+import { getSampleItems } from '../components/Lab/gantt/mockProps'
 import Speedometer from '../components/Lab/speedometer/Speedometer'
 import { Heading } from '../components/Shared/Heading'
 import { SITE_ORIGIN } from '../lib/constants'
 
 import styles from '../styles/pages/Lab.module.css'
 
-export default function lab() {
+dayjs.extend(utc)
+
+export const getStaticProps = () => ({ props: { initialTime: Date.now() } })
+
+export default function Lab({ initialTime }: { initialTime: number }) {
   const pageTransitionInitial = usePageTransitionInitial()
+  // Hydrate the static HTML with its own UTC clock before switching to the visitor's date.
+  const [now, setNow] = useState(() => dayjs.utc(initialTime))
+  useEffect(() => setNow(dayjs()), [])
+  const items = useMemo(() => getSampleItems(now), [now])
 
   return (
     <>
@@ -53,7 +64,7 @@ export default function lab() {
           <m.div className={styles.item} variants={fade}>
             <div className={styles.dateStyle}>May 2024</div>
             <div className={styles.inner}>
-              <Gantt chartTitle={ganttProps.chartTitle} defaultZoom={ganttProps.defaultZoom} items={ganttProps.items} />
+              <Gantt chartTitle="Project Timeline" defaultZoom={25} items={items} today={now} />
             </div>
           </m.div>
 
@@ -61,7 +72,7 @@ export default function lab() {
           <m.div className={styles.item} variants={fade}>
             <div className={styles.dateStyle}>Apr 2024</div>
             <div className={styles.inner}>
-              <DailyCalendar />
+              <DailyCalendar now={now} />
             </div>
           </m.div>
         </m.div>
