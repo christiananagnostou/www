@@ -16,19 +16,25 @@ const projects = [
     id: 'cardcapes',
     name: 'CardCapes',
     href: 'https://cardcapes.com/',
-    purpose: 'Try a frame on your trading card.',
+    purpose: 'I’m making molded frames for trading cards',
     mark: (
       <svg viewBox="0 0 174 236" fill="currentColor" aria-hidden="true" focusable="false" className={styles.cardcapes}>
         <use href={`${cardcapesLogo.src}#mark`} />
       </svg>
     ),
   },
-  { id: 'liftclub', name: 'Lift Club', href: '/work/liftclub', purpose: 'Log your sets and reps.', logo: liftClubLogo },
+  {
+    id: 'liftclub',
+    name: 'Lift Club',
+    href: '/work/liftclub',
+    purpose: 'Track your lifts and follow friends’ workouts',
+    logo: liftClubLogo,
+  },
   {
     id: 'skillbox',
     name: 'Skillbox',
     href: '/work/skillbox',
-    purpose: 'Sync a skill across coding agents.',
+    purpose: 'Install and update skills for coding agents',
     mark: (
       <svg
         viewBox="32 30 32 32"
@@ -48,14 +54,14 @@ const projects = [
     id: 'jukebox',
     name: 'Jukebox',
     href: '/work/jukebox',
-    purpose: 'Play your local music library.',
+    purpose: 'Play your local music library',
     logo: jukeboxLogo,
   },
   {
     id: 'jukebox-ios',
     name: 'Jukebox iOS',
     href: 'https://github.com/christiananagnostou/jukebox-ios',
-    purpose: 'Stream your Jellyfin library.',
+    purpose: 'Stream your Jellyfin library',
     logo: jukeboxIOSLogo,
   },
 ]

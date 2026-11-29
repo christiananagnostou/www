@@ -79,11 +79,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
     const expected = [
-      ['CardCapes', 'https://cardcapes.com/', 'Try a frame on your trading card.'],
-      ['Lift Club', '/work/liftclub', 'Log your sets and reps.'],
-      ['Skillbox', '/work/skillbox', 'Sync a skill across coding agents.'],
-      ['Jukebox', '/work/jukebox', 'Play your local music library.'],
-      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Stream your Jellyfin library.'],
+      ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
+      ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
+      ['Skillbox', '/work/skillbox', 'Install and update skills for coding agents'],
+      ['Jukebox', '/work/jukebox', 'Play your local music library'],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Stream your Jellyfin library'],
     ]
     assert.deepEqual(
       await links.evaluateAll((items) =>
