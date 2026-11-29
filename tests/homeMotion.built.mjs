@@ -13,13 +13,14 @@ function observeHomeEntrance() {
 
   return new Promise((resolve) => {
     function sample() {
-      const panel = document.getElementById('link-ledger')
-      const links = Array.from(panel?.querySelectorAll('a') ?? [])
+      const panels = [...document.querySelectorAll('#project-layouts, #link-ledger')]
+      const links = panels.flatMap((panel) => [...panel.querySelectorAll('a')])
       const visible = links.map((link) => {
         const name = link.getAttribute('aria-label') || link.textContent.trim()
         // Social icons fade via their list; project links also have an individual entrance.
         let opacity = 1
-        for (let node = link; node !== panel.parentElement; node = node.parentElement) {
+        const boundary = link.closest('nav').parentElement
+        for (let node = link; node !== boundary; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity)
         }
         const previous = peak.get(name) ?? 0
@@ -29,9 +30,9 @@ function observeHomeEntrance() {
         return opacity === 1
       })
       if (
-        links.length &&
+        panels.length === 2 &&
         visible.every(Boolean) &&
-        !panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
+        !panels.some((panel) => panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       ) {
         const cssOpacity = links.filter((link) => /\b(all|opacity)\b/.test(getComputedStyle(link).transitionProperty))
         resolve({
@@ -70,12 +71,13 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
   })
 
-  await t.test('serves the featured work and directory link without JavaScript at each breakpoint', async (subtest) => {
+  await t.test('keeps five equal projects and separate centered socials without JavaScript', async (subtest) => {
     const staticPage = await browser.newPage({ javaScriptEnabled: false })
     subtest.after(() => staticPage.close())
     await staticPage.goto(site.origin)
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
-    const links = projects.getByRole('link')
+    const links = projects.locator('[data-project] a')
+    const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
     assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.getAttribute('href'))), [
       'https://cardcapes.com/',
       '/work/liftclub',
@@ -83,23 +85,46 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       '/work/jukebox',
       'https://github.com/christiananagnostou/jukebox-ios',
     ])
+    assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
+      'GitHub',
+      'LinkedIn',
+      'X',
+    ])
+    assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
+      'Christian Anagnostou',
+      'Projects',
+      'Photos',
+      'Articles',
+    ])
+    assert.ok(
+      await projects.evaluate((nav) => nav.nextElementSibling?.getAttribute('aria-label') === 'Social profiles')
+    )
     assert.equal(await projects.getByRole('group', { name: 'Preview layout' }).isVisible(), false)
     await staticPage.goto(site.origin + '/#project-layouts')
     for (const width of [320, 768, 1440]) {
       await staticPage.setViewportSize({ width, height: 844 })
-      for (const name of ['Case', 'Dock', 'Index']) {
+      const socialBox = await socials.getByRole('list').boundingBox()
+      const panelBox = await projects.boundingBox()
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (panelBox.x + panelBox.width / 2)) <= 1)
+      for (const name of ['Proofs', 'Patchbay']) {
         await projects.getByText(name, { exact: true }).click()
         assert.ok(await projects.getByRole('radio', { name }).isChecked())
-        const targetsFit = await links.evaluateAll((items) =>
-          items.every((a) => {
+        const targetsFit = await links.evaluateAll((items) => {
+          const first = items[0].getBoundingClientRect()
+          return items.every((a) => {
             const rect = a.getBoundingClientRect()
             const bounds = a.closest('nav').getBoundingClientRect()
             return (
-              rect.height >= 44 && rect.width >= 44 && rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1
+              rect.height >= 44 &&
+              rect.width >= 44 &&
+              Math.abs(rect.width - first.width) <= 1 &&
+              Math.abs(rect.height - first.height) <= 1 &&
+              rect.left >= bounds.left - 1 &&
+              rect.right <= bounds.right + 1
             )
           })
-        )
-        assert.ok(targetsFit, `${name}: project links fit at ${width}px`)
+        })
+        assert.ok(targetsFit, `${name}: project links are equal and fit at ${width}px`)
       }
     }
     const directory = staticPage.getByRole('link', { name: 'All projects' })
