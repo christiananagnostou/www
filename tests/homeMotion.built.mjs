@@ -214,19 +214,29 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
   })
 
   await t.test('plays the sound postcard only on request and keeps reduced motion still', async (subtest) => {
-    const listener = await browser.newPage()
-    listener.setDefaultTimeout(5000)
-    subtest.after(() => listener.close())
-    const requests = []
-    listener.on('request', (r) => {
-      if (/\/postcards\/.*\.(mp4|m4a)$/.test(r.url())) requests.push(new URL(r.url()).pathname)
-    })
     for (const [preference, ext] of [
       ['no-preference', 'mp4'],
       ['reduce', 'm4a'],
     ]) {
-      await listener.emulateMedia({ reducedMotion: preference })
-      requests.length = 0
+      // Start each preference in its own tab: the preceding case ends with a client-side route change.
+      const listener = await browser.newPage({ reducedMotion: preference })
+      listener.setDefaultTimeout(5000)
+      const requests = []
+      subtest.after(async () => {
+        if (!subtest.passed) {
+          const state = await listener
+            .evaluate(() => {
+              const v = document.querySelector('#sound-postcard video')
+              return v ? [v.readyState, v.currentTime, v.paused, v.error?.message] : document.title
+            })
+            .catch(() => 'document unavailable')
+          subtest.diagnostic(JSON.stringify({ preference, url: listener.url(), requests, state }))
+        }
+        await listener.close()
+      })
+      listener.on('request', (r) => {
+        if (/\/postcards\/.*\.(mp4|m4a)$/.test(r.url())) requests.push(new URL(r.url()).pathname)
+      })
       await listener.goto(site.origin)
       await listener.waitForFunction(() => window.next?.router?.isReady)
       const card = listener.getByRole('region', { name: 'Sound postcard' })
@@ -234,8 +244,8 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       assert.deepEqual(requests, [])
       assert.equal(await video.getAttribute('src'), null)
       // Exercise the real decoder and clock without requiring an audio output device on a headless runner.
-      await video.evaluate((el) => {
-        el.muted = true
+      await listener.evaluate(() => {
+        document.querySelector('#sound-postcard video').muted = true
       })
       assert.ok(!(await card.innerText()).includes('<a'), 'Fallback markup must never paint as text')
       const track = `/postcards/marble-to-redwoods.${ext}`
@@ -271,7 +281,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         return !el.paused && el.currentTime > 0 && el.currentTime < 2
       })
       const element = await video.elementHandle()
-      await listener.evaluate(() => window.next.router.push('/contact'))
+      await listener
+        .getByRole('navigation', { name: 'Main Navigation' })
+        .getByRole('link', { name: 'Contact' })
+        .first()
+        .click()
       await card.waitFor({ state: 'detached' })
       assert.ok(await element.evaluate((el) => el.paused), 'Leaving Home stops the sound')
     }
