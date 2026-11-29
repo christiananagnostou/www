@@ -48,12 +48,17 @@
   &:is(:hover, :focus-visible, :active) .name {
     text-decoration: underline;
   }
-  img {
+  :is(img, svg) {
     grid-area: logo;
     align-self: center;
     width: 100%;
-    height: auto;
+    height: 1.5rem;
+    object-fit: contain;
   }
+}
+
+.cardcapes {
+  color: var(--text);
 }
 
 .iosIcon {

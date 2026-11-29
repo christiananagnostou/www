@@ -1,6 +1,7 @@
 import type { StaticImageData } from 'next/image'
 
 import type { ProjectCategory } from './categories'
+import { skillboxMark } from './skillboxMark'
 // ImgPress
 import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
@@ -99,7 +100,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'npm',
     github: 'https://github.com/ChristianAnagnostou/skillbox',
     slug: 'skillbox',
-    themeColor: '#cf895d',
+    themeColor: skillboxMark.color,
     summary: 'Local-first, agent-agnostic skills manager for AI coding agents',
     meta: [
       { label: 'Stack', value: 'TypeScript CLI' },

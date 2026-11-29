@@ -2,6 +2,7 @@ import * as m from 'framer-motion/m'
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { skillboxMark } from '../../lib/projects/skillboxMark'
 import cardcapesLogo from '../../public/logo-cardcapes.svg'
 import jukeboxLogo from '../../public/logo-jukebox.webp'
 import jukeboxIOSLogo from '../../public/logo-jukebox-ios.webp'
@@ -16,11 +17,33 @@ const projects = [
     name: 'CardCapes',
     href: 'https://cardcapes.com/',
     purpose: 'Try a frame on your trading card.',
-    logo: cardcapesLogo,
+    mark: (
+      <svg viewBox="0 0 174 236" fill="currentColor" aria-hidden="true" focusable="false" className={styles.cardcapes}>
+        <use href={`${cardcapesLogo.src}#mark`} />
+      </svg>
+    ),
   },
   { id: 'liftclub', name: 'Lift Club', href: '/work/liftclub', purpose: 'Log your sets and reps.', logo: liftClubLogo },
-  // Skillbox publishes its name, not a standalone mark.
-  { id: 'skillbox', name: 'Skillbox', href: '/work/skillbox', purpose: 'Sync a skill across coding agents.' },
+  {
+    id: 'skillbox',
+    name: 'Skillbox',
+    href: '/work/skillbox',
+    purpose: 'Sync a skill across coding agents.',
+    mark: (
+      <svg
+        viewBox="32 30 32 32"
+        fill="none"
+        stroke={skillboxMark.color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={skillboxMark.path} />
+      </svg>
+    ),
+  },
   {
     id: 'jukebox',
     name: 'Jukebox',
@@ -46,7 +69,7 @@ export default function FeaturedProjects() {
         </Link>
       </m.h2>
       <ul className={styles.list}>
-        {projects.map(({ id, name, href, purpose, logo }) => (
+        {projects.map(({ id, name, href, purpose, logo, mark }) => (
           <m.li key={id} variants={fade}>
             <Link
               className={styles.project}
@@ -55,7 +78,7 @@ export default function FeaturedProjects() {
               aria-labelledby={`project-${id}`}
               aria-describedby={`about-${id}`}
             >
-              {logo && (
+              {mark ?? (
                 <Image
                   src={logo}
                   alt=""

@@ -98,12 +98,41 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const marks = await links.evaluateAll((items) =>
       items.map((a) => {
         // A static import adds a content hash between the filename and extension.
-        const src = a.querySelector('img')?.getAttribute('src')
-        return src?.split('/').pop().split('.')[0] ?? null
+        const src = a.querySelector('img')?.getAttribute('src') ?? a.querySelector('use')?.getAttribute('href')
+        return src ? src.split('/').pop().split('.')[0] : a.querySelector('svg')?.getAttribute('viewBox')
       })
     )
-    assert.deepEqual(marks, ['logo-cardcapes', 'logo-liftclub', null, 'logo-jukebox', 'logo-jukebox-ios'])
+    assert.deepEqual(marks, ['logo-cardcapes', 'logo-liftclub', '32 30 32 32', 'logo-jukebox', 'logo-jukebox-ios'])
     assert.equal(await projects.locator('img:not([alt=""])').count(), 0, 'The visible name already labels the link')
+    assert.equal(await projects.locator('svg:not([aria-hidden="true"])').count(), 0)
+    const panelColor = await projects.evaluate((el) =>
+      getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)
+    )
+    // A valid external SVG URL can still point to a missing fragment. Check what actually paints.
+    for (const [name, copper] of [
+      ['CardCapes', false],
+      ['Skillbox', true],
+    ]) {
+      const glyph = projects.getByRole('link', { name, exact: true }).locator('svg')
+      const { data, info } = await sharp(await glyph.screenshot({ scale: 'css' }))
+        .removeAlpha()
+        .raw()
+        .toBuffer({
+          resolveWithObject: true,
+        })
+      for (const corner of [0, info.width - 1, info.width * (info.height - 1), info.width * info.height - 1]) {
+        assert.deepEqual([...data.subarray(corner * 3, corner * 3 + 3)], panelColor, `${name} should have no tile`)
+      }
+      let ink = 0
+      for (let i = 0; i < data.length; i += 3) {
+        const [r, g, b] = data.subarray(i, i + 3)
+        if (r > panelColor[0] + 40 && (copper ? r - g > 25 && g - b > 15 : Math.abs(r - b) < 3)) ink++
+      }
+      assert.ok(
+        ink > 10,
+        `${name} should show its ${copper ? 'copper prompt' : 'monochrome symbol'} without JavaScript`
+      )
+    }
     assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
       'GitHub',
       'LinkedIn',

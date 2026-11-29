@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 
 import { IMG_PRESS_BATCH } from '../../lib/projects/imgPressBatch'
+import { skillboxMark } from '../../lib/projects/skillboxMark'
 
 import s from './ProjectInstrument.module.css'
 
@@ -69,7 +70,7 @@ function instrumentDrawing(slug: string) {
         <>
           <rect x="22" y="15" width="116" height="59" rx="5" opacity=".5" />
           <path d="M23 28h114m-106-7h1m5 0h1" opacity=".55" />
-          <path d="m36 41 6 5-6 5m12 0h11" />
+          <path d={skillboxMark.path} />
           <g className={s.output}>
             <path d="M68 43h49m-49 9h29m-29 9h37" />
           </g>
