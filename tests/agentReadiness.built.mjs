@@ -54,9 +54,9 @@ it('negotiates the same homepage URL without mixing cached variants', async () =
     else {
       assert.match(body, /^# Christian Anagnostou\n/)
       assert.ok(!body.includes(`](${canonical}/about)`))
-      assert.ok(body.includes(`[Horn arc film](${canonical}/postcards/horn-arc.mp4)`))
-      assert.ok(body.includes(`[Optional brass audio](${canonical}/postcards/brass.m4a)`))
-      assert.ok(body.includes(`[Photo credit and license](${canonical}/postcards/credits.txt)`))
+      assert.ok(body.includes(`[Vanguard brass study](${canonical}/#sound-postcard)`))
+      assert.ok(body.includes(`[Listen to the excerpt](${canonical}/postcards/simple-gifts.m4a)`))
+      assert.ok(body.includes(`[Recording credits](${canonical}/postcards/credits.txt)`))
       for (const title of titles) assert.ok(body.includes(title), title)
       for (const time of doc.querySelectorAll('#main-content time')) assert.ok(body.includes(time.textContent))
       assert.doesNotMatch(body, /<html|<script/i)
@@ -80,16 +80,17 @@ it('negotiates the same homepage URL without mixing cached variants', async () =
   assert.match(disallowed.headers.get('allow'), /GET, HEAD/)
 })
 
-it('publishes the photographer, original, license and adaptations with the film', async () => {
+it('credits the real performance and distinguishes the edit from the original canvas', async () => {
   const res = await request('/postcards/credits.txt', 'text/plain')
   assert.equal(res.status, 200)
   assert.match(res.headers.get('content-type'), /^text\/plain/)
   const credit = await res.text()
   for (const field of [
-    'halfthinkery',
-    'https://www.flickr.com/photos/halfthinkery/3630639173',
-    'https://creativecommons.org/licenses/by/2.0/',
-    'selective uniform red',
+    'Santa Clara Vanguard brass, 2009',
+    'Brian Bentley',
+    'https://www.youtube.com/watch?v=UznoFAuOBNg',
+    'crossfaded',
+    'original generative canvas',
   ])
     assert.ok(credit.includes(field), field)
 })

@@ -1,29 +1,20 @@
-# The Vanguard hornline
+# Vanguard canvas
 
-A 24-second moving photograph, not archival video or a portrait of an identified player. The lens travels along an actual Santa Clara Vanguard field formation, toward a silver bell, the low Aussie brim and the white plume, then back to the line. There are no other scenes.
+This is a live Canvas 2D engraving, not a photograph, movie, or spectrum display. A single set of silver marks changes from the conductor’s horn arc to the flared mouth of a bell and the sweep of a white Aussie plume. The sections run trumpets, mellos, contras, euphoniums, baritones. The red mark is the second mello from the right; headcounts are illustrative.
 
-## Photograph and treatment
+**Sound.** The optional preview excerpt is the actual 2009 Santa Clara Vanguard performance of _Simple Gifts_, from the supplied file for [Brian Bentley’s clip](https://www.youtube.com/watch?v=UznoFAuOBNg). Permission for the public preview was confirmed; confirm the permanent soundtrack before releasing to production. The source MP3 is not checked in. The edit uses 3.0–71.4s, with a 400 ms tail-to-head crossfade; the resulting loop is exactly 68s. There is no added music or YouTube player. See [public credits](../../public/postcards/credits.txt).
 
-**[“SCV 2009” by halfthinkery](https://www.flickr.com/photos/halfthinkery/3630639173), June 14, 2009.** Used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Changes: crop, monochrome print grade with red left on one sleeve, slight movement at the plume, and camera motion. Nothing was generated or substituted for the photographed people or instruments. The posture and brass geometry remain those of the original photograph.
+**Picture.** The edited audio is analyzed offline at 12 samples/second. A relative loudness envelope controls the width of the engraving, a continuity-weighted harmonic pitch estimate steers the melodic glint, and positive spectral changes accent the note attacks. In this polyphonic recording the pitch curve is an upper-brass contour, not an isolated mellophone part. The long camera gestures are composed; the smaller phrasing is measured, not randomized. When muted, a silent clock reads the same cues without requesting audio. Once unmuted, the recording’s playhead drives the canvas, including pauses, seeks and loops.
 
-`photograph.mjs` prepares the black-and-white print and a separate red channel keyed to the actual sleeve. It softens distant field texture once before resampling to avoid a shimmering lawn. `camera.mjs` gives the open-gate print a periodic optical path; fractional sampling keeps slow moves from stepping from pixel to pixel. The camera and plume return to the same position and velocity across the native loop. One 60 fps H.264 stream serves the upright desktop card and the wide phone/tablet strip; CSS crops both axes edge-to-edge. Stills and video carry the photographer, license and source in their metadata. [Public credits](../../public/postcards/credits.txt) also link from the Markdown homepage.
+**Cost and access.** Drawing code and cues load on demand when the visible canvas can play. Drawing is outside React, capped at 60 fps and 2× pixel density, and stops when paused, offscreen or in a background tab. With reduced motion, a still plume replaces the canvas and sound remains optional. Data saver waits for a gesture. With JavaScript disabled, the card keeps its print and a normal audio link.
 
-The moving film is silent, pauses offscreen or in hidden tabs, and never enters the JS bundle. Reduced motion gets a static portrait with optional sound; data saver waits for a gesture. The controls use the same square face as the homepage fitness filters with separate 44px interactive targets over the image.
+## Reproduce the assets
 
-## Sound
-
-The optional audio is the existing, separate eight-bar brass study in concert E-flat. Its stereo arc is based on Christian’s seating: from the conductor’s left, trumpets, mellophones, contras, euphoniums, then baritones. The first-mello part is second from the right in its section. This is the score’s seating, **not** a roster or identification of anyone in the photograph. The notes use [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) samples (CC0); no SCV performance recording is distributed.
-
-## Render locally
-
-Use the repository’s Node dependencies and ffmpeg with H.264. Download the [4288 × 2848 original](https://live.staticflickr.com/3349/3630639173_84b768d1c7_o.jpg) and pass its local path. The renderer verifies its SHA-256 before writing the film and posters. No normal build or test fetches it.
+With the repository’s Node dependencies and ffmpeg/ffprobe installed:
 
 ```sh
-node scripts/postcard/render.mjs /path/to/3630639173_84b768d1c7_o.jpg
+node scripts/postcard/prepare.mjs "/path/to/2009 Santa Clara Vanguard Brass Simple Gifts.mp3"
+CHROME_CHANNEL=chrome node scripts/postcard/posters.mjs
 ```
 
-The photograph pass never changes the soundtrack. To explicitly regenerate only the AAC track, pass the directory containing `Brass/` from the [pinned VSCO CE library](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e):
-
-```sh
-node scripts/postcard/render.mjs --audio /path/to/VSCO-2-CE
-```
+The first command makes the excerpt and its cue table. The second draws the static responsive prints from the same canvas geometry, using local Chrome (omit the channel for Playwright Chromium). Neither runs during a normal site build.

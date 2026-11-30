@@ -13,20 +13,19 @@
   position: absolute;
   inset: 0;
   img,
-  video {
+  canvas {
     display: block;
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 56% 49%;
   }
-  video {
+  canvas {
     visibility: hidden;
   }
   @media (prefers-reduced-motion: no-preference) {
-    video[data-ready] {
+    canvas[data-ready] {
       visibility: visible;
     }
   }
@@ -94,8 +93,5 @@
 @media (width <= 768px) {
   .postcard {
     min-height: clamp(8rem, 37vw, 12rem);
-  }
-  .screen :is(img, video) {
-    object-position: 50% 48%;
   }
 }

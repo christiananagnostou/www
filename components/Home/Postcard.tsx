@@ -1,13 +1,15 @@
 import * as m from 'framer-motion/m'
 import { useEffect, useRef, useState } from 'react'
-import type { SyntheticEvent } from 'react'
 
 import { postcard } from '../../lib/home/postcard'
-import portrait from '../../public/postcards/aussie.webp'
-import poster from '../../public/postcards/horn-arc.webp'
+import wide from '../../public/postcards/arc-wide.webp'
+import poster from '../../public/postcards/arc.webp'
+import plumeWide from '../../public/postcards/plume-wide.webp'
+import plume from '../../public/postcards/plume.webp'
 import { fade } from '../animation'
 
 import styles from './Postcard.module.css'
+import { connect, type Transport } from './vanguard/transport'
 
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 type Playback = 'paused' | 'playing' | 'error'
@@ -39,165 +41,63 @@ function Icon({ mark }: { mark: Mark }) {
   )
 }
 
-function start(player: HTMLMediaElement, src: string, update: (s: Playback) => void) {
-  if (!player.hasAttribute('src') || player.error) player.src = src
-  void player.play().catch((error: Error) => {
-    if (error.name !== 'AbortError' && player.isConnected) update(error.name === 'NotAllowedError' ? 'paused' : 'error')
-  })
-}
-
-function playback({ currentTarget }: SyntheticEvent<HTMLMediaElement>): Playback {
-  return currentTarget.error ? 'error' : currentTarget.paused ? 'paused' : 'playing'
-}
-
 export default function Postcard() {
-  const section = useRef<HTMLElement>(null)
-  const film = useRef<HTMLVideoElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const brass = useRef<HTMLAudioElement>(null)
-  const manuallyPaused = useRef(false)
+  const transport = useRef<Transport | null>(null)
   const [picture, setPicture] = useState<Playback>('paused')
   const [sound, setSound] = useState<Playback>('paused')
 
   useEffect(() => {
-    const video = film.current!,
-      audio = brass.current!,
-      region = section.current!
-    const preference = window.matchMedia(reducedMotion)
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-    let visible = false
-    const stop = () => {
-      video.pause()
-      audio.pause()
-    }
-    const sync = () => {
-      if (!visible || document.hidden) return stop()
-      if (!preference.matches && !connection?.saveData && !manuallyPaused.current && !video.error) {
-        start(video, postcard.film, setPicture)
-      }
-    }
-    const changeMotion = () => {
-      stop()
-      sync()
-    }
-    const observer =
-      typeof IntersectionObserver === 'undefined'
-        ? null
-        : new IntersectionObserver(
-            ([entry]) => {
-              visible = entry.isIntersecting && entry.intersectionRatio >= 0.15
-              sync()
-            },
-            { threshold: 0.15 }
-          )
-    observer?.observe(region)
-    document.addEventListener('visibilitychange', sync)
-    preference.addEventListener('change', changeMotion)
+    const player = connect(canvas.current!, brass.current!, postcard.audio, setPicture, setSound)
+    transport.current = player
     return () => {
-      observer?.disconnect()
-      document.removeEventListener('visibilitychange', sync)
-      preference.removeEventListener('change', changeMotion)
-      stop()
+      player.dispose()
+      transport.current = null
     }
   }, [])
-
-  function toggleFilm() {
-    const video = film.current!
-    manuallyPaused.current = !video.paused && picture !== 'error'
-    if (manuallyPaused.current) {
-      video.pause()
-      brass.current?.pause()
-    } else start(video, postcard.film, setPicture)
-  }
-
-  function alignSound() {
-    const video = film.current!,
-      audio = brass.current!
-    if (video.paused || !Number.isFinite(audio.duration) || !audio.duration) return
-    const time = video.currentTime % audio.duration
-    if (Math.abs(audio.currentTime - time) > 0.1) audio.currentTime = time
-  }
-
-  function toggleSound() {
-    const video = film.current!,
-      audio = brass.current!
-    if (!audio.paused && sound !== 'error') return audio.pause()
-    if (!window.matchMedia(reducedMotion).matches) {
-      manuallyPaused.current = false
-      if (video.paused || video.error) start(video, postcard.film, setPicture)
-      alignSound()
-    }
-    start(audio, postcard.audio, setSound)
-  }
-
-  const filmState = (e: SyntheticEvent<HTMLVideoElement>) => setPicture(playback(e))
-  const soundState = (e: SyntheticEvent<HTMLAudioElement>) => setSound(playback(e))
   const filmMark = picture === 'playing' ? 'pause' : picture === 'error' ? 'retry' : 'play'
   const volumeMark = sound === 'playing' ? 'speaker' : sound === 'error' ? 'retry' : 'muted'
   return (
     <m.section
       id="sound-postcard"
-      ref={section}
       aria-label={postcard.label}
       aria-describedby="film-description"
       className={styles.postcard}
       variants={fade}
     >
       <span id="film-description" hidden>
-        {postcard.description} {postcard.credit}
+        {postcard.description}
       </span>
       <div className={styles.screen} aria-hidden="true">
         <picture>
-          <source media={reducedMotion} srcSet={portrait.src} />
+          <source media={reducedMotion + ' and (max-width: 768px)'} srcSet={plumeWide.src} />
+          <source media={reducedMotion} srcSet={plume.src} />
+          <source media="(max-width: 768px)" srcSet={wide.src} />
           <img src={poster.src} width={poster.width} height={poster.height} loading="lazy" decoding="async" alt="" />
         </picture>
-        <video
-          ref={film}
-          muted
-          loop
-          playsInline
-          preload="none"
-          onPlay={filmState}
-          onPause={filmState}
-          onLoadedData={(e) => e.currentTarget.setAttribute('data-ready', '')}
-          onError={(e) => {
-            e.currentTarget.removeAttribute('data-ready')
-            brass.current?.pause()
-            filmState(e)
-          }}
-          onSeeked={() => {
-            if (!brass.current?.paused) alignSound()
-          }}
-        />
+        <canvas ref={canvas} />
       </div>
-      <audio
-        ref={brass}
-        loop
-        preload="none"
-        onLoadedMetadata={alignSound}
-        onPlay={soundState}
-        onPause={soundState}
-        onError={soundState}
-      />
+      <audio ref={brass} loop preload="none" />
       <div className={styles.controls}>
         <button
           className={styles.motion}
           type="button"
-          onClick={toggleFilm}
-          aria-label={picture === 'error' ? 'Retry film' : picture === 'playing' ? 'Pause film' : 'Play film'}
+          onClick={() => transport.current?.toggleMotion()}
+          aria-label={
+            picture === 'error' ? 'Retry animation' : picture === 'playing' ? 'Pause animation' : 'Play animation'
+          }
         >
           <Icon mark={filmMark} />
         </button>
         <button
           type="button"
-          onClick={toggleSound}
+          onClick={() => transport.current?.toggleSound()}
           aria-label={sound === 'error' ? 'Retry brass audio' : sound === 'playing' ? 'Mute brass' : 'Unmute brass'}
         >
           <Icon mark={volumeMark} />
         </button>
         <noscript>
-          <a href={postcard.film} className={styles.motion} aria-label="Watch the horn arc film">
-            <Icon mark="play" />
-          </a>
           <a href={postcard.audio} aria-label="Listen to the brass">
             <Icon mark="speaker" />
           </a>

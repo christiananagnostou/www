@@ -1,14 +1,12 @@
-Picture: “SCV 2009” by halfthinkery, June 14, 2009
-Original: https://www.flickr.com/photos/halfthinkery/3630639173
-License: Creative Commons Attribution 2.0 Generic
-https://creativecommons.org/licenses/by/2.0/
+Music: “2009 Santa Clara Vanguard Brass / Simple Gifts”
+Performance: Santa Clara Vanguard brass, 2009
+Original clip posted by Brian Bentley: https://www.youtube.com/watch?v=UznoFAuOBNg
 
-Adaptation for christiancodes.co: cropped, graded in black and white with
-selective uniform red, and animated as a photographic study. This is a moving
-photograph, not archival footage or a claim about the identity of a player.
-No endorsement by the photographer or Santa Clara Vanguard is implied.
+This preview uses an excerpt of the supplied field recording. The lead-in and
+crowd tail were trimmed, and the existing room tone was crossfaded across the
+loop. The ensemble performance is not newly composed or AI-generated.
 
-The optional soundtrack is a separate, original brass study, not the sound
-of the photographed performance. Its individual instrument samples are from
-Versilian Studios' VSCO 2 Community Edition (CC0).
-https://versilian-studios.com/vsco-community/
+Picture: original generative canvas for Christian Anagnostou's portfolio.
+Its silver arc, bell and plume follow the performance’s dynamics, upper
+brass contour and note attacks. The red trace marks the author's place in
+the mellophone section, from the conductor’s view. No photograph or film is used.

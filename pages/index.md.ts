@@ -28,7 +28,7 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
     `- [Lift Club](${SITE_ORIGIN}/work/liftclub): A training log I started for my cousin and me.`,
     `- [Jukebox](${SITE_ORIGIN}/work/jukebox): A music player for my own library, at home or away.`,
     '',
-    `[${postcard.label}](${SITE_ORIGIN}${postcard.film}) · [Optional brass audio](${SITE_ORIGIN}${postcard.audio}) · [Photo credit and license](${SITE_ORIGIN}${postcard.credits}). ${postcard.description}`,
+    `[${postcard.label}](${SITE_ORIGIN}/#sound-postcard) · [Listen to the excerpt](${SITE_ORIGIN}${postcard.audio}) · [Recording credits](${SITE_ORIGIN}${postcard.credits}). ${postcard.description}`,
     '',
     `## [Articles](${SITE_ORIGIN}/articles)`,
     '',
