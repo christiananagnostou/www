@@ -243,6 +243,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
 
     const audio = '/postcards/long-way-home.m4a'
     const film = '/postcards/long-way-home.mp4'
+    assert.deepEqual(await video.evaluate((el) => [el.volume, el.muted]), [1, false], 'Play is audible by default')
+    // Headless Linux may have no speakers. Keep the native media clock and check the actual samples off-device.
+    await video.evaluate((el) => {
+      el.volume = 0
+    })
     await play.press('Enter')
     await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').currentTime > 0.1)
     assert.ok(
@@ -251,6 +256,16 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     )
     assert.ok(!(await video.isVisible()))
     assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, el.videoWidth]), [true, false, 0])
+    const opening = await viewer.evaluate(async (src) => {
+      const data = await (await fetch(src)).arrayBuffer()
+      const pcm = await new OfflineAudioContext(2, 1, 32000).decodeAudioData(data)
+      return Array.from({ length: pcm.numberOfChannels }, (_, channel) => {
+        const solo = pcm.getChannelData(channel).subarray(pcm.sampleRate * 0.25, pcm.sampleRate * 0.85)
+        return Math.sqrt(solo.reduce((sum, sample) => sum + sample * sample, 0) / solo.length)
+      })
+    }, audio)
+    assert.equal(opening.length, 2)
+    assert.ok(opening[0] > opening[1] && opening[1] > 0.01, 'The opening mello sounds in stereo, left of center')
     assert.ok((await card.boundingBox()).height <= 90)
     await video.evaluate((el) => {
       el.currentTime = 4
