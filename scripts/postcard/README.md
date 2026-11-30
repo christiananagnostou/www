@@ -1,29 +1,32 @@
-# The long way home
+# Horn arc film
 
-An original, AI-assisted eight-bar brass study in concert E-flat. The first-mellophone part leads; the trumpet answers. The new notes, rhythms, harmonies and mix are in `score.mjs` and `brass.mjs`. No audio from the 2009 SCV performance is sampled, distributed, or required to regenerate the piece. Its sustained ensemble sound was a listening and tonal-balance reference, not a source of notes.
+A 24-second continuous camera move through a small, pointillist set. The camera starts on the horn arc, follows the silver bell to the player’s brow and white plume, clears the shoulder, and finds a gravel bike on a sunlit Bay levee. It returns to its exact starting point and velocity. There are no cuts, dissolves, duplicated endpoint frames, or layers to animate in the browser.
 
-The modeled mello combines the body of an F horn with the attack of a trumpet. These are individually sampled notes, **not** a recording of Christian or Vanguard playing. The acoustic instruments come from Versilian Studios’ [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0). The image and stereo mix share one seating chart: trumpets, mellos, contras, euphoniums, baritones, left to right as the conductor sees them.
+## Picture
 
-## Picture score
+- `arc.mjs` is the source for both the picture and the stereo seating. From the conductor’s left: trumpets, mellophones, contras, euphoniums, baritones. The warm bell marks Christian’s seat, second from the right in the mello section. Section counts are illustrative.
+- `marcher.mjs` builds the figures from seeded ink marks: a low, sloped Aussie brim, pinned-up side, curved white feather, and a forward-bell silver mellophone with three piston valves and wrapped slides. The camera can move around these objects. Reference: [2009 field photographs](https://marching.com/photos/2009-dci-world-championship-quarterfinals-photos/), [2010](https://marching.com/photos/2010-dci-world-championship-quarterfinals-photos/index2.php), [2011](https://marching.com/photos/2011-dci-championships-photos-world-class/), and the [Yamaha YMP-204M](https://usa.yamaha.com/files/ymp-204m_540x540_tcm152-1654170.jpg). No photographs are embedded or distributed.
+- `shore.mjs` sets the arc and bicycle in an imagined landscape: [Bay refuge levees](https://www.fws.gov/refuge/don-edwards-san-francisco-bay/visit-us/trails), the low girder deck of the [Dumbarton Bridge](https://mtc.ca.gov/operations/programs-projects/bridges/dumbarton-bridge), a few coast redwoods and a small colonnade. It is not a geographic reconstruction.
+- `camera.mjs` defines one closed dolly track in metres; `scenes.mjs` handles perspective, occlusion, silver reflections, shallow focus and a little wind in the plume. The lighting and feather motion are periodic too. The renderer oversamples the final 384 × 240 print at 480 × 300.
 
-| Beat | Arrival                                                                                                                                                                       |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | The horn arc. The amber bell is Christian’s first-mello position: second from the right in the left-middle mello section. The figures are an impression, not a season roster. |
-| 4    | The first full chord brings the silver Yamaha YMP-204M into profile: level leadpipe, three pistons, nested slides and an edge-on bell.                                        |
-| 10   | Its tubing opens into a Greek colonnade.                                                                                                                                      |
-| 16   | A gravel bike on the Bay levee. The Dumbarton Bridge is a low girder deck on pairs of piers. The wheel turns while the far shore barely shifts.                               |
-| 25   | The rising line settles among the redwoods of the Santa Cruz Mountains; the last chord leaves them standing.                                                                  |
+## Playback and sound
 
-Changes begin just before each arrival. Melodic pitch sets the camera’s eyeline; the ensemble’s written swells shape light and depth. Nothing is driven by FFT bars or a frame loop on the website. The columns and grove reuse the point map from the [earlier grove study](https://github.com/christiananagnostou/www/blob/05bf4528def1edf091e6afe678c36423256ac6aa/components/Home/grove/keyframes.png); the other plates are drawn here.
+The browser plays one silent, fast-start H.264 file at 30 fps, only while visible. The opening poster matches the first frame. Reduced motion instead gets a still of the horn and Aussie; data saver waits for a gesture. Audio is independent: no request before unmuting, and people who prefer reduced motion can still listen. Nothing in the set, renderer or score enters the client bundle.
 
-The instrument is an original drawing based on [the Yamaha profile Christian supplied](https://usa.yamaha.com/files/ymp-204m_540x540_tcm152-1654170.jpg). The photograph is not bundled. [Vanguard rehearsal recollections](https://scv50th.wordpress.com/page/4/) informed the setting; the seating comes from Christian, not a universal DCI chart. The ride draws on the [Dumbarton Bridge](https://mtc.ca.gov/operations/programs-projects/bridges/dumbarton-bridge) and [Bay refuge levees](https://www.fws.gov/refuge/don-edwards-san-francisco-bay/visit-us/trails).
+The optional audio is the existing original eight-bar study in concert E-flat. The first mello leads and a trumpet answers. The mello blends sampled F horn and trumpet; it is **not** a recording of Christian or Vanguard. Each note uses Versilian Studios’ [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0). No audio from the 2009 performance is sampled or distributed. The current track can be replaced without re-rendering the picture.
 
 ## Render locally
 
-Use the repository’s Node dependencies, ffmpeg with H.264/AAC, and a local copy of the [VSCO CE WAV library at 4403009](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e). Pass the directory containing `Brass/`:
+With the repository’s Node dependencies and ffmpeg (H.264), regenerate just the poster and silent film:
+
+```sh
+node scripts/postcard/render.mjs
+```
+
+To also regenerate the optional AAC track, pass a local directory containing `Brass/` from the [pinned VSCO CE library](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e):
 
 ```sh
 node scripts/postcard/render.mjs /path/to/VSCO-2-CE
 ```
 
-This writes the poster, scored MP4, and audio-only M4A to `public/postcards/`. The film muxes the same AAC packets as the audio-only edition. The sample bank stays outside the repository. Neither development builds nor CI render or fetch any media.
+Outputs live in `public/postcards/`. Builds and CI do not fetch samples or render media.

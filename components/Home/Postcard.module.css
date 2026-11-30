@@ -1,158 +1,90 @@
 .postcard {
   composes: box from './HomepageBox.module.css';
   display: grid;
-  grid-template: 'heading heading' auto 'art art' 1fr 'title control' auto / minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 0.75rem;
   min-width: 0;
-  padding-block: 0.25rem 0.5rem;
+  overflow: hidden;
+  padding: 0;
+  scroll-margin-top: var(--nav-height);
+  isolation: isolate;
 }
 
-.heading {
-  grid-area: heading;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 44px;
-  border-bottom: 1px solid var(--accent);
-
-  time {
-    color: var(--text-muted);
-    font-size: var(--type-caption);
-    font-variant-numeric: tabular-nums;
-  }
-}
-
-.art {
-  grid-area: art;
-  position: relative;
-  min-width: 0;
-
+.screen {
+  position: absolute;
+  inset: 0;
   img,
   video {
     display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 32 / 21;
-    object-fit: contain;
-  }
-
-  video {
     position: absolute;
     inset: 0;
-    visibility: hidden;
-    pointer-events: none;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
-
+  video {
+    visibility: hidden;
+  }
   @media (prefers-reduced-motion: no-preference) {
-    video[data-picture] {
+    video[data-ready] {
       visibility: visible;
     }
   }
 }
 
-.title {
-  grid-area: title;
-  font-size: var(--type-secondary);
-  overflow-wrap: anywhere;
-}
+.controls {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  padding: 0.125rem;
+  gap: 0;
 
-.control {
-  grid-area: control;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: border-color 150ms ease;
-
-  @media (hover: hover) {
-    &:hover {
-      border-color: var(--text-muted);
+  :is(button, a) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-contrast);
+    cursor: pointer;
+    svg {
+      box-sizing: content-box;
+      padding: 0.375rem;
+      border-radius: 50%;
+      background: rgb(20 20 20 / 80%);
     }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-}
-
-@media (scripting: none) {
-  .postcard noscript {
-    display: contents;
-  }
-
-  button.control,
-  .control[data-format='audio'] {
-    display: none;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .control[data-format='film'] {
-      display: none;
+    &:focus-visible {
+      outline: 2px solid var(--text-contrast);
+      outline-offset: -4px;
+      border-radius: var(--border-radius-sm);
     }
-    .control[data-format='audio'] {
-      display: grid;
-    }
-  }
-}
-
-.error {
-  grid-column: 1 / -1;
-  color: var(--text-muted);
-  font-size: var(--type-caption);
-}
-
-@media (width <= 768px) {
-  .postcard {
-    grid-template: 'art title control' auto 'art heading control' auto / minmax(0, 19%) minmax(0, 1fr) auto;
-    align-content: center;
-    min-height: 4.5rem;
-    padding: 0.5rem 0.75rem;
-  }
-
-  .art {
-    max-width: 6rem;
-  }
-
-  /* Keep the button above the picture: a second tap pauses without chasing it down the page. */
-  @media (prefers-reduced-motion: no-preference) {
-    .postcard[data-open] {
-      grid-template-areas: 'title title control' 'heading heading control' 'art art art';
-      grid-template-rows: auto auto auto;
-
-      .art {
-        width: 100%;
-        max-width: 28rem;
-        justify-self: center;
-        margin-top: 0.4rem;
+    @media (hover: hover) {
+      &:hover svg {
+        background: var(--dark-bg);
       }
     }
   }
 
-  .title {
-    align-self: end;
+  @media (prefers-reduced-motion: reduce) {
+    .motion {
+      display: none;
+    }
   }
 
-  .heading {
-    align-self: start;
-    min-height: 0;
-    justify-content: start;
-    flex-wrap: wrap;
-    gap: 0 0.5rem;
-    border: 0;
-    color: var(--text-muted);
-    font-size: var(--type-caption);
-
-    h2 {
-      color: inherit;
-      font-weight: inherit;
+  @media (scripting: none) {
+    button {
+      display: none;
     }
+    noscript {
+      display: contents;
+    }
+  }
+}
+
+@media (width <= 768px) {
+  .postcard {
+    min-height: clamp(8rem, 37vw, 12rem);
   }
 }

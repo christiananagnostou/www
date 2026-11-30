@@ -78,15 +78,15 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const postcard = staticPage.getByRole('region', { name: 'Sound postcard' })
-    const watch = postcard.getByRole('link', { name: 'Watch The long way home' })
+    const postcard = staticPage.getByRole('region', { name: 'Horn arc film' })
+    const watch = postcard.getByRole('link', { name: 'Watch the horn arc film' })
     assert.ok(await watch.isVisible(), 'The film is still available without JavaScript')
-    assert.equal(await watch.getAttribute('href'), '/postcards/long-way-home.mp4')
+    assert.equal(await watch.getAttribute('href'), '/postcards/horn-arc.mp4')
     await staticPage.emulateMedia({ reducedMotion: 'reduce' })
     assert.equal(await postcard.getByRole('link').count(), 1)
     assert.equal(
-      await postcard.getByRole('link', { name: 'Listen to The long way home' }).getAttribute('href'),
-      '/postcards/long-way-home.m4a'
+      await postcard.getByRole('link', { name: 'Listen to the brass' }).getAttribute('href'),
+      '/postcards/brass.m4a'
     )
     await staticPage.emulateMedia({ reducedMotion: 'no-preference' })
     assert.equal(await postcard.getByRole('button').count(), 0, 'Do not offer an inert play button')
@@ -150,10 +150,10 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       'LinkedIn',
       'X',
     ])
-    assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 5), [
+    assert.equal((await postcard.innerText()).trim(), '', 'No visible title, duration or player copy')
+    assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
       'Christian Anagnostou',
       'Projects',
-      'Sound postcard',
       'Photos',
       'Articles',
     ])
@@ -179,7 +179,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
       } else {
         assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
-        if (!textSize) assert.ok(card.height <= 90, 'The mobile postcard is a strip, not another full illustration')
+        if (!textSize) assert.ok(card.height <= 194, 'The mobile film stays a compact strip')
       }
       const target = await watch.boundingBox()
       assert.ok(target.width >= 44 && target.height >= 44)
@@ -220,7 +220,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
 
-  await t.test('plays the scored film on request and preserves the phrase in audio-only mode', async (subtest) => {
+  await t.test('loops only in view and keeps the optional sound independent of the picture', async (subtest) => {
     const viewer = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
     viewer.setDefaultTimeout(5000)
     subtest.after(() => viewer.close())
@@ -230,32 +230,36 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     })
     await viewer.goto(site.origin)
     await viewer.waitForFunction(() => window.next?.router?.isReady)
-    const card = viewer.getByRole('region', { name: 'Sound postcard' })
+    const card = viewer.getByRole('region', { name: 'Horn arc film' })
     const video = card.locator('video')
-    assert.ok(await card.locator('img').isVisible(), 'Reduced motion gets the still artwork')
+    const sound = card.locator('audio')
+    const unmute = card.getByRole('button', { name: 'Unmute brass' })
+    const pause = card.getByRole('button', { name: 'Pause film' })
+    const play = card.getByRole('button', { name: 'Play film' })
+    const audio = '/postcards/brass.m4a',
+      film = '/postcards/horn-arc.mp4'
+    await card.scrollIntoViewIfNeeded()
+    assert.ok(await card.locator('img').isVisible(), 'Reduced motion gets the still print')
     assert.equal(await card.getByRole('button').count(), 1)
     assert.equal(await card.getByRole('link').count(), 0)
-    const play = card.getByRole('button', { name: /^Play / })
-    await play.waitFor()
-    assert.equal(await video.getAttribute('src'), null)
-    assert.deepEqual(requests, [], 'Neither preference loads media before Play')
-    assert.ok(!(await card.innerText()).includes('<a'), 'Fallback markup must never paint as text')
-
-    const audio = '/postcards/long-way-home.m4a'
-    const film = '/postcards/long-way-home.mp4'
-    assert.deepEqual(await video.evaluate((el) => [el.volume, el.muted]), [1, false], 'Play is audible by default')
-    // Headless Linux may have no speakers. Keep the native media clock and check the actual samples off-device.
-    await video.evaluate((el) => {
+    assert.equal((await card.innerText()).trim(), '')
+    assert.deepEqual(await card.locator('video, audio').evaluateAll((els) => els.map((el) => el.getAttribute('src'))), [
+      null,
+      null,
+    ])
+    assert.deepEqual(requests, [], 'The still needs neither media file')
+    assert.deepEqual(await sound.evaluate((el) => [el.volume, el.paused]), [1, true])
+    // Keep the native clock on speakerless Linux; check the actual stereo samples below.
+    await sound.evaluate((el) => {
       el.volume = 0
     })
-    await play.press('Enter')
-    await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').currentTime > 0.1)
+    await unmute.press('Enter')
+    await viewer.waitForFunction(() => document.querySelector('#sound-postcard audio').currentTime > 0.1)
     assert.ok(
       requests.length && requests.every((path) => path === audio),
-      'A reduced-motion listener downloads no film'
+      'Listening under reduced motion never loads film'
     )
     assert.ok(!(await video.isVisible()))
-    assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, el.videoWidth]), [true, false, 0])
     const opening = await viewer.evaluate(async (src) => {
       const data = await (await fetch(src)).arrayBuffer()
       const pcm = await new OfflineAudioContext(2, 1, 32000).decodeAudioData(data)
@@ -266,54 +270,59 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     }, audio)
     assert.equal(opening.length, 2)
     assert.ok(opening[0] > opening[1] && opening[1] > 0.01, 'The opening mello sounds in stereo, left of center')
-    assert.ok((await card.boundingBox()).height <= 90)
+    // The visual is the only automatic request; deliberately fail its first attempt to exercise recovery.
+    await viewer.route(`**${film}`, (route) => route.abort(), { times: 1 })
+    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
+    await card.getByRole('button', { name: 'Retry film' }).press('Enter')
+    await viewer.waitForFunction(() => {
+      const el = document.querySelector('#sound-postcard video')
+      return el.videoWidth && !el.paused && el.currentTime > 0.1
+    })
+    assert.ok(requests.includes(film) && requests.every((src) => src === film || src === audio))
+    assert.ok(await video.isVisible())
+    assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, el.loop, Math.round(el.duration)]), [
+      false,
+      true,
+      true,
+      24,
+    ])
+    assert.ok(await sound.evaluate((el) => el.paused), 'Changing preferences never restores sound automatically')
     await video.evaluate((el) => {
       el.currentTime = 4
     })
-    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
-    await play.waitFor()
-    await viewer.route(`**${film}`, (route) => route.abort(), { times: 1 })
-    await play.click()
-    const retry = card.getByRole('button', { name: /^Retry / })
-    await retry.waitFor()
-    assert.equal(await card.getByRole('link', { name: 'Open audio' }).getAttribute('href'), audio)
-    await retry.press('Enter')
+    await unmute.press('Enter')
     await viewer.waitForFunction(() => {
-      const el = document.querySelector('#sound-postcard video')
-      return el.videoWidth && !el.paused && !el.seeking && el.currentTime >= 4
+      const a = document.querySelector('#sound-postcard audio'),
+        v = document.querySelector('#sound-postcard video')
+      return !a.paused && a.currentTime >= 4 && Math.abs(a.currentTime - v.currentTime) < 0.35
     })
-    assert.ok(requests.includes(film) && requests.every((src) => src === film || src === audio))
-    assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, Math.round(el.duration), el.videoWidth]), [
-      true,
-      false,
-      24,
-      448,
-    ])
-    assert.ok(await video.isVisible())
-    assert.ok((await video.boundingBox()).width > 250, 'On mobile the film opens beyond the thumbnail')
-    await card.getByRole('button', { name: /^Pause / }).press('Space')
-    assert.ok(await video.evaluate((el) => el.paused && el.currentTime > 0))
+    await card.getByRole('button', { name: 'Mute brass' }).press('Space')
+    assert.ok(await video.evaluate((el) => !el.paused), 'Muting does not interrupt the camera')
     await video.evaluate((el) => {
       el.currentTime = el.duration - 0.15
     })
-    await play.click()
-    await card.getByRole('button', { name: /^Replay / }).click()
     await viewer.waitForFunction(() => {
       const el = document.querySelector('#sound-postcard video')
       return !el.paused && el.currentTime > 0 && el.currentTime < 2
     })
-    await viewer.emulateMedia({ reducedMotion: 'reduce' })
+    // Shorten the viewport: on a tall device with no fitness data the footer and film can BOTH be visible.
+    await viewer.setViewportSize({ width: 390, height: 380 })
+    const leaveFilm = async () => {
+      await viewer.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      await viewer.waitForFunction(() => document.getElementById('sound-postcard').getBoundingClientRect().bottom <= 0)
+    }
+    await leaveFilm()
     await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').paused)
-    assert.ok(!(await video.isVisible()))
-    await video.evaluate((el) => {
-      el.currentTime = 7
-    })
-    await play.click()
-    await viewer.waitForFunction(() => {
-      const el = document.querySelector('#sound-postcard video')
-      return el.currentSrc.endsWith('.m4a') && !el.paused && el.currentTime >= 7
-    })
-    const element = await video.elementHandle()
+    await card.scrollIntoViewIfNeeded()
+    await pause.press('Space')
+    await play.waitFor()
+    await leaveFilm()
+    await card.scrollIntoViewIfNeeded()
+    assert.ok(await video.evaluate((el) => el.paused), 'Automatic visibility changes respect an explicit pause')
+    await play.press('Enter')
+    await unmute.press('Enter')
+    const element = await video.elementHandle(),
+      track = await sound.elementHandle()
     await viewer.setViewportSize({ width: 1280, height: 800 })
     await viewer
       .getByRole('navigation', { name: 'Main Navigation' })
@@ -321,7 +330,10 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       .first()
       .click()
     await card.waitFor({ state: 'detached' })
-    assert.ok(await element.evaluate((el) => el.paused), 'Leaving Home stops playback')
+    assert.ok(
+      (await element.evaluate((el) => el.paused)) && (await track.evaluate((el) => el.paused)),
+      'Leaving Home stops both clocks'
+    )
   })
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {

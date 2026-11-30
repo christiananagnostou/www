@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { arc, panFor, soloSeat } from './arc.mjs'
+import { arc, panFor, seatOrigin, soloSeat } from './arc.mjs'
 import { notes } from './score.mjs'
 
 it('places the solo and all five sounding sections in the same conductor-facing arc', () => {
@@ -8,7 +8,7 @@ it('places the solo and all five sounding sections in the same conductor-facing 
   expect([...new Set(arc.map((seat) => seat.name))]).toEqual(order)
   expect(arc.filter((seat) => seat.name === 'mello').at(-2)).toBe(soloSeat)
   expect(arc.filter((seat) => seat.solo)).toHaveLength(1)
-  expect(soloSeat.x).toBeLessThan(240)
+  expect(seatOrigin(soloSeat)[0]).toBeLessThan(0)
   const stereo = order.map(panFor)
   expect(stereo).toEqual(stereo.toSorted((a, b) => a - b))
   expect(stereo[1]).toBeLessThan(0)

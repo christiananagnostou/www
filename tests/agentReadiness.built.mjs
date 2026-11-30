@@ -54,8 +54,8 @@ it('negotiates the same homepage URL without mixing cached variants', async () =
     else {
       assert.match(body, /^# Christian Anagnostou\n/)
       assert.ok(!body.includes(`](${canonical}/about)`))
-      assert.ok(body.includes(`[The long way home](${canonical}/postcards/long-way-home.mp4) (0:24)`))
-      assert.ok(body.includes(`[Audio only](${canonical}/postcards/long-way-home.m4a)`))
+      assert.ok(body.includes(`[Horn arc film](${canonical}/postcards/horn-arc.mp4)`))
+      assert.ok(body.includes(`[Optional brass audio](${canonical}/postcards/brass.m4a)`))
       for (const title of titles) assert.ok(body.includes(title), title)
       for (const time of doc.querySelectorAll('#main-content time')) assert.ok(body.includes(time.textContent))
       assert.doesNotMatch(body, /<html|<script/i)

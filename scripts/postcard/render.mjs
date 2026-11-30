@@ -1,4 +1,4 @@
-// Offline only: node scripts/postcard/render.mjs /path/to/VSCO-2-CE
+// Offline only. Rendering the film does not require or change the optional score.
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { Readable } from 'node:stream'
@@ -7,46 +7,51 @@ import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 
 import { renderBrass } from './brass.mjs'
-import { drawFrame, height, prepareScenes, width } from './scenes.mjs'
-import { duration } from './score.mjs'
+import { duration } from './camera.mjs'
+import { drawFrame, fps, height, makeSet, width } from './scenes.mjs'
 
-if (!process.argv[2]) throw new Error('Pass the directory containing the VSCO 2 CE Brass folder. See README.md.')
-const output = (ext) => fileURLToPath(new URL(`../../public/postcards/long-way-home.${ext}`, import.meta.url))
+const output = (name) => fileURLToPath(new URL(`../../public/postcards/${name}`, import.meta.url))
 const flags = ['-hide_banner', '-loglevel', 'error', '-y']
-const { rate, pcm } = renderBrass(process.argv[2])
-execFileSync(
-  'ffmpeg',
-  [
-    ...flags,
-    '-f',
-    'f32le',
-    '-ar',
-    String(rate),
-    '-ac',
-    '2',
-    '-i',
-    'pipe:0',
-    '-af',
-    'highpass=f=42,volume=1.45',
-    '-c:a',
-    'aac',
-    '-b:a',
-    '96k',
-    '-movflags',
-    '+faststart',
-    output('m4a'),
-  ],
-  { input: pcm }
-)
-
-const fps = 24
-const scenes = await prepareScenes()
+if (process.argv[2]) {
+  const { rate, pcm } = renderBrass(process.argv[2])
+  execFileSync(
+    'ffmpeg',
+    [
+      ...flags,
+      '-f',
+      'f32le',
+      '-ar',
+      String(rate),
+      '-ac',
+      '2',
+      '-i',
+      'pipe:0',
+      '-af',
+      'highpass=f=42,volume=1.45',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '96k',
+      '-movflags',
+      '+faststart',
+      output('brass.m4a'),
+    ],
+    { input: pcm }
+  )
+}
+const scenes = makeSet()
+const frameCount = duration * fps
 const frame = (i) => drawFrame(scenes, i / fps)
-// Jacket art: the held silver instrument. Play opens out to the arc it came from.
-await sharp(drawFrame(scenes, 3.75), { raw: { width, height, channels: 3 } })
-  .resize(384, 252)
-  .webp({ quality: 72 })
-  .toFile(output('webp'))
+// Match the first moving frame, but give the still-only experience its own portrait.
+for (const [name, seconds] of [
+  ['horn-arc', 0],
+  ['aussie', 7.2],
+]) {
+  await sharp(drawFrame(scenes, seconds), { raw: { width, height, channels: 3 } })
+    .resize(384, 240)
+    .webp({ quality: 72 })
+    .toFile(output(name + '.webp'))
+}
 const encoder = spawn(
   'ffmpeg',
   [
@@ -61,30 +66,30 @@ const encoder = spawn(
     String(fps),
     '-i',
     'pipe:0',
-    '-i',
-    output('m4a'),
-    '-map',
-    '0:v:0',
-    '-map',
-    '1:a:0',
+    '-an',
+    '-vf',
+    'scale=384:240:flags=lanczos',
     '-c:v',
     'libx264',
     '-preset',
     'slow',
     '-crf',
-    '27',
+    '29.5',
+    // Match the fine paper grain across the native loop; otherwise the first keyframe can flash sharper.
+    '-force_key_frames',
+    String((frameCount - 9) / fps),
+    '-x264-params',
+    `zones=0,8,q=15/${frameCount - 9},${frameCount - 1},q=15`,
     '-pix_fmt',
     'yuv420p',
-    '-c:a',
-    'copy',
     '-movflags',
     '+faststart',
-    output('mp4'),
+    output('horn-arc.mp4'),
   ],
   { stdio: ['pipe', 'ignore', 'inherit'] }
 )
 function* frames() {
-  for (let i = 0; i < duration * fps; i++) yield frame(i)
+  for (let i = 0; i < frameCount; i++) yield frame(i)
 }
 const [[status]] = await Promise.all([once(encoder, 'exit'), pipeline(Readable.from(frames()), encoder.stdin)])
 if (status !== 0) throw new Error(`Video encoder exited with ${status}`)

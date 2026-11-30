@@ -1,9 +1,7 @@
 export const postcard = {
-  heading: 'Sound postcard',
-  title: 'The long way home',
-  film: '/postcards/long-way-home.mp4',
-  audio: '/postcards/long-way-home.m4a',
-  seconds: 24,
+  label: 'Horn arc film',
+  film: '/postcards/horn-arc.mp4',
+  audio: '/postcards/brass.m4a',
   description:
-    'A first-mellophone melody opens into brass chords. Facing the arc, an amber bell sits second from the right among the mellos, just left of center. Dots trace a silver Yamaha mellophone, Greek columns, a gravel bike by the Dumbarton Bridge, and Santa Cruz Mountain redwoods. Instrumental; no speech.',
+    'From the conductor’s view, the camera follows the first mellophone, second from the right in the mello section. It passes the silver bell and a low Vanguard Aussie with a white feather, follows a gravel bike out to the Bay levee, then circles back to the arc. Optional instrumental brass; no speech.',
 } as const

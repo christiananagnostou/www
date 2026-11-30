@@ -2,11 +2,10 @@
 export const secondsPerBeat = 0.75
 export const duration = 32 * secondsPerBeat
 export const clamp = (n) => Math.max(0, Math.min(1, n))
-export const ease = (n) => clamp(n) ** 2 * (3 - 2 * clamp(n))
-export const sceneBeats = [0, 4, 10, 16, 25]
+const ease = (n) => clamp(n) ** 2 * (3 - 2 * clamp(n))
 
 // Starting beat, length, pitch. This is a new eight-bar phrase, not a transcription.
-export const melody = [
+const melody = [
   [0.12, 1.85, 62],
   [2.1, 0.66, 65],
   [2.83, 1.05, 67],
@@ -74,7 +73,7 @@ for (const [beat, length, pitch] of [
   notes.push({ part: 'euph', beat, length, pitch })
 }
 
-// A common breath for the desks and the camera. The actual melodic note also sets the camera's eyeline.
+// A common breath for the brass sections.
 const dynamics = [
   [0, 0.43],
   [3, 0.58],
@@ -95,12 +94,4 @@ export function breath(beat) {
   if (!i) return dynamics[0][1]
   const [b, value] = dynamics[i - 1]
   return value + (dynamics[i][1] - value) * ease((beat - b) / (dynamics[i][0] - b))
-}
-
-export function melodicLift(beat) {
-  const i = melody.findLastIndex(([b]) => b <= beat)
-  if (i < 1) return 0
-  const [b, , pitch] = melody[i]
-  const last = melody[i - 1][2]
-  return (last + (pitch - last) * ease((beat - b) / 0.65) - melody[0][2]) / 12
 }
