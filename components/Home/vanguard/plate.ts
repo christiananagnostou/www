@@ -1,10 +1,10 @@
 import { createEngraving } from './engraving'
 import { duration, phraseAt } from './score'
 
-export function mountPlate(canvas: HTMLCanvasElement) {
+export function mountPlate(canvas: HTMLCanvasElement, start: number) {
   const plate = createEngraving(canvas)
   const container = canvas.parentElement!
-  let last = 0
+  let last = start
   const draw = (seconds: number) => {
     last = seconds
     plate.draw(phraseAt(seconds), duration)

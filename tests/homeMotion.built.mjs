@@ -306,6 +306,25 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.ok(await changes(), 'The canvas paints new frames')
     await unmute.press('Enter')
     await card.getByRole('button', { name: 'Mute brass' }).waitFor()
+    // Emulate a browser that rounds its media clock for privacy. Holding the reported
+    // timestamp between updates must not hold the picture still between display frames.
+    const flows = await card.evaluate(async (el) => {
+      const a = el.querySelector('audio'),
+        c = el.querySelector('canvas'),
+        reported = a.currentTime
+      Object.defineProperty(a, 'currentTime', { configurable: true, get: () => reported })
+      try {
+        const frames = new Set()
+        for (let i = 0; i < 5; i++) {
+          await new Promise(requestAnimationFrame)
+          frames.add(c.toDataURL())
+        }
+        return frames.size > 1
+      } finally {
+        delete a.currentTime
+      }
+    })
+    assert.ok(flows, 'Each display frame may advance even while the reported audio time is held')
     // A free-running timer would also produce different frames. Returning to the same musical
     // instant must recover its engraving, not just *some* moving pixels.
     const onNote = (seconds) =>

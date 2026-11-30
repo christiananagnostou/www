@@ -10,7 +10,7 @@ it('distinguishes a louder held note from a higher note at the same volume', () 
   })
   const result = analyze(pcm),
     bytes = Buffer.from(result.data, 'base64')
-  const row = (t) => [...bytes.subarray(t * result.hz * 3, t * result.hz * 3 + 3)]
+  const row = (t) => [...bytes.subarray(t * result.hz * 2, t * result.hz * 2 + 2)]
   const [quiet, low] = row(1),
     [loud, same] = row(3),
     [, high] = row(5)

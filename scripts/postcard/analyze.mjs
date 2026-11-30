@@ -4,7 +4,8 @@ import { pathToFileURL } from 'node:url'
 
 // Analysis runs once, on the edited performance, not on a visitor's device.
 export const rate = 12000
-const hz = 12,
+const analysisHz = 12,
+  phraseHz = 2,
   windowSize = 2048,
   first = 55,
   last = 86
@@ -12,7 +13,7 @@ const bound = (v) => Math.max(0, Math.min(1, v))
 const percentile = (sorted, q) => sorted[Math.floor((sorted.length - 1) * q)]
 
 export function analyze(samples) {
-  const hop = rate / hz,
+  const hop = rate / analysisHz,
     n = Math.round(samples.length / hop),
     bands = last - first + 25
   const coeff = Array.from(
@@ -24,8 +25,7 @@ export function analyze(samples) {
     (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (windowSize - 1))
   )
   const input = new Float64Array(windowSize),
-    trace = [],
-    previous = new Float64Array(bands)
+    trace = []
   const notes = last - first + 1,
     parents = new Uint8Array(n * notes)
   let scores = new Float64Array(notes)
@@ -46,8 +46,6 @@ export function analyze(samples) {
       }
       return Math.sqrt(Math.max(0, a * a + b * b - c * a * b)) / windowSize
     })
-    const flux = spectrum.reduce((s, e, i) => s + Math.max(0, e - previous[i]), 0)
-    previous.set(spectrum)
     // A harmonic-salience path, not a spectral centroid. Prefer an upper voice that
     // survives adjacent windows; a bright overtone by itself isn't a new melody note.
     const next = new Float64Array(notes)
@@ -70,32 +68,35 @@ export function analyze(samples) {
       parents[t * notes + k] = from
     }
     scores = next
-    trace.push({ level: 10 * Math.log10(Math.max(1e-9, rms / windowSize)), flux, note: 0 })
+    trace.push({ level: 10 * Math.log10(Math.max(1e-9, rms / windowSize)), note: 0 })
   }
   let k = scores.indexOf(Math.max(...scores))
   for (let t = n - 1; t >= 0; t--) {
     trace[t].note = first + k
     k = parents[t * notes + k]
   }
-  const levels = trace.map((s) => s.level).toSorted((a, b) => a - b),
-    attacks = trace.map((s) => s.flux).toSorted((a, b) => a - b)
+  const levels = trace.map((s) => s.level).toSorted((a, b) => a - b)
   const floor = percentile(levels, 0.04),
-    ceiling = percentile(levels, 0.96),
-    peak = percentile(attacks, 0.95)
-  // Circular smoothing: the last sample is a neighbor of the first, not a reset.
-  const raw = trace.map(({ level, note, flux }) => [
+    ceiling = percentile(levels, 0.96)
+  const raw = trace.map(({ level, note }) => [
     0.35 * bound((level + 46) / 31) + 0.65 * bound((level - floor) / Math.max(2.5, ceiling - floor)),
     bound((note - first) / (last - first)),
-    bound(flux / Math.max(0.001, peak)),
   ])
-  const bytes = Buffer.alloc(n * 3)
-  for (let i = 0; i < n; i++)
-    for (let c = 0; c < 3; c++) {
-      const weights = c === 2 ? [1, 2, 1] : [1, 3, 4, 3, 1]
-      const value = weights.reduce((s, w, j) => s + w * raw[(i + j - (weights.length >> 1) + n) % n][c], 0)
-      bytes[i * 3 + c] = Math.round((255 * value) / (weights.length === 3 ? 4 : 12))
+  // Follow the breath of a phrase, not individual tongues or changes of fingering.
+  // Center the window across the loop so a swell is neither delayed nor cut at the seam.
+  const duration = samples.length / rate,
+    frames = Math.round(duration * phraseHz),
+    bytes = Buffer.alloc(frames * 2)
+  for (const [channel, radius] of [18, 24].entries()) {
+    const weights = Array.from({ length: 2 * radius + 1 }, (_, j) => 1 + Math.cos((Math.PI * (j - radius)) / radius))
+    const sum = weights.reduce((a, b) => a + b, 0)
+    for (let i = 0; i < frames; i++) {
+      const center = Math.round((i * n) / frames)
+      const value = weights.reduce((s, w, j) => s + w * raw[(((center + j - radius) % n) + n) % n][channel], 0)
+      bytes[i * 2 + channel] = Math.round((255 * value) / sum)
     }
-  return { hz, duration: samples.length / rate, data: bytes.toString('base64') }
+  }
+  return { hz: phraseHz, duration, data: bytes.toString('base64') }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

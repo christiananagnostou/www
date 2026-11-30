@@ -5,7 +5,7 @@ export type Transport = ReturnType<typeof connect>
 const reduceMotion = '(prefers-reduced-motion: reduce)'
 const now = () => performance.now() / 1000
 
-/** One clock: silent time until the listener opts in, then the media's actual playhead (including stalls and seeks). */
+/** The display clock carries every frame; media events keep its position and rate in sync. */
 export function connect(
   canvas: HTMLCanvasElement,
   audio: HTMLAudioElement,
@@ -25,15 +25,19 @@ export function connect(
     frame = 0,
     pending = false,
     failed = false,
-    lastDraw = -Infinity
+    speed = 1
   let plate: ReturnType<typeof mountPlate> | undefined
-  const time = () => (following ? audio.currentTime : elapsed + (running ? now() - since : 0))
+  const time = (at = now()) => elapsed + (running ? Math.max(0, at - since) * speed : 0)
+  const anchor = (seconds: number, rate: number) => {
+    elapsed = seconds
+    since = now()
+    speed = rate
+  }
   const foreground = () => visible && !document.hidden
   const wanted = () => foreground() && !preference.matches && (intent === 'play' || (intent === 'auto' && !saveData))
   const detachSound = () => {
     if (following) {
-      elapsed = audio.currentTime
-      since = now()
+      anchor(running ? time() : audio.currentTime, 1)
       following = false
     }
   }
@@ -43,11 +47,7 @@ export function connect(
   }
   function tick(timestamp: number) {
     if (!running) return
-    // At most one drawing per 60Hz frame, even on a 120/144Hz display.
-    if (timestamp - lastDraw >= 1000 / 60 - 1) {
-      plate!.draw(time())
-      lastDraw = timestamp
-    }
+    plate!.draw(time(timestamp / 1000))
     frame = requestAnimationFrame(tick)
   }
   function stop() {
@@ -70,7 +70,7 @@ export function connect(
           .then(({ mountPlate }) => {
             pending = false
             if (dead || !wanted()) return
-            plate = mountPlate(canvas)
+            plate = mountPlate(canvas, time())
             canvas.dataset.ready = ''
             sync()
           })
@@ -88,8 +88,7 @@ export function connect(
     if (!running) {
       since = now()
       running = true
-      lastDraw = -Infinity
-      tick(performance.now())
+      frame = requestAnimationFrame(tick)
       pictureState('playing')
     }
   }
@@ -110,9 +109,17 @@ export function connect(
   const align = () => {
     if (!following && Number.isFinite(audio.duration) && audio.duration) audio.currentTime = time() % audio.duration
   }
+  // currentTime can move in coarse steps. Never sample it as the animation clock on every paint.
+  const syncSound = () => {
+    if (following) anchor(audio.currentTime, audio.paused || audio.readyState < 3 ? 0 : audio.playbackRate)
+  }
+  const waiting = () => {
+    if (following) anchor(time(), 0)
+  }
   const playing = () => {
     if (!foreground()) return mute()
     following = true
+    syncSound()
     soundState('playing')
   }
   const paused = () => {
@@ -125,6 +132,9 @@ export function connect(
   }
   audio.addEventListener('loadedmetadata', align)
   audio.addEventListener('playing', playing)
+  audio.addEventListener('seeked', syncSound)
+  audio.addEventListener('ratechange', syncSound)
+  audio.addEventListener('waiting', waiting)
   audio.addEventListener('pause', paused)
   audio.addEventListener('error', error)
   return {
@@ -157,6 +167,9 @@ export function connect(
       preference.removeEventListener('change', motionChange)
       audio.removeEventListener('loadedmetadata', align)
       audio.removeEventListener('playing', playing)
+      audio.removeEventListener('seeked', syncSound)
+      audio.removeEventListener('ratechange', syncSound)
+      audio.removeEventListener('waiting', waiting)
       audio.removeEventListener('pause', paused)
       audio.removeEventListener('error', error)
       stop()
