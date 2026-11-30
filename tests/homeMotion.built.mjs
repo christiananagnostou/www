@@ -78,10 +78,17 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const postcard = staticPage.getByRole('region', { name: 'Postcard' })
-    const watch = postcard.getByRole('link', { name: 'Watch Marble to redwoods' })
+    const postcard = staticPage.getByRole('region', { name: 'Sound postcard' })
+    const watch = postcard.getByRole('link', { name: 'Watch The long way home' })
     assert.ok(await watch.isVisible(), 'The film is still available without JavaScript')
-    assert.equal(await watch.getAttribute('href'), '/postcards/marble-to-redwoods.silent.mp4')
+    assert.equal(await watch.getAttribute('href'), '/postcards/long-way-home.mp4')
+    await staticPage.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(await postcard.getByRole('link').count(), 1)
+    assert.equal(
+      await postcard.getByRole('link', { name: 'Listen to The long way home' }).getAttribute('href'),
+      '/postcards/long-way-home.m4a'
+    )
+    await staticPage.emulateMedia({ reducedMotion: 'no-preference' })
     assert.equal(await postcard.getByRole('button').count(), 0, 'Do not offer an inert play button')
     const expected = [
       ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
@@ -146,7 +153,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 5), [
       'Christian Anagnostou',
       'Projects',
-      'Postcard',
+      'Sound postcard',
       'Photos',
       'Articles',
     ])
@@ -213,8 +220,8 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
 
-  await t.test('plays the silent postcard on request and respects a change to reduced motion', async (subtest) => {
-    const viewer = await browser.newPage({ reducedMotion: 'reduce' })
+  await t.test('plays the scored film on request and preserves the phrase in audio-only mode', async (subtest) => {
+    const viewer = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
     viewer.setDefaultTimeout(5000)
     subtest.after(() => viewer.close())
     const requests = []
@@ -223,29 +230,52 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     })
     await viewer.goto(site.origin)
     await viewer.waitForFunction(() => window.next?.router?.isReady)
-    const card = viewer.getByRole('region', { name: 'Postcard' })
+    const card = viewer.getByRole('region', { name: 'Sound postcard' })
     const video = card.locator('video')
     assert.ok(await card.locator('img').isVisible(), 'Reduced motion gets the still artwork')
-    assert.equal(await card.getByRole('button').count(), 0)
+    assert.equal(await card.getByRole('button').count(), 1)
     assert.equal(await card.getByRole('link').count(), 0)
-    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
     const play = card.getByRole('button', { name: /^Play / })
     await play.waitFor()
     assert.equal(await video.getAttribute('src'), null)
     assert.deepEqual(requests, [], 'Neither preference loads media before Play')
     assert.ok(!(await card.innerText()).includes('<a'), 'Fallback markup must never paint as text')
 
-    const film = '/postcards/marble-to-redwoods.silent.mp4'
+    const audio = '/postcards/long-way-home.m4a'
+    const film = '/postcards/long-way-home.mp4'
+    await play.press('Enter')
+    await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').currentTime > 0.1)
+    assert.ok(
+      requests.length && requests.every((path) => path === audio),
+      'A reduced-motion listener downloads no film'
+    )
+    assert.ok(!(await video.isVisible()))
+    assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, el.videoWidth]), [true, false, 0])
+    assert.ok((await card.boundingBox()).height <= 90)
+    await video.evaluate((el) => {
+      el.currentTime = 4
+    })
+    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
+    await play.waitFor()
     await viewer.route(`**${film}`, (route) => route.abort(), { times: 1 })
     await play.click()
     const retry = card.getByRole('button', { name: /^Retry / })
     await retry.waitFor()
-    assert.equal(await card.getByRole('link', { name: 'Open film' }).getAttribute('href'), film)
+    assert.equal(await card.getByRole('link', { name: 'Open audio' }).getAttribute('href'), audio)
     await retry.press('Enter')
-    await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').currentTime > 0.1)
-    assert.ok(requests.length && requests.every((src) => src === film))
-    assert.equal(await video.evaluate((el) => el.mozHasAudio), false, 'The film itself must not contain an audio track')
+    await viewer.waitForFunction(() => {
+      const el = document.querySelector('#sound-postcard video')
+      return el.videoWidth && !el.paused && !el.seeking && el.currentTime >= 4
+    })
+    assert.ok(requests.includes(film) && requests.every((src) => src === film || src === audio))
+    assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, Math.round(el.duration), el.videoWidth]), [
+      true,
+      false,
+      24,
+      448,
+    ])
     assert.ok(await video.isVisible())
+    assert.ok((await video.boundingBox()).width > 250, 'On mobile the film opens beyond the thumbnail')
     await card.getByRole('button', { name: /^Pause / }).press('Space')
     assert.ok(await video.evaluate((el) => el.paused && el.currentTime > 0))
     await video.evaluate((el) => {
@@ -260,9 +290,16 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await viewer.emulateMedia({ reducedMotion: 'reduce' })
     await viewer.waitForFunction(() => document.querySelector('#sound-postcard video').paused)
     assert.ok(!(await video.isVisible()))
-    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
+    await video.evaluate((el) => {
+      el.currentTime = 7
+    })
     await play.click()
+    await viewer.waitForFunction(() => {
+      const el = document.querySelector('#sound-postcard video')
+      return el.currentSrc.endsWith('.m4a') && !el.paused && el.currentTime >= 7
+    })
     const element = await video.elementHandle()
+    await viewer.setViewportSize({ width: 1280, height: 800 })
     await viewer
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name: 'Contact' })

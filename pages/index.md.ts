@@ -30,7 +30,7 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
     '',
     `## ${postcard.heading}`,
     '',
-    `[${postcard.title}](${SITE_ORIGIN}${postcard.film}) (${postcard.duration}). ${postcard.description}`,
+    `[${postcard.title}](${SITE_ORIGIN}${postcard.film}) (0:${postcard.seconds}) · [Audio only](${SITE_ORIGIN}${postcard.audio}). ${postcard.description}`,
     '',
     `## [Articles](${SITE_ORIGIN}/articles)`,
     '',

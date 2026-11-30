@@ -3,12 +3,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { SyntheticEvent } from 'react'
 
 import { postcard } from '../../lib/home/postcard'
-import poster from '../../public/postcards/marble-to-redwoods.webp'
+import poster from '../../public/postcards/long-way-home.webp'
 import { fade } from '../animation'
 
 import styles from './Postcard.module.css'
 
-const { film, title, description, duration, heading } = postcard
+const { film, audio, title, description, seconds, heading } = postcard
 const reducedMotion = '(prefers-reduced-motion: reduce)'
 
 function PlaybackMark({ playing = false }) {
@@ -27,6 +27,7 @@ function PlaybackMark({ playing = false }) {
 
 export default function Postcard() {
   const media = useRef<HTMLVideoElement>(null)
+  const resumeAt = useRef(0)
   const [state, setState] = useState<'idle' | 'playing' | 'ended' | 'error'>('idle')
   const playing = state === 'playing'
   const action = playing ? 'Pause' : state === 'ended' ? 'Replay' : state === 'error' ? 'Retry' : 'Play'
@@ -34,24 +35,30 @@ export default function Postcard() {
   useEffect(() => {
     const player = media.current
     const preference = window.matchMedia(reducedMotion)
-    const pauseIfNeeded = () => {
-      if (document.hidden || preference.matches) player?.pause()
+    const pause = () => player?.pause()
+    const pauseIfHidden = () => {
+      if (document.hidden) pause()
     }
-    document.addEventListener('visibilitychange', pauseIfNeeded)
-    preference.addEventListener('change', pauseIfNeeded)
+    document.addEventListener('visibilitychange', pauseIfHidden)
+    preference.addEventListener('change', pause)
     return () => {
-      document.removeEventListener('visibilitychange', pauseIfNeeded)
-      preference.removeEventListener('change', pauseIfNeeded)
-      player?.pause()
+      document.removeEventListener('visibilitychange', pauseIfHidden)
+      preference.removeEventListener('change', pause)
+      pause()
     }
   }, [])
 
   function toggle() {
     const player = media.current
-    if (!player || window.matchMedia(reducedMotion).matches) return
+    if (!player) return
     // Firefox can report paused=false after a failed request; Retry must reload, not pause.
     if (!player.paused && state !== 'error') return player.pause()
-    if (!player.hasAttribute('src') || player.error) player.src = film
+    const src = window.matchMedia(reducedMotion).matches ? audio : film
+    if (player.getAttribute('src') !== src || player.error) {
+      resumeAt.current = player.ended ? 0 : player.currentTime || resumeAt.current
+      player.removeAttribute('data-picture')
+      player.src = src
+    }
     void player.play().catch((error: Error) => {
       if (error.name !== 'AbortError' && media.current === player && (player.error || player.paused)) setState('error')
     })
@@ -65,6 +72,7 @@ export default function Postcard() {
   return (
     <m.section
       id="sound-postcard"
+      data-open={playing || state === 'ended' ? '' : undefined}
       aria-labelledby="postcard-heading"
       aria-describedby="postcard-description"
       className={styles.postcard}
@@ -72,15 +80,18 @@ export default function Postcard() {
     >
       <div className={styles.heading}>
         <h2 id="postcard-heading">{heading}</h2>
-        <time dateTime="PT12S">{duration}</time>
+        <time dateTime={`PT${seconds}S`}>0:{seconds}</time>
       </div>
       <div className={styles.art} aria-hidden="true">
         <img src={poster.src} width={poster.width} height={poster.height} loading="lazy" decoding="async" alt="" />
         <video
           ref={media}
-          muted
           playsInline
           preload="none"
+          onLoadedMetadata={({ currentTarget }) => {
+            if (resumeAt.current > 0) currentTarget.currentTime = Math.min(resumeAt.current, currentTarget.duration)
+            resumeAt.current = 0
+          }}
           onLoadedData={({ currentTarget }) =>
             currentTarget.toggleAttribute('data-picture', currentTarget.videoWidth > 0)
           }
@@ -99,13 +110,16 @@ export default function Postcard() {
         <PlaybackMark playing={playing} />
       </button>
       <noscript>
-        <a href={film} className={styles.control} aria-label={`Watch ${title}`}>
+        <a href={film} className={styles.control} data-format="film" aria-label={`Watch ${title}`}>
+          <PlaybackMark />
+        </a>
+        <a href={audio} className={styles.control} data-format="audio" aria-label={`Listen to ${title}`}>
           <PlaybackMark />
         </a>
       </noscript>
       {state === 'error' && (
         <p role="status" className={styles.error}>
-          Couldn’t play · <a href={film}>Open film</a>
+          Couldn’t play · <a href={audio}>Open audio</a>
         </p>
       )}
     </m.section>

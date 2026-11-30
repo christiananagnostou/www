@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 315">
+  <!-- Original side elevation of the silver YMP-204M: the bell lip is seen almost edge-on. -->
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#9d9d9d"/><stop offset=".20" stop-color="#666"/><stop offset=".38" stop-color="#999"/>
+      <stop offset=".47" stop-color="#e4e4e4"/><stop offset=".503" stop-color="#7a7a7a"/><stop offset=".517" stop-color="#252525"/>
+      <stop offset=".55" stop-color="#999"/><stop offset=".68" stop-color="#c6c6c6"/><stop offset="1" stop-color="#616161"/>
+    </linearGradient>
+    <linearGradient id="piston"><stop stop-color="#555"/><stop offset=".22" stop-color="#bbb"/>
+      <stop offset=".44" stop-color="#666"/><stop offset=".74" stop-color="#c2c2c2"/><stop offset="1" stop-color="#555"/></linearGradient>
+    <path id="back" d="M431 207 L197 215 C121 218 75 267 75 338 C75 401 112 449 174 451 L420 451 C478 450 514 400 515 352 C516 302 491 273 452 254"/>
+    <path id="middle" d="M399 240 C308 239 224 257 221 313 Q219 341 254 343 L568 343 C606 343 622 367 617 399 Q611 435 575 438 L553 438"/>
+    <path id="returns" d="M315 355 L198 355 Q168 355 168 375 Q168 390 190 390 L321 390 M347 359 L568 359 C598 359 607 401 574 412 L549 412 Q531 413 533 425 Q533 434 547 434 L568 434"/>
+    <g id="backwork"><use href="#back"/><use href="#middle"/><use href="#returns"/></g>
+    <path id="lead" d="M65 257 L398 257 C455 257 478 293 478 341 C478 394 457 423 410 426 L301 426 C271 426 257 411 257 381 C257 347 270 326 298 326 L394 326 Q423 326 424 354 L424 394"/>
+    <g id="valve">
+      <rect x="-11.5" y="230" width="23" height="163" rx="9" fill="url(#piston)" stroke="#898989" stroke-width="2"/>
+      <path d="M-12 227 L12 227 L13 237 Q0 241 -13 236Z M-11 303 Q0 307 11 303 M-10 382 Q0 386 10 382" fill="none" stroke="#bfbfbf" stroke-width="2.4"/>
+      <rect x="-3" y="197" width="6" height="28" rx="2" fill="#aaa"/>
+      <ellipse cy="195" rx="13" ry="4.3" fill="#bcbcbc" stroke="#ddd" stroke-width="1.5"/>
+      <ellipse cy="224" rx="14" ry="4" fill="#656565" stroke="#bbb" stroke-width="2"/>
+    </g>
+  </defs>
+  <g transform="translate(12 21) scale(.55)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M201 215 C367 210 616 208 716 165 C751 150 762 107 771 59 C777 28 785 10 791 18
+             C814 39 823 211 817 305 C813 393 801 445 790 445
+             C771 438 768 385 752 341 C730 285 642 278 520 266 C403 255 315 253 204 254Z"
+      fill="url(#silver)" stroke="#aaa" stroke-width="2.8"/>
+    <g fill="none">
+      <path d="M324 231 C487 234 639 235 717 230 Q739 224 745 194" stroke="#272727" stroke-width="5"/>
+      <path d="M486 218 C606 219 674 205 728 181 M511 258 Q676 269 724 294 Q744 300 754 265" stroke="#c6c6c6" stroke-width="3"/>
+      <path d="M787 19 C813 22 830 349 797 432 M786 438 Q772 430 767 399" stroke="#ddd" stroke-width="3"/>
+      <path d="M753 237 q12 -20 41 -29 l18 -14 M751 246 q22 4 49 22 M746 270 q13 -3 16 -20" stroke="#868686" stroke-width="3"/>
+      <use href="#backwork" stroke="#8f8f8f" stroke-width="14"/>
+      <use href="#backwork" stroke="#454545" stroke-width="8.2"/>
+      <use href="#backwork" transform="translate(-.5 -3.5)" stroke="#c5c5c5" stroke-width="3.5"/>
+    </g>
+    <use href="#valve" transform="translate(337 0)"/><use href="#valve" transform="translate(376 0)"/><use href="#valve" transform="translate(416 0)"/>
+    <g fill="none">
+      <use href="#lead" stroke="#202020" stroke-width="17"/>
+      <use href="#lead" stroke="#b4b4b4" stroke-width="12"/>
+      <use href="#lead" stroke="#575757" stroke-width="6.8"/>
+      <use href="#lead" transform="translate(0 -3)" stroke="#ddd" stroke-width="2.4"/>
+      <path d="M115 251 L115 263 M207 250 L207 262 M300 249 L300 261 M193 348 L193 360 M276 440 L276 456 M411 439 L411 455 M553 337 L553 351" stroke="#aaa" stroke-width="3"/>
+      <path d="M465 445 l10 8 17 -8 M584 439 l9 7 14 -9" stroke="#b7b7b7" stroke-width="2.8"/>
+    </g>
+    <path d="M19 242 Q32 238 42 247 L51 253 L72 254 L72 262 L53 262 Q45 264 38 273 L19 276Z" fill="url(#piston)" stroke="#bcbcbc" stroke-width="2.4"/>
+    <ellipse cx="18" cy="258" rx="3.6" ry="17" fill="#666" stroke="#d5d5d5" stroke-width="2.4"/>
+  </g>
+</svg>

@@ -88,8 +88,18 @@
     display: contents;
   }
 
-  button.control {
+  button.control,
+  .control[data-format='audio'] {
     display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .control[data-format='film'] {
+      display: none;
+    }
+    .control[data-format='audio'] {
+      display: grid;
+    }
   }
 }
 
@@ -97,14 +107,6 @@
   grid-column: 1 / -1;
   color: var(--text-muted);
   font-size: var(--type-caption);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .control,
-  .error,
-  .heading time {
-    display: none;
-  }
 }
 
 @media (width <= 768px) {
@@ -117,6 +119,21 @@
 
   .art {
     max-width: 6rem;
+  }
+
+  /* Keep the button above the picture: a second tap pauses without chasing it down the page. */
+  @media (prefers-reduced-motion: no-preference) {
+    .postcard[data-open] {
+      grid-template-areas: 'title title control' 'heading heading control' 'art art art';
+      grid-template-rows: auto auto auto;
+
+      .art {
+        width: 100%;
+        max-width: 28rem;
+        justify-self: center;
+        margin-top: 0.4rem;
+      }
+    }
   }
 
   .title {
