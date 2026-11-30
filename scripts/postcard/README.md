@@ -1,32 +1,29 @@
-# Horn arc film
+# The Vanguard hornline
 
-A 24-second continuous camera move through a small, pointillist set. The camera starts on the horn arc, follows the silver bell to the player’s brow and white plume, clears the shoulder, and finds a gravel bike on a sunlit Bay levee. It returns to its exact starting point and velocity. There are no cuts, dissolves, duplicated endpoint frames, or layers to animate in the browser.
+A 24-second moving photograph, not archival video or a portrait of an identified player. The lens travels along an actual Santa Clara Vanguard field formation, toward a silver bell, the low Aussie brim and the white plume, then back to the line. There are no other scenes.
 
-## Picture
+## Photograph and treatment
 
-- `arc.mjs` is the source for both the picture and the stereo seating. From the conductor’s left: trumpets, mellophones, contras, euphoniums, baritones. The warm bell marks Christian’s seat, second from the right in the mello section. Section counts are illustrative.
-- `marcher.mjs` builds the figures from seeded ink marks: a low, sloped Aussie brim, pinned-up side, curved white feather, and a forward-bell silver mellophone with three piston valves and wrapped slides. The camera can move around these objects. Reference: [2009 field photographs](https://marching.com/photos/2009-dci-world-championship-quarterfinals-photos/), [2010](https://marching.com/photos/2010-dci-world-championship-quarterfinals-photos/index2.php), [2011](https://marching.com/photos/2011-dci-championships-photos-world-class/), and the [Yamaha YMP-204M](https://usa.yamaha.com/files/ymp-204m_540x540_tcm152-1654170.jpg). No photographs are embedded or distributed.
-- `shore.mjs` sets the arc and bicycle in an imagined landscape: [Bay refuge levees](https://www.fws.gov/refuge/don-edwards-san-francisco-bay/visit-us/trails), the low girder deck of the [Dumbarton Bridge](https://mtc.ca.gov/operations/programs-projects/bridges/dumbarton-bridge), a few coast redwoods and a small colonnade. It is not a geographic reconstruction.
-- `camera.mjs` defines one closed dolly track in metres; `scenes.mjs` handles perspective, occlusion, silver reflections, shallow focus and a little wind in the plume. The lighting and feather motion are periodic too. The renderer oversamples the final 384 × 240 print at 480 × 300.
+**[“SCV 2009” by halfthinkery](https://www.flickr.com/photos/halfthinkery/3630639173), June 14, 2009.** Used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Changes: crop, monochrome print grade with red left on one sleeve, slight movement at the plume, and camera motion. Nothing was generated or substituted for the photographed people or instruments. The posture and brass geometry remain those of the original photograph.
 
-## Playback and sound
+`photograph.mjs` prepares the black-and-white print and a separate red channel keyed to the actual sleeve. It softens distant field texture once before resampling to avoid a shimmering lawn. `camera.mjs` gives the open-gate print a periodic optical path; fractional sampling keeps slow moves from stepping from pixel to pixel. The camera and plume return to the same position and velocity across the native loop. One 60 fps H.264 stream serves the upright desktop card and the wide phone/tablet strip; CSS crops both axes edge-to-edge. Stills and video carry the photographer, license and source in their metadata. [Public credits](../../public/postcards/credits.txt) also link from the Markdown homepage.
 
-The browser plays one silent, fast-start H.264 file at 30 fps, only while visible. The opening poster matches the first frame. Reduced motion instead gets a still of the horn and Aussie; data saver waits for a gesture. Audio is independent: no request before unmuting, and people who prefer reduced motion can still listen. Nothing in the set, renderer or score enters the client bundle.
+The moving film is silent, pauses offscreen or in hidden tabs, and never enters the JS bundle. Reduced motion gets a static portrait with optional sound; data saver waits for a gesture. The controls use the same square face as the homepage fitness filters with separate 44px interactive targets over the image.
 
-The optional audio is the existing original eight-bar study in concert E-flat. The first mello leads and a trumpet answers. The mello blends sampled F horn and trumpet; it is **not** a recording of Christian or Vanguard. Each note uses Versilian Studios’ [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) (CC0). No audio from the 2009 performance is sampled or distributed. The current track can be replaced without re-rendering the picture.
+## Sound
+
+The optional audio is the existing, separate eight-bar brass study in concert E-flat. Its stereo arc is based on Christian’s seating: from the conductor’s left, trumpets, mellophones, contras, euphoniums, then baritones. The first-mello part is second from the right in its section. This is the score’s seating, **not** a roster or identification of anyone in the photograph. The notes use [VSCO 2 Community Edition](https://versilian-studios.com/vsco-community/) samples (CC0); no SCV performance recording is distributed.
 
 ## Render locally
 
-With the repository’s Node dependencies and ffmpeg (H.264), regenerate just the poster and silent film:
+Use the repository’s Node dependencies and ffmpeg with H.264. Download the [4288 × 2848 original](https://live.staticflickr.com/3349/3630639173_84b768d1c7_o.jpg) and pass its local path. The renderer verifies its SHA-256 before writing the film and posters. No normal build or test fetches it.
 
 ```sh
-node scripts/postcard/render.mjs
+node scripts/postcard/render.mjs /path/to/3630639173_84b768d1c7_o.jpg
 ```
 
-To also regenerate the optional AAC track, pass a local directory containing `Brass/` from the [pinned VSCO CE library](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e):
+The photograph pass never changes the soundtrack. To explicitly regenerate only the AAC track, pass the directory containing `Brass/` from the [pinned VSCO CE library](https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e):
 
 ```sh
-node scripts/postcard/render.mjs /path/to/VSCO-2-CE
+node scripts/postcard/render.mjs --audio /path/to/VSCO-2-CE
 ```
-
-Outputs live in `public/postcards/`. Builds and CI do not fetch samples or render media.

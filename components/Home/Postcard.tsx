@@ -16,24 +16,26 @@ type Mark = 'play' | 'pause' | 'retry' | 'speaker' | 'muted'
 function Icon({ mark }: { mark: Mark }) {
   const speaker = mark === 'speaker' || mark === 'muted'
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {speaker && <path d="M3 9h4l5-4v14l-5-4H3z" />}
-      {mark === 'speaker' && <path d="M15.5 8.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6" />}
-      {mark === 'muted' && <path d="m16 9.5 5 5m0-5-5 5" />}
-      {mark === 'play' && <path d="m8 5 11 7-11 7z" />}
-      {mark === 'pause' && <path d="M8.5 5.5v13m7-13v13" strokeWidth="2.4" />}
-      {mark === 'retry' && <path d="M20 5.5v5h-5M20 10a8 8 0 1 0-.6 6" />}
-    </svg>
+    <span className={styles.face}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {speaker && <path d="M3 9h4l5-4v14l-5-4H3z" />}
+        {mark === 'speaker' && <path d="M15.5 8.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6" />}
+        {mark === 'muted' && <path d="m16 9.5 5 5m0-5-5 5" />}
+        {mark === 'play' && <path d="m8 5 11 7-11 7z" />}
+        {mark === 'pause' && <path d="M8.5 5.5v13m7-13v13" strokeWidth="2.4" />}
+        {mark === 'retry' && <path d="M20 5.5v5h-5M20 10a8 8 0 1 0-.6 6" />}
+      </svg>
+    </span>
   )
 }
 
@@ -141,7 +143,7 @@ export default function Postcard() {
       variants={fade}
     >
       <span id="film-description" hidden>
-        {postcard.description}
+        {postcard.description} {postcard.credit}
       </span>
       <div className={styles.screen} aria-hidden="true">
         <picture>

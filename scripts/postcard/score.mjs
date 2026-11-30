@@ -1,4 +1,4 @@
-// Concert pitches. The first mello carries the tune; the trumpet answers it only on the way home.
+// Concert pitches. The first mello carries the tune; the trumpet answers near the end.
 export const secondsPerBeat = 0.75
 export const duration = 32 * secondsPerBeat
 export const clamp = (n) => Math.max(0, Math.min(1, n))

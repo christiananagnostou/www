@@ -183,6 +183,33 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       }
       const target = await watch.boundingBox()
       assert.ok(target.width >= 44 && target.height >= 44)
+      const frame = await postcard.evaluate((el) => {
+        const bounds = el.getBoundingClientRect(),
+          still = el.querySelector('img').getBoundingClientRect()
+        return {
+          edges: [
+            still.left - bounds.left,
+            still.top - bounds.top,
+            bounds.right - still.right,
+            bounds.bottom - still.bottom,
+          ],
+          fit: [...el.querySelectorAll('img,video')].map((media) => getComputedStyle(media).objectFit),
+          clipped: getComputedStyle(el).overflow,
+        }
+      })
+      assert.ok(
+        frame.edges.every((n) => Math.abs(n) <= 1.1),
+        'Both image axes fill the card to its inner border'
+      )
+      assert.deepEqual(frame.fit, ['cover', 'cover'], 'Neither poster nor moving image should letterbox')
+      assert.equal(frame.clipped, 'hidden')
+      assert.ok(
+        target.x >= card.x &&
+          target.y >= card.y &&
+          target.x + target.width <= card.x + card.width &&
+          target.y + target.height <= card.y + card.height,
+        'Controls stay on the picture'
+      )
       const rows = await links.evaluateAll((items) =>
         items.map((a) => {
           const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
@@ -243,6 +270,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.equal(await card.getByRole('button').count(), 1)
     assert.equal(await card.getByRole('link').count(), 0)
     assert.equal((await card.innerText()).trim(), '')
+    assert.ok((await viewer.locator('#film-description').textContent()).includes('halfthinkery'))
     assert.deepEqual(await card.locator('video, audio').evaluateAll((els) => els.map((el) => el.getAttribute('src'))), [
       null,
       null,
@@ -280,6 +308,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     })
     assert.ok(requests.includes(film) && requests.every((src) => src === film || src === audio))
     assert.ok(await video.isVisible())
+    assert.deepEqual(await video.evaluate((v) => [v.videoWidth, v.videoHeight]), [768, 432])
     assert.deepEqual(await video.evaluate((el) => [el.mozHasAudio, el.muted, el.loop, Math.round(el.duration)]), [
       false,
       true,

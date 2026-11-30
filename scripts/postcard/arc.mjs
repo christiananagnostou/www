@@ -15,8 +15,7 @@ export const arc = seats.map((seat, i) => {
   return { ...seat, angle }
 })
 export const soloSeat = arc.find((seat) => seat.solo)
-export const seatOrigin = (seat) => [12.4 * Math.sin(seat.angle), 0, 10.5 * (1 - Math.cos(seat.angle))]
-// Stereo and picture use the very same seats; leave headroom on each side for early reflections.
+// Score seating is independent of the documentary photograph; leave some stereo headroom.
 export function panFor(part) {
   const group = part === 'mello' ? [soloSeat] : arc.filter((seat) => seat.name === (part === 'inner' ? 'mello' : part))
   return (group.reduce((sum, seat) => sum + Math.sin(seat.angle), 0) / group.length) * 0.72

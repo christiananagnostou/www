@@ -65,6 +65,7 @@ export default function FitnessActivities({ activities, totalCounts }: Props) {
           {filters.map((key) => (
             <m.button
               key={key}
+              className={styles.filter}
               variants={fade}
               type="button"
               aria-pressed={filter === key}

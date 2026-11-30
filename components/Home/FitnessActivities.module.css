@@ -37,22 +37,6 @@
     gap: 0.25rem;
     flex-wrap: wrap;
   }
-  button {
-    background: none;
-    color: var(--text);
-    border: 1px solid var(--accent);
-    border-radius: var(--border-radius-sm);
-    padding: 0.25rem;
-    display: grid;
-    place-items: center;
-    min-width: 1.75rem;
-    min-height: 1.75rem;
-    cursor: pointer;
-  }
-  button[aria-pressed='true'] {
-    background: var(--accent);
-    color: var(--text-strong);
-  }
   ul {
     align-items: center;
     gap: 0.75rem;
@@ -90,6 +74,15 @@
   p,
   time {
     color: var(--text-muted);
+  }
+}
+
+.filter {
+  composes: face from './SquareControl.module.css';
+  cursor: pointer;
+  &[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--text-strong);
   }
 }
 

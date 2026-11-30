@@ -1,44 +1,34 @@
 import { expect, it } from 'vitest'
 
-import { cameraAt, duration } from './camera.mjs'
+import { cameraAt, duration, fps, height, width } from './camera.mjs'
 
-const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]))
-const direction = ({ eye, look }) => look.map((p, i) => (p - eye[i]) / distance(look, eye))
-
-it('returns to the same frame with the same camera, subject and lens velocity', () => {
+it('returns the lens and the plume to the same position and velocity without a splice', () => {
   expect(cameraAt(duration)).toEqual(cameraAt(0))
-  const step = 0.0001
-  const [before, splice, after] = [-step, 0, step].map((t) => {
-    const { eye, look, lens } = cameraAt(t)
-    return [...eye, ...look, lens]
-  })
-  for (const [i, v] of splice.entries()) {
-    const incoming = (v - before[i]) / step
-    const outgoing = (after[i] - v) / step
-    expect(Math.abs(incoming - outgoing)).toBeLessThan(0.01)
+  const dt = 0.0001,
+    before = cameraAt(-dt),
+    start = cameraAt(0),
+    after = cameraAt(dt)
+  for (const key of Object.keys(start)) {
+    expect(Math.abs((after[key] - 2 * start[key] + before[key]) / dt)).toBeLessThan(0.02)
   }
 })
 
-it('travels in every frame, without cuts or a flipped sightline during the close-up', () => {
-  const fps = 30
-  let smallestStep = Infinity,
-    largestStep = 0,
-    tightestTurn = 1
-  let frame = cameraAt(0)
-  for (let i = 1; i <= duration * fps; i++) {
-    const next = cameraAt(i / fps),
-      step = distance(frame.eye, next.eye)
-    const forward = direction(frame),
-      toward = direction(next)
-    smallestStep = Math.min(smallestStep, step)
-    largestStep = Math.max(largestStep, step)
-    tightestTurn = Math.min(
-      tightestTurn,
-      forward.reduce((sum, v, k) => sum + v * toward[k], 0)
-    )
-    frame = next
+it('keeps every moving frame within the original and moves at subpixel precision', () => {
+  let previous = cameraAt(0),
+    minStep = Infinity,
+    maxStep = 0
+  for (let i = 1; i <= fps * duration; i++) {
+    const v = cameraAt(i / fps),
+      half = v.span / 2
+    expect(v.x - half).toBeGreaterThan(0)
+    expect(v.x + half).toBeLessThan(1024)
+    expect(v.y - (half * height) / width).toBeGreaterThan(0)
+    expect(v.y + (half * height) / width).toBeLessThan(680)
+    const delta = Math.hypot(v.x - previous.x, v.y - previous.y)
+    minStep = Math.min(minStep, delta)
+    maxStep = Math.max(maxStep, delta)
+    previous = v
   }
-  expect(smallestStep).toBeGreaterThan(0)
-  expect(largestStep).toBeLessThan(0.35) // metres per frame, including the return to the wide
-  expect(tightestTurn).toBeGreaterThan(Math.cos((5 * Math.PI) / 180))
+  expect(minStep).toBeGreaterThan(0)
+  expect(maxStep).toBeLessThan(0.5)
 })
