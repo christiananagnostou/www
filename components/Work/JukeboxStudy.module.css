@@ -103,7 +103,7 @@
   }
 }
 
-.listen {
+.panel {
   display: grid;
   align-items: center;
   gap: 1.3rem;
@@ -116,8 +116,19 @@
   }
 }
 
+.copies {
+  composes: panel;
+  margin-top: clamp(2rem, 6vw, 3.25rem);
+  @media (width >= 650px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+  img {
+    border-radius: var(--border-radius-sm);
+  }
+}
+
 .remote {
-  composes: listen;
+  composes: panel;
   background: radial-gradient(ellipse at bottom right, #364554, #20252e 65%);
   border-radius: var(--border-radius-lg);
   figure {
