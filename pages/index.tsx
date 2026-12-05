@@ -5,10 +5,11 @@ import type { GetStaticProps } from 'next/types'
 import { pageAnimation } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import Bio from '../components/Home/Bio'
-import LinkLedger from '../components/Home/LinkLedger'
+import FeaturedProjects from '../components/Home/FeaturedProjects'
+import FitnessActivities from '../components/Home/FitnessActivities'
+import HomeSocials from '../components/Home/HomeSocials'
 import RecentArt from '../components/Home/RecentArt'
 import RecentArticles from '../components/Home/RecentArticles'
-import FitnessActivities from '../components/Home/FitnessActivities'
 import { SITE_ORIGIN } from '../lib/constants'
 import { getHomeContent, HOME_REVALIDATE_SECONDS } from '../lib/home/content'
 import { getHomeStructuredData } from '../lib/structured/home'
@@ -71,6 +72,10 @@ const Home = ({ posts, fitnessActivities }: Props) => {
       >
         <div className={styles.pageInnerContainer}>
           <Bio />
+          <div className={styles.projectsRow}>
+            <FeaturedProjects />
+            <div className={styles.reservedPanel} aria-hidden="true" />
+          </div>
 
           <section className={styles.middleSection}>
             <RecentArt />
@@ -78,10 +83,7 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           </section>
 
           <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
-
-          <LinkLedger />
-
-          {/* <TVBar onBarFilled={setShowRevealBar} /> */}
+          <HomeSocials />
         </div>
       </m.div>
     </>

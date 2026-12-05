@@ -1,44 +1,81 @@
-.projectList {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  column-gap: 1.25rem;
+.projects {
+  composes: box from './HomepageBox.module.css';
+  width: 100%;
   min-width: 0;
-  padding: 0.25rem 1rem;
+  padding-block: 0.25rem 0.5rem;
+  container-type: inline-size;
+  scroll-margin-top: var(--nav-height);
 
   a {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: max(44px, 2.75rem);
-    font-size: var(--type-secondary);
-    color: var(--text-strong);
-    text-underline-offset: 0.22em;
-    /* Motion owns opacity; letting link CSS transition it replays the entrance in Firefox. */
+    min-height: 44px;
+    /* Motion owns the entrance opacity, including on Firefox back navigation. */
     transition-property: color, text-decoration-color;
   }
-  @media (width < 768px) {
-    display: grid;
-    justify-content: stretch;
-    padding-block: 0;
-    a + a {
-      border-top: 1px solid var(--accent);
-    }
+  a:where(:focus-visible) {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+    border-radius: var(--border-radius-sm);
   }
-  img,
-  svg {
-    flex: none;
-    width: 18px;
-    height: 18px;
+  h2 a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.list {
+  border-top: 1px solid var(--accent);
+  list-style: none;
+}
+
+.name {
+  grid-area: name;
+}
+
+.project {
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  grid-template-areas: 'logo name' 'logo purpose';
+  align-content: center;
+  gap: 0.125rem 0.75rem;
+  padding-block: 0.5rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+
+  &,
+  &:is(:hover, :active) {
+    text-decoration: none;
+  }
+  &:is(:hover, :focus-visible, :active) .name {
+    text-decoration: underline;
+  }
+  :is(img, svg) {
+    grid-area: logo;
+    align-self: center;
+    width: 100%;
+    height: 1.5rem;
     object-fit: contain;
-    filter: grayscale(1);
-    transition: filter 0.2s ease;
-    &.darker {
-      filter: grayscale(1) brightness(0.7);
-    }
   }
-  a:is(:hover, :focus-visible) :is(img, svg) {
-    filter: none;
+}
+
+.cardcapes {
+  color: var(--text);
+}
+
+.iosIcon {
+  /* The source in the Xcode catalog is full-bleed; iOS masks it at display time. */
+  border-radius: 22%;
+}
+
+.purpose {
+  grid-area: purpose;
+  color: var(--text-muted);
+  font-size: var(--type-secondary);
+}
+
+@container (min-width: 28rem) {
+  .project {
+    grid-template-columns: 1.5rem 6rem minmax(0, 1fr);
+    grid-template-areas: 'logo name purpose';
+    align-items: baseline;
   }
 }

@@ -13,13 +13,14 @@ function observeHomeEntrance() {
 
   return new Promise((resolve) => {
     function sample() {
-      const panel = document.getElementById('link-ledger')
-      const links = Array.from(panel?.querySelectorAll('a') ?? [])
+      const panels = [...document.querySelectorAll('#project-layouts, #link-ledger')]
+      const links = panels.flatMap((panel) => [...panel.querySelectorAll('a')])
       const visible = links.map((link) => {
         const name = link.getAttribute('aria-label') || link.textContent.trim()
         // Social icons fade via their list; project links also have an individual entrance.
         let opacity = 1
-        for (let node = link; node !== panel.parentElement; node = node.parentElement) {
+        const boundary = link.closest('nav').parentElement
+        for (let node = link; node !== boundary; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity)
         }
         const previous = peak.get(name) ?? 0
@@ -29,9 +30,9 @@ function observeHomeEntrance() {
         return opacity === 1
       })
       if (
-        links.length &&
+        panels.length === 2 &&
         visible.every(Boolean) &&
-        !panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
+        !panels.some((panel) => panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       ) {
         const cssOpacity = links.filter((link) => /\b(all|opacity)\b/.test(getComputedStyle(link).transitionProperty))
         resolve({
@@ -68,6 +69,149 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(entry.replayed, [], 'No link should grow fainter again during its entrance')
     assert.deepEqual(entry.cssOpacity, [], 'Link hover CSS must not take over entrance opacity from Motion')
     assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
+  })
+
+  await t.test('explains each project and keeps socials last without JavaScript', async (subtest) => {
+    const staticPage = await browser.newPage({ javaScriptEnabled: false })
+    subtest.after(() => staticPage.close())
+    await staticPage.goto(site.origin)
+    const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
+    const links = projects.locator('li a')
+    const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
+    const reserved = staticPage.locator('#project-layouts + div[aria-hidden="true"]')
+    assert.ok(
+      await reserved.evaluate((el) => el.matches(':empty') && el.tabIndex < 0),
+      'The reserved panel is empty and noninteractive'
+    )
+    const expected = [
+      ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
+      ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
+      ['Skillbox', '/work/skillbox', 'Install and update skills for coding agents'],
+      ['Jukebox', '/work/jukebox', 'Play your local music library'],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Stream your Jellyfin library'],
+    ]
+    assert.deepEqual(
+      await links.evaluateAll((items) =>
+        items.map((a) => [
+          document.getElementById(a.getAttribute('aria-labelledby')).textContent,
+          a.getAttribute('href'),
+          document.getElementById(a.getAttribute('aria-describedby')).textContent,
+        ])
+      ),
+      expected
+    )
+    const marks = await links.evaluateAll((items) =>
+      items.map((a) => {
+        // A static import adds a content hash between the filename and extension.
+        const src = a.querySelector('img')?.getAttribute('src') ?? a.querySelector('use')?.getAttribute('href')
+        return src ? src.split('/').pop().split('.')[0] : a.querySelector('svg')?.getAttribute('viewBox')
+      })
+    )
+    assert.deepEqual(marks, ['logo-cardcapes', 'logo-liftclub', '32 30 32 32', 'logo-jukebox', 'logo-jukebox-ios'])
+    assert.equal(await projects.locator('img:not([alt=""])').count(), 0, 'The visible name already labels the link')
+    assert.equal(await projects.locator('svg:not([aria-hidden="true"])').count(), 0)
+    const panelColor = await projects.evaluate((el) =>
+      getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)
+    )
+    // A valid external SVG URL can still point to a missing fragment. Check what actually paints.
+    for (const [name, copper] of [
+      ['CardCapes', false],
+      ['Skillbox', true],
+    ]) {
+      const glyph = projects.getByRole('link', { name, exact: true }).locator('svg')
+      const { data, info } = await sharp(await glyph.screenshot({ scale: 'css' }))
+        .removeAlpha()
+        .raw()
+        .toBuffer({
+          resolveWithObject: true,
+        })
+      for (const corner of [0, info.width - 1, info.width * (info.height - 1), info.width * info.height - 1]) {
+        assert.deepEqual([...data.subarray(corner * 3, corner * 3 + 3)], panelColor, `${name} should have no tile`)
+      }
+      let ink = 0
+      for (let i = 0; i < data.length; i += 3) {
+        const [r, g, b] = data.subarray(i, i + 3)
+        if (r > panelColor[0] + 40 && (copper ? r - g > 25 && g - b > 15 : Math.abs(r - b) < 3)) ink++
+      }
+      assert.ok(
+        ink > 10,
+        `${name} should show its ${copper ? 'copper prompt' : 'monochrome symbol'} without JavaScript`
+      )
+    }
+    assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
+      'GitHub',
+      'LinkedIn',
+      'X',
+    ])
+    assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
+      'Christian Anagnostou',
+      'Projects',
+      'Photos',
+      'Articles',
+    ])
+    assert.ok(await socials.evaluate((el) => el === el.parentElement.lastElementChild), 'Socials close the homepage')
+
+    for (const [width, textSize] of [
+      [320, ''],
+      [390, ''],
+      [768, ''],
+      [1440, ''],
+      [320, '200%'],
+    ]) {
+      await staticPage.setViewportSize({ width, height: 844 })
+      await staticPage.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+      const box = await projects.boundingBox()
+      const card = await reserved.boundingBox()
+      const projectRow = await projects.locator('..').boundingBox()
+      const socialBox = await socials.getByRole('list').boundingBox()
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
+      if (width > 768) {
+        assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
+      } else {
+        assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
+        const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+        assert.ok(
+          card.height >= 8 * rem - 1 && card.height <= 12 * rem + 1,
+          'The reserved mobile panel stays a compact strip'
+        )
+      }
+      const rows = await links.evaluateAll((items) =>
+        items.map((a) => {
+          const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
+          const purpose = document.getElementById(a.getAttribute('aria-describedby')).getBoundingClientRect()
+          return {
+            height: a.getBoundingClientRect().height,
+            fits: a.scrollWidth <= a.clientWidth + 1,
+            stacked: purpose.left === name.left && purpose.top >= name.bottom - 1,
+            inline: purpose.left >= name.right && purpose.top < name.bottom,
+          }
+        })
+      )
+      assert.ok(
+        rows.every((r) => r.height >= 44 && r.fits),
+        `Every project fits and has a full tap target at ${width}px / ${textSize || 'default text'}`
+      )
+      assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'The section must not widen the page')
+      assert.ok(
+        rows.every((row) => (width >= 768 ? row.inline : row.stacked)),
+        'Descriptions stay paired with their names'
+      )
+    }
+    const directory = projects
+      .getByRole('heading', { level: 2, name: 'Projects' })
+      .getByRole('link', { name: 'Projects', exact: true })
+    assert.equal(await directory.getAttribute('href'), '/projects')
+    assert.equal(
+      await projects.locator('a[href="/projects"]').count(),
+      1,
+      'Only the section title links to the directory'
+    )
+    await directory.focus()
+    await staticPage.keyboard.press('Enter')
+    await staticPage.waitForURL('**/projects')
+    assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {

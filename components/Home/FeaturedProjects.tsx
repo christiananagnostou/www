@@ -2,64 +2,108 @@ import * as m from 'framer-motion/m'
 import Image from 'next/image'
 import Link from 'next/link'
 
-import JukeboxLogo from '../../public/logo-jukebox.webp'
-import LiftClubLogo from '../../public/logo-liftclub.webp'
-import { fade } from '../animation'
+import { skillboxMark } from '../../lib/projects/skillboxMark'
+import cardcapesLogo from '../../public/logo-cardcapes.svg'
+import jukeboxLogo from '../../public/logo-jukebox.webp'
+import jukeboxIOSLogo from '../../public/logo-jukebox-ios.webp'
+import liftClubLogo from '../../public/logo-liftclub.webp'
+import { fade, staggerFade } from '../animation'
 
 import styles from './FeaturedProjects.module.css'
 
-const VuoriLogo = () => (
-  <svg
-    aria-hidden="true"
-    className={styles.darker}
-    fill="currentColor"
-    height="18"
-    viewBox="0 0 457.89 457.89"
-    width="18"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <path
-      d="M365.36,345q-11.6,0-15.06-4.44t-3.47-15.06V149.86H330.31q-23,17.08-63.42,18.76v16.49q20.75,0,25.2,4t4.44,20.58V301.8c0,8.1-1.51,13.31-4.74,15.35-4.61,2.93-10.12,2.93-16.72,2.93l-60.19-153a28.14,28.14,0,0,1-1.72-8c0-5.43,1.94-8.62,5.13-10.62,2-1.28,5.23-2.57,12.4-2.57v-8.2H126.94v8.2c6.83.53,11.69,1.58,16.28,3.76a24.56,24.56,0,0,1,12.27,13L231.7,362.24H373.08V345h-7.72Z"
-      transform="translate(-21.06 -21.06)"
-    />
-    <path
-      d="M250,478.94C123.77,478.94,21.06,376.23,21.06,250S123.77,21.06,250,21.06,478.94,123.75,478.94,250,376.25,478.94,250,478.94Zm0-435.09C136.33,43.85,43.85,136.33,43.85,250S136.33,456.15,250,456.15,456.15,363.67,456.15,250,363.69,43.85,250,43.85Z"
-      transform="translate(-21.06 -21.06)"
-    />
-  </svg>
-)
-
 const projects = [
-  { name: 'Vuori', href: 'https://vuoriclothing.com/', icon: <VuoriLogo /> },
   {
-    name: 'Lift Club',
-    href: '/work/liftclub',
-    icon: <Image alt="" loading="eager" src={LiftClubLogo} />,
+    id: 'cardcapes',
+    name: 'CardCapes',
+    href: 'https://cardcapes.com/',
+    purpose: 'I’m making molded frames for trading cards',
+    mark: (
+      <svg viewBox="0 0 174 236" fill="currentColor" aria-hidden="true" focusable="false" className={styles.cardcapes}>
+        <use href={`${cardcapesLogo.src}#mark`} />
+      </svg>
+    ),
   },
   {
+    id: 'liftclub',
+    name: 'Lift Club',
+    href: '/work/liftclub',
+    purpose: 'Track your lifts and follow friends’ workouts',
+    logo: liftClubLogo,
+  },
+  {
+    id: 'skillbox',
+    name: 'Skillbox',
+    href: '/work/skillbox',
+    purpose: 'Install and update skills for coding agents',
+    mark: (
+      <svg
+        viewBox="32 30 32 32"
+        fill="none"
+        stroke={skillboxMark.color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d={skillboxMark.path} />
+      </svg>
+    ),
+  },
+  {
+    id: 'jukebox',
     name: 'Jukebox',
     href: '/work/jukebox',
-    icon: <Image alt="" className={styles.darker} loading="eager" src={JukeboxLogo} />,
+    purpose: 'Play your local music library',
+    logo: jukeboxLogo,
+  },
+  {
+    id: 'jukebox-ios',
+    name: 'Jukebox iOS',
+    href: 'https://github.com/christiananagnostou/jukebox-ios',
+    purpose: 'Stream your Jellyfin library',
+    logo: jukeboxIOSLogo,
   },
 ]
 
-const entrance = { hidden: {}, show: { transition: { staggerChildren: 0.06 } } }
-const ProjectLink = m.create(Link)
-
 export default function FeaturedProjects() {
   return (
-    <m.nav className={styles.projectList} aria-label="Selected projects" variants={entrance}>
-      {projects.map(({ name, href, icon }) => (
-        <ProjectLink
-          key={name}
-          href={href}
-          {...(href.startsWith('https:') ? { target: '_blank', rel: 'noreferrer' } : {})}
-          variants={fade}
-        >
-          {icon}
-          {name}
-        </ProjectLink>
-      ))}
+    <m.nav id="project-layouts" className={styles.projects} aria-label="Selected projects" variants={staggerFade}>
+      <m.h2 variants={fade}>
+        <Link href="/projects" prefetch={false}>
+          Projects
+        </Link>
+      </m.h2>
+      <ul className={styles.list}>
+        {projects.map(({ id, name, href, purpose, logo, mark }) => (
+          <m.li key={id} variants={fade}>
+            <Link
+              className={styles.project}
+              href={href}
+              prefetch={false}
+              aria-labelledby={`project-${id}`}
+              aria-describedby={`about-${id}`}
+            >
+              {mark ?? (
+                <Image
+                  src={logo}
+                  alt=""
+                  width={24}
+                  height={24}
+                  unoptimized
+                  className={id === 'jukebox-ios' ? styles.iosIcon : undefined}
+                />
+              )}
+              <span id={`project-${id}`} className={styles.name}>
+                {name}
+              </span>
+              <span id={`about-${id}`} className={styles.purpose}>
+                {purpose}
+              </span>
+            </Link>
+          </m.li>
+        ))}
+      </ul>
     </m.nav>
   )
 }
