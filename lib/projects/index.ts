@@ -5,9 +5,9 @@ import type { ProjectCategory } from './categories'
 import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
 // Jukebox
-import JukeboxLibrary from '../../public/img/projects/jukebox/library-study.webp'
-import JukeboxListen from '../../public/img/projects/jukebox/listen-study.webp'
-import JukeboxRemote from '../../public/img/projects/jukebox/remote-study.webp'
+import JukeboxAlbums from '../../public/img/projects/jukebox/albums.webp'
+import JukeboxPlaylist from '../../public/img/projects/jukebox/playlist.webp'
+import JukeboxRemote from '../../public/img/projects/jukebox/remote-player.webp'
 // QwikDraw
 import QwikDesignHero from '../../public/img/projects/qwikdraw/design-hero.webp'
 // Electriq Dashboard
@@ -244,40 +244,40 @@ export const ProjectState: ProjectType[] = [
     title: 'Jukebox',
     date: 'Jun 2023',
     tags: ['personal'],
-    desktopImgs: [JukeboxLibrary, JukeboxListen],
+    desktopImgs: [JukeboxAlbums, JukeboxPlaylist],
     mobileImgs: [JukeboxRemote],
-    externalLink: 'https://github.com/christiananagnostou/jukebox/releases',
-    externalLinkLabel: 'Releases',
-    github: 'https://github.com/ChristianAnagnostou/jukebox',
+    externalLink: 'https://github.com/christiananagnostou/jukebox#development',
+    externalLinkLabel: 'Build from source',
+    github: 'https://github.com/christiananagnostou/jukebox',
     slug: 'jukebox',
     themeColor: '#a8c1eb',
     summary:
-      'A desktop player for the music on your hard drive. I built Jukebox around two things: a local collection and a keyboard.',
+      'My music lives in folders on my computer and on a Jellyfin server. Jukebox is the desktop player I built so I can search both at once.',
     meta: [
       { label: 'Stack', value: 'Tauri / Qwik / Rust' },
       { label: 'Platform', value: 'macOS, Windows, Linux' },
-      { label: 'Focus', value: 'Local music libraries' },
+      { label: 'Focus', value: 'Local and Jellyfin music libraries' },
     ],
     details: [
       {
-        title: 'From folder to library',
+        title: 'One record, two copies',
         description:
-          'Drop in a folder and Jukebox reads the tracks, artists, albums, and cover art. I kept the folder view, too. Sometimes I remember where I put a record before I remember what it was called.',
+          'I can drop in a folder or connect a Jellyfin library. The albums sit side by side. When I have the same record in both places, Jukebox shows it once and lets me choose which copy to play.',
+      },
+      {
+        title: 'Making a mix',
+        description:
+          'A Jukebox playlist can start with a file from my computer and end with a track from my server. For a mix that already lives in Jellyfin, I can edit the original if I have permission, or copy it to Jukebox and make it my own.',
       },
       {
         title: 'Picking the next song',
         description:
-          'I wanted picking a song to feel closer to moving around a text editor. Search for an artist, move down a few tracks, then play one or add it to the queue without reaching for the mouse.',
-      },
-      {
-        title: 'Back in rotation',
-        description:
-          'The Listen view puts three lists next to each other: what I played recently, what I keep coming back to, and what I haven’t played yet. They all come from the same library, but each gives me a different place to start.',
+          'I wanted choosing a song to feel like moving around a text editor. I can search both libraries from the keyboard, queue a track, and keep browsing without disturbing what’s playing.',
       },
       {
         title: 'Away from the desk',
         description:
-          'I wanted the same records on my phone without keeping a second library. With remote listening turned on, my desktop serves the music and my phone plays it in the browser over my private Tailscale network. I can browse albums, queue the next track, or save a song for when I’m offline.',
+          'My desktop serves a private web player I open on my phone over Tailscale. The phone has its own queue and remembers where I stopped. I can save local tracks for a ride without reception; Jellyfin tracks still need a connection.',
       },
     ],
   },

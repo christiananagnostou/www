@@ -18,9 +18,9 @@ const controls = [
 
 export default function JukeboxStudy({ project }: { project: ProjectType }) {
   const initial = usePageTransitionInitial()
-  const [library, listen] = project.desktopImgs
+  const [albums, playlist] = project.desktopImgs
   const [phone] = project.mobileImgs
-  const [importing, keyboard, history, remote] = project.details
+  const [library, mixes, keyboard, remote] = project.details
   return (
     <m.main
       className={styles.page}
@@ -35,34 +35,36 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
         <h1>{project.title}</h1>
         <p>{project.summary}</p>
         <div className={styles.actions}>
-          <a href={project.externalLink}>View releases ↗</a>
+          <a href={project.externalLink}>{project.externalLinkLabel} ↗</a>
           <a href={project.github}>Source on GitHub</a>
         </div>
       </header>
       <figure className={styles.sleeve}>
-        <a href={library.src} aria-label="View the full-size Jukebox Songs screen">
+        <a href={albums.src} aria-label="View the full-size Jukebox album library">
           <Image
             priority
-            src={library}
-            sizes="(min-width: 800px) 720px, 95vw"
-            alt="Jukebox Songs view with a local track list and the current track, Room Tone, in the playback sidebar."
+            src={albums}
+            sizes="(min-width: 800px) 724px, calc(94vw - 2rem)"
+            alt="Local and Jellyfin albums in one grid. Breakwater has a Copies button, and Half Light is in the playback sidebar."
           />
         </a>
       </figure>
       <section className={styles.note}>
-        <h2>{importing.title}</h2>
-        <p>{importing.description}</p>
+        <h2>{library.title}</h2>
+        <p>{library.description}</p>
       </section>
-      <section className={styles.listen}>
+      <section className={styles.playlist}>
         <div>
-          <h2>{history.title}</h2>
-          <p>{history.description}</p>
+          <h2>{mixes.title}</h2>
+          <p>{mixes.description}</p>
         </div>
-        <Image
-          src={listen}
-          sizes="(min-width: 800px) 335px, (min-width: 650px) 44vw, 90vw"
-          alt="Most played tracks, with Side Two at the top of the list."
-        />
+        <a href={playlist.src} aria-label="View the full-size Jukebox playlist">
+          <Image
+            src={playlist}
+            sizes="(min-width: 800px) 420px, (min-width: 650px) 51vw, calc(100vw - 4rem)"
+            alt="The coast road playlist in Jellyfin, with Edit playlist and Copy to Jukebox above its six tracks."
+          />
+        </a>
       </section>
       <section className={styles.note}>
         <h2>{keyboard.title}</h2>
@@ -89,7 +91,7 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           <Image
             src={phone}
             sizes="(min-width: 380px) 232px, 64vw"
-            alt="Jukebox on a phone, playing Room Tone with queue and Save offline controls."
+            alt="Half Light by West Channel in the private phone player, with playback controls, Save offline, and the queue."
           />
         </figure>
       </section>
