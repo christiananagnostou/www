@@ -116,8 +116,9 @@
   }
 }
 
-.playlist {
+.copies {
   composes: panel;
+  margin-top: clamp(2rem, 6vw, 3.25rem);
   @media (width >= 650px) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }

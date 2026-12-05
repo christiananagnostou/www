@@ -6,7 +6,7 @@ import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
 // Jukebox
 import JukeboxAlbums from '../../public/img/projects/jukebox/albums.webp'
-import JukeboxPlaylist from '../../public/img/projects/jukebox/playlist.webp'
+import JukeboxCopies from '../../public/img/projects/jukebox/copies.webp'
 import JukeboxRemote from '../../public/img/projects/jukebox/remote-player.webp'
 // QwikDraw
 import QwikDesignHero from '../../public/img/projects/qwikdraw/design-hero.webp'
@@ -244,7 +244,7 @@ export const ProjectState: ProjectType[] = [
     title: 'Jukebox',
     date: 'Jun 2023',
     tags: ['personal'],
-    desktopImgs: [JukeboxAlbums, JukeboxPlaylist],
+    desktopImgs: [JukeboxAlbums, JukeboxCopies],
     mobileImgs: [JukeboxRemote],
     externalLink: 'https://github.com/christiananagnostou/jukebox#development',
     externalLinkLabel: 'Build from source',
@@ -262,12 +262,7 @@ export const ProjectState: ProjectType[] = [
       {
         title: 'One record, two copies',
         description:
-          'I can drop in a folder or connect a Jellyfin library. The albums sit side by side. When I have the same record in both places, Jukebox shows it once and lets me choose which copy to play.',
-      },
-      {
-        title: 'Making a mix',
-        description:
-          'A Jukebox playlist can start with a file from my computer and end with a track from my server. For a mix that already lives in Jellyfin, I can edit the original if I have permission, or copy it to Jukebox and make it my own.',
+          'When I have the same record on my computer and my Jellyfin server, I only want to see it once on the shelf. Copies lets me choose which one to play.',
       },
       {
         title: 'Picking the next song',

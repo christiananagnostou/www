@@ -18,9 +18,9 @@ const controls = [
 
 export default function JukeboxStudy({ project }: { project: ProjectType }) {
   const initial = usePageTransitionInitial()
-  const [albums, playlist] = project.desktopImgs
+  const [albums, copies] = project.desktopImgs
   const [phone] = project.mobileImgs
-  const [library, mixes, keyboard, remote] = project.details
+  const [library, keyboard, remote] = project.details
   return (
     <m.main
       className={styles.page}
@@ -49,20 +49,16 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           />
         </a>
       </figure>
-      <section className={styles.note}>
-        <h2>{library.title}</h2>
-        <p>{library.description}</p>
-      </section>
-      <section className={styles.playlist}>
+      <section className={styles.copies}>
         <div>
-          <h2>{mixes.title}</h2>
-          <p>{mixes.description}</p>
+          <h2>{library.title}</h2>
+          <p>{library.description}</p>
         </div>
-        <a href={playlist.src} aria-label="View the full-size Jukebox playlist">
+        <a href={copies.src} aria-label="View the full-size Jukebox Copies picker">
           <Image
-            src={playlist}
+            src={copies}
             sizes="(min-width: 800px) 420px, (min-width: 650px) 51vw, calc(100vw - 4rem)"
-            alt="The coast road playlist in Jellyfin, with Edit playlist and Copy to Jukebox above its six tracks."
+            alt="Copies of Breakwater in Jukebox: On this device and Home music, the Jellyfin library."
           />
         </a>
       </section>
@@ -91,7 +87,7 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           <Image
             src={phone}
             sizes="(min-width: 380px) 232px, 64vw"
-            alt="Half Light by West Channel in the private phone player, with playback controls, Save offline, and the queue."
+            alt="The phone player shows “Saved offline” above the sleeve for Half Light by West Channel."
           />
         </figure>
       </section>
