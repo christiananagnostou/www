@@ -5,8 +5,6 @@ import sharp from 'sharp'
 
 import { startBuiltApp } from './helpers/builtApp.mjs'
 
-const imageDistance = (x, y) => x.reduce((sum, sample, i) => sum + Math.abs(sample - y[i]), 0) / x.length
-
 // Start on Contact so the browser sees the very first frame of the Home entrance.
 function observeHomeEntrance() {
   const peak = new Map()
@@ -80,18 +78,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const postcard = staticPage.getByRole('region', { name: 'Vanguard brass study' })
-    const listen = postcard.getByRole('link', { name: 'Listen to the brass' })
-    assert.ok(await listen.isVisible(), 'The original performance is available without JavaScript')
-    assert.ok(await postcard.locator('img').isVisible())
-    await staticPage.emulateMedia({ reducedMotion: 'reduce' })
-    assert.equal(await postcard.getByRole('link').count(), 1)
-    assert.equal(
-      await postcard.getByRole('link', { name: 'Listen to the brass' }).getAttribute('href'),
-      '/postcards/simple-gifts.m4a'
+    const reserved = staticPage.locator('#project-layouts + div[aria-hidden="true"]')
+    assert.ok(
+      await reserved.evaluate((el) => el.matches(':empty') && el.tabIndex < 0),
+      'The reserved panel is empty and noninteractive'
     )
-    await staticPage.emulateMedia({ reducedMotion: 'no-preference' })
-    assert.equal(await postcard.getByRole('button').count(), 0, 'Do not offer an inert play button')
     const expected = [
       ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
       ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
@@ -152,7 +143,6 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       'LinkedIn',
       'X',
     ])
-    assert.equal((await postcard.innerText()).trim(), '', 'No visible title, duration or player copy')
     assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
       'Christian Anagnostou',
       'Projects',
@@ -173,7 +163,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         document.documentElement.style.fontSize = size
       }, textSize)
       const box = await projects.boundingBox()
-      const card = await postcard.boundingBox()
+      const card = await reserved.boundingBox()
       const projectRow = await projects.locator('..').boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
       assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
@@ -181,38 +171,12 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
       } else {
         assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
-        if (!textSize) assert.ok(card.height <= 194, 'The mobile film stays a compact strip')
+        const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+        assert.ok(
+          card.height >= 8 * rem - 1 && card.height <= 12 * rem + 1,
+          'The reserved mobile panel stays a compact strip'
+        )
       }
-      const target = await listen.boundingBox()
-      // At fractional document offsets Firefox can report 43.99994 for a 44px box.
-      assert.ok(await listen.evaluate((el) => el.offsetWidth >= 44 && el.offsetHeight >= 44))
-      const frame = await postcard.evaluate((el) => {
-        const bounds = el.getBoundingClientRect(),
-          still = el.querySelector('img').getBoundingClientRect()
-        return {
-          edges: [
-            still.left - bounds.left,
-            still.top - bounds.top,
-            bounds.right - still.right,
-            bounds.bottom - still.bottom,
-          ],
-          fit: [...el.querySelectorAll('img,canvas')].map((media) => getComputedStyle(media).objectFit),
-          clipped: getComputedStyle(el).overflow,
-        }
-      })
-      assert.ok(
-        frame.edges.every((n) => Math.abs(n) <= 1.1),
-        'Both image axes fill the card to its inner border'
-      )
-      assert.deepEqual(frame.fit, ['cover', 'cover'], 'Neither poster nor canvas should letterbox')
-      assert.equal(frame.clipped, 'hidden')
-      assert.ok(
-        target.x >= card.x &&
-          target.y >= card.y &&
-          target.x + target.width <= card.x + card.width &&
-          target.y + target.height <= card.y + card.height,
-        'Controls stay on the picture'
-      )
       const rows = await links.evaluateAll((items) =>
         items.map((a) => {
           const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
@@ -248,141 +212,6 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await staticPage.keyboard.press('Enter')
     await staticPage.waitForURL('**/projects')
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
-  })
-
-  await t.test('draws the music only in view and synchronizes to the optional performance', async (subtest) => {
-    const viewer = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
-    viewer.setDefaultTimeout(6000)
-    subtest.after(() => viewer.close())
-    const media = []
-    viewer.on('request', (r) => {
-      if (r.resourceType() === 'media') media.push(new URL(r.url()).pathname)
-    })
-    await viewer.goto(site.origin)
-    await viewer.waitForFunction(() => window.next?.router?.isReady)
-    const card = viewer.getByRole('region', { name: 'Vanguard brass study' }),
-      canvas = card.locator('canvas'),
-      audio = card.locator('audio')
-    const unmute = card.getByRole('button', { name: 'Unmute brass' }),
-      pause = card.getByRole('button', { name: 'Pause animation' }),
-      play = card.getByRole('button', { name: 'Play animation' })
-    await card.scrollIntoViewIfNeeded()
-    await card.locator('img').evaluate((img) => img.decode())
-    assert.ok(await card.locator('img').evaluate((img) => img.currentSrc.includes('plume')))
-    assert.equal(await card.locator('video,iframe').count(), 0, 'The picture is not a movie or an embedded player')
-    assert.equal(await card.getByRole('button').count(), 1)
-    assert.equal(await canvas.getAttribute('data-ready'), null)
-    assert.equal(await audio.getAttribute('src'), null)
-    assert.deepEqual(media, [])
-    // Exercise recovery on a real media request, before playing the real local file.
-    const src = '/postcards/simple-gifts.m4a'
-    await viewer.route('**' + src, (route) => route.abort(), { times: 1 })
-    await audio.evaluate((el) => {
-      el.volume = 0
-    })
-    await unmute.press('Enter')
-    await card.getByRole('button', { name: 'Retry brass audio' }).press('Enter')
-    await viewer.waitForFunction(() => document.querySelector('#sound-postcard audio').currentTime > 0.1)
-    assert.equal(await audio.evaluate((a) => Math.round(a.duration)), 68)
-    assert.ok(media.length && media.every((path) => path === src), 'No movie or third-party recording requests')
-    assert.equal(await canvas.getAttribute('data-ready'), null, 'Sound is independent of reduced motion')
-    await viewer.emulateMedia({ reducedMotion: 'no-preference' })
-    await canvas.waitFor({ state: 'visible' })
-    await pause.waitFor()
-    assert.ok(await audio.evaluate((a) => a.paused), 'Changing motion preference does not restore sound')
-    assert.ok(
-      await canvas.evaluate(
-        (c) =>
-          Math.abs(c.width - c.clientWidth * devicePixelRatio) <= 1 &&
-          Math.abs(c.height - c.clientHeight * devicePixelRatio) <= 1
-      )
-    )
-    const changes = () =>
-      canvas.evaluate(async (c) => {
-        const a = c.toDataURL()
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))
-        return a !== c.toDataURL()
-      })
-    assert.ok(await changes(), 'The canvas paints new frames')
-    await unmute.press('Enter')
-    await card.getByRole('button', { name: 'Mute brass' }).waitFor()
-    // Emulate a browser that rounds its media clock for privacy. Holding the reported
-    // timestamp between updates must not hold the picture still between display frames.
-    const flows = await card.evaluate(async (el) => {
-      const a = el.querySelector('audio'),
-        c = el.querySelector('canvas'),
-        reported = a.currentTime
-      Object.defineProperty(a, 'currentTime', { configurable: true, get: () => reported })
-      try {
-        const frames = new Set()
-        for (let i = 0; i < 5; i++) {
-          await new Promise(requestAnimationFrame)
-          frames.add(c.toDataURL())
-        }
-        return frames.size > 1
-      } finally {
-        delete a.currentTime
-      }
-    })
-    assert.ok(flows, 'Each display frame may advance even while the reported audio time is held')
-    // A free-running timer would also produce different frames. Returning to the same musical
-    // instant must recover its engraving, not just *some* moving pixels.
-    const onNote = (seconds) =>
-      card.evaluate(async (el, noteTime) => {
-        const a = el.querySelector('audio'),
-          c = el.querySelector('canvas'),
-          probe = document.createElement('canvas')
-        a.playbackRate = 0.5
-        const settled = new Promise((resolve) => a.addEventListener('seeked', resolve, { once: true }))
-        a.currentTime = noteTime
-        await settled
-        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-        probe.width = 48
-        probe.height = 48
-        const pen = probe.getContext('2d')
-        pen.drawImage(c, 0, 0, 48, 48)
-        return Array.from(pen.getImageData(0, 0, 48, 48).data.filter((_, i) => i % 4 === 0))
-      }, seconds)
-    const rim = await onNote(19),
-      plume = await onNote(44),
-      again = await onNote(19)
-    const different = imageDistance(rim, plume)
-    assert.ok(different > 4 && imageDistance(rim, again) < different * 0.4, 'The music playhead owns the picture')
-    await audio.evaluate((a) => {
-      a.currentTime = a.duration - 0.15
-    })
-    await viewer.waitForFunction(() => {
-      const a = document.querySelector('#sound-postcard audio')
-      return !a.paused && a.currentTime < 2
-    })
-    await card.getByRole('button', { name: 'Mute brass' }).press('Space')
-    assert.ok(await changes(), 'Muting does not freeze the drawing')
-    await viewer.setViewportSize({ width: 390, height: 380 })
-    const leave = async () => {
-      await viewer.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
-      await viewer.waitForFunction(() => document.getElementById('sound-postcard').getBoundingClientRect().bottom <= 0)
-    }
-    await leave()
-    await play.waitFor({ state: 'attached' })
-    assert.ok(!(await changes()), 'No drawing offscreen')
-    await card.scrollIntoViewIfNeeded()
-    await pause.press('Space')
-    assert.ok(!(await changes()), 'Manual pause freezes the pixels')
-    await leave()
-    await card.scrollIntoViewIfNeeded()
-    assert.ok(await play.isVisible(), 'An explicit pause survives reentry')
-    await play.press('Enter')
-    await unmute.press('Enter')
-    await card.getByRole('button', { name: 'Mute brass' }).waitFor()
-    const track = await audio.elementHandle()
-    await viewer.setViewportSize({ width: 1280, height: 800 })
-    await viewer
-      .getByRole('navigation', { name: 'Main Navigation' })
-      .getByRole('link', { name: 'Contact' })
-      .first()
-      .click()
-    await card.waitFor({ state: 'detached' })
-    assert.ok(await track.evaluate((a) => a.paused), 'Leaving Home stops the performance')
   })
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {

@@ -25,6 +25,15 @@
   }
 }
 
+.reservedPanel {
+  composes: box from '../../components/Home/HomepageBox.module.css';
+  padding: 0;
+
+  @media (width <= 768px) {
+    min-height: clamp(8rem, 37vw, 12rem);
+  }
+}
+
 .middleSection {
   display: flex;
   width: 100%;

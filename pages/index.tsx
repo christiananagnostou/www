@@ -8,7 +8,6 @@ import Bio from '../components/Home/Bio'
 import FeaturedProjects from '../components/Home/FeaturedProjects'
 import FitnessActivities from '../components/Home/FitnessActivities'
 import HomeSocials from '../components/Home/HomeSocials'
-import Postcard from '../components/Home/Postcard'
 import RecentArt from '../components/Home/RecentArt'
 import RecentArticles from '../components/Home/RecentArticles'
 import { SITE_ORIGIN } from '../lib/constants'
@@ -75,7 +74,7 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           <Bio />
           <div className={styles.projectsRow}>
             <FeaturedProjects />
-            <Postcard />
+            <div className={styles.reservedPanel} aria-hidden="true" />
           </div>
 
           <section className={styles.middleSection}>

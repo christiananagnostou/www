@@ -54,9 +54,6 @@ it('negotiates the same homepage URL without mixing cached variants', async () =
     else {
       assert.match(body, /^# Christian Anagnostou\n/)
       assert.ok(!body.includes(`](${canonical}/about)`))
-      assert.ok(body.includes(`[Vanguard brass study](${canonical}/#sound-postcard)`))
-      assert.ok(body.includes(`[Listen to the excerpt](${canonical}/postcards/simple-gifts.m4a)`))
-      assert.ok(body.includes(`[Recording credits](${canonical}/postcards/credits.txt)`))
       for (const title of titles) assert.ok(body.includes(title), title)
       for (const time of doc.querySelectorAll('#main-content time')) assert.ok(body.includes(time.textContent))
       assert.doesNotMatch(body, /<html|<script/i)
@@ -78,21 +75,6 @@ it('negotiates the same homepage URL without mixing cached variants', async () =
   const disallowed = await request('/index.md', 'text/markdown', 'POST')
   assert.equal(disallowed.status, 405)
   assert.match(disallowed.headers.get('allow'), /GET, HEAD/)
-})
-
-it('credits the real performance and distinguishes the edit from the original canvas', async () => {
-  const res = await request('/postcards/credits.txt', 'text/plain')
-  assert.equal(res.status, 200)
-  assert.match(res.headers.get('content-type'), /^text\/plain/)
-  const credit = await res.text()
-  for (const field of [
-    'Santa Clara Vanguard brass, 2009',
-    'Brian Bentley',
-    'https://www.youtube.com/watch?v=UznoFAuOBNg',
-    'crossfaded',
-    'original generative canvas',
-  ])
-    assert.ok(credit.includes(field), field)
 })
 
 it('keeps genuine 404 status and provides recovery links in the requested format', async () => {
