@@ -256,7 +256,7 @@ export const ProjectState: ProjectType[] = [
     slug: 'jukebox',
     themeColor: '#a8c1eb',
     summary:
-      'I wanted to hit a couple of keys and play a song without having to remember if it was on my Mac or my Jellyfin server. So naturally, I spent a few years building my own music player.',
+      'Jukebox brings the music on your computer and your Jellyfin server into one desktop player. You can search both at once, so you only have to remember the song, not where you put it.',
     meta: [
       { label: 'Stack', value: 'Tauri / Qwik / Rust' },
       { label: 'Platform', value: 'macOS, Windows, Linux' },
@@ -264,24 +264,24 @@ export const ProjectState: ProjectType[] = [
     ],
     details: [
       {
-        title: 'Why is this in here twice?',
+        title: 'One album, two copies',
         description:
-          'I made up the albums for these screenshots, but I do have a lot of duplicates. Take Breakwater. It’s in a folder on my Mac and on Jellyfin. I only want to see it once, so I tucked both versions under Copies.',
+          'Take Breakwater, one of the fictional albums in this library. It’s on the computer and on Jellyfin, but it only gets one spot on the shelf. Open Copies to pick which version to play.',
       },
       {
         title: 'What’s up next?',
         description:
-          'Say I’m halfway through an album and I think of a song I want to hear. I want to queue it up, listen to it, and then go right back to the album where I left off.',
+          'You’re halfway through an album when another song pops into your head. Queue it up. Once it’s over, Jukebox picks up where you left off on the album.',
       },
       {
         title: '“Oh, I forgot about this song”',
         description:
-          'I love when that happens. So I made a smart playlist for it. Give me the songs on my Mac that I’ve played at least 10 times and haven’t touched since the end of 2025. I can listen to the results while I’m still messing with the rules.',
+          'Old favorites is a smart playlist for songs you used to play on repeat. It finds tracks on your computer with at least 10 plays and none since the end of 2025. You can listen to the results while you tweak the rules.',
       },
       {
-        title: 'Taking it with me',
+        title: 'On your phone',
         description:
-          'I built a little web player that runs on my Mac. I open it on my phone over Tailscale. My phone has its own queue and remembers where I left off.',
+          'The web player shown here runs on your computer. Open it on your phone over Tailscale and you get a separate queue that remembers where you left off.',
       },
     ],
   },

@@ -62,12 +62,12 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           <h2>{playback.title}</h2>
           <p>{playback.description}</p>
           <p>
-            I’m a big fan of <Link href="/article/wield-the-keyboard">keyboard shortcuts</Link>, so it’s <kbd>/</kbd> to
-            search, <kbd>j</kbd> and <kbd>k</kbd> to move through the results, and <kbd>q</kbd> to queue the song.
+            A few <Link href="/article/wield-the-keyboard">keyboard shortcuts</Link> do the trick. Hit <kbd>/</kbd> to
+            search, <kbd>j</kbd> or <kbd>k</kbd> to move through the results, and <kbd>q</kbd> to queue a song.
           </p>
           <p>
-            I can shrink the artwork to see more of the queue, tweak the EQ, or flip over to Track details to see who
-            wrote the song.
+            Shrink the artwork to see more of the queue, tweak the EQ, or flip over to Track details to see who wrote
+            the song.
           </p>
         </div>
         <figure className={styles.player}>
@@ -112,15 +112,20 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           <h2>{remote.title}</h2>
           <p>{remote.description}</p>
           <p>
-            Cell service gets pretty spotty on gravel rides up in the Santa Cruz Mountains. I can save five songs from
-            my Mac on my phone for the ride. Anything I stream from Jellyfin still needs a connection.
+            The last five songs you save from your computer play offline. Handy on a gravel ride in the Santa Cruz
+            Mountains. Jellyfin streams still need a connection.
+          </p>
+          <p>
+            I’m also building <a href="https://github.com/christiananagnostou/jukebox-ios">Jukebox iOS</a>, a native app
+            for iPhone and iPad. It plays music directly from Jellyfin, not local files. Tap a year on the timeline to
+            fan out the albums released that year.
           </p>
         </div>
         <figure>
           <Image
             src={phone}
             sizes="(min-width: 380px) 232px, 64vw"
-            alt="Half Light saved offline on the phone, with the same wave and sun cover as the desktop player."
+            alt="Half Light saved offline in the mobile web player, with the same wave and sun cover as the desktop player."
           />
         </figure>
       </section>
@@ -128,7 +133,7 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
         <p>
           {project.meta[0].value} <span aria-hidden="true">·</span> {project.meta[1].value}
         </p>
-        <Link href="/article/virtual-lists-are-beautiful">How I built the virtual list</Link>
+        <Link href="/article/virtual-lists-are-beautiful">How the virtual list works</Link>
       </footer>
     </m.article>
   )
