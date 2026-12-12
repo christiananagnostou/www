@@ -20,6 +20,8 @@ import { getProjectsStructuredData, projectsDescription, projectsUrl } from '../
 const featured = ['liftclub', 'jukebox']
 
 const shortDescriptions: Record<string, string> = {
+  cardcapes: 'Physical frames for trading cards, from the first fit to the storefront.',
+  'sam-anagnostou-foundation': 'Mental health resources and ways to help in the community.',
   liftclub: 'The workout log I started for my cousin George and me.',
   jukebox: 'A music player for local files and Jellyfin.',
   imgpress: 'A Mac menu bar app for compressing and converting photos.',
