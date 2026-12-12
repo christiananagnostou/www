@@ -21,7 +21,7 @@ const featured = ['liftclub', 'jukebox']
 
 const shortDescriptions: Record<string, string> = {
   liftclub: 'The workout log I started for my cousin George and me.',
-  jukebox: 'A player for my music library, at my desk or on my phone.',
+  jukebox: 'A music player for local files and Jellyfin.',
   imgpress: 'A Mac menu bar app for compressing and converting photos.',
   skillbox: 'A local manager for the skills I use across coding agents.',
   'knip-html-reporter': 'A searchable HTML report for unused files, exports, and dependencies.',

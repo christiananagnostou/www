@@ -25,7 +25,7 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res }) => {
     `## [Projects](${SITE_ORIGIN}/projects)`,
     '',
     `- [Lift Club](${SITE_ORIGIN}/work/liftclub): A training log I started for my cousin and me.`,
-    `- [Jukebox](${SITE_ORIGIN}/work/jukebox): A music player for my own library, at home or away.`,
+    `- [Jukebox](${SITE_ORIGIN}/work/jukebox): Search and play music from your computer and Jellyfin.`,
     '',
     `## [Articles](${SITE_ORIGIN}/articles)`,
     '',
