@@ -668,7 +668,7 @@ if (!window.BayTally) {
             This bookmarklet is intended for your eBay Purchase History page. Open it on ebay.com and run again.
           </div>
           <div class="ebay-ph-note" id="${ID_EMPTY_NOTE}" style="display:none;">
-            No purchase history items detected on this page. Try scrolling or paging, then click <strong>Capture now</strong>.
+            No purchases found on this page. Close BayTally, load more purchases, then run it again.
             Data persists in your browser until you click <strong>Clear</strong>.
           </div>
 

@@ -72,12 +72,11 @@ export const bookmarkletsData = [
 
       Notes:
       - Data persists in your browser until you click Clear in the modal.
-      - If eBay uses full page reload pagination, click the bookmarklet again on each page (it will keep the same running list).
 
       Instructions:
       1. Open your eBay Purchase History page.
       2. Click the BayTally bookmarklet.
-      3. Page/scroll through your history and use Search/Sort as needed.`,
+      3. To add more purchases, close BayTally, scroll or go to the next page, then run it again. Your list carries over.`,
   },
   // {
   //   title: 'PokeBattle',
