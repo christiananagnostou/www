@@ -1,192 +1,126 @@
-import dayjs from 'dayjs'
-import { AnimatePresence, motion } from 'framer-motion'
-import Image from 'next/image'
-import React, { useCallback, useEffect, useState } from 'react'
-import styled from 'styled-components'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
 import type { ArtImage } from '../../lib/art'
+import { formatPhotoDate } from '../../lib/art/formatPhotoDate'
 import LeftArrow from '../SVG/LeftArrow'
 import RightArrow from '../SVG/RightArrow'
+import X from '../SVG/X'
+import ViewerPhoto from './ViewerPhoto'
+
+import styles from './FullScreenModal.module.css'
 
 interface FullscreenModalProps {
   images: ArtImage[]
-  currentIndex: number
+  initialIndex: number
+  trigger: HTMLButtonElement
   onClose: () => void
-  onNavigate: (newIndex: number) => void
 }
 
-const deltaX = 25
-const duration = 0.25
-const imageVariants = {
-  initial: (direction: number) => ({
-    x: direction ? direction * deltaX : 0,
-    opacity: 0,
-  }),
-  animate: {
-    x: 0,
-    opacity: 1,
-    transition: { duration },
-  },
-  exit: (direction: number) => ({
-    x: direction ? direction * -deltaX : 0,
-    opacity: 0,
-    transition: { duration },
-  }),
-}
+type View = { requested: number; displayed: number | null; previous: number | null; direction?: 'next' | 'previous' }
 
-const FullscreenModal: React.FC<FullscreenModalProps> = ({ images, currentIndex, onClose, onNavigate }) => {
-  const image = images[currentIndex]
-  const formattedDate = dayjs(image.date).format("MMM 'YY") // e.g., "Jan '23"
-  const [direction, setDirection] = useState(0)
+const adjacentIndex = (index: number, step: -1 | 1, count: number) => (index + step + count) % count
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowLeft') {
-        setDirection(-1)
-        onNavigate((currentIndex - 1 + images.length) % images.length)
-      } else if (e.key === 'ArrowRight') {
-        setDirection(1)
-        onNavigate((currentIndex + 1) % images.length)
-      }
-    },
-    [currentIndex, images.length, onClose, onNavigate]
-  )
+export default function FullscreenModal({ images, initialIndex, trigger, onClose }: FullscreenModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLElement>(null)
+  const [view, setView] = useState<View>({ requested: initialIndex, displayed: null, previous: null })
+  const visible = view.displayed ?? view.requested
+  const photo = images[visible]
+  const count = images.length
+  const canNavigate = count > 1
+  const pending = view.displayed !== view.requested
+  const allowLookahead =
+    canNavigate && !pending && !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+  const target = allowLookahead ? adjacentIndex(visible, 1, count) : view.requested
+  // Retain the last frame and one target. Stable DOM order lets a mid-transition reversal continue in place.
+  const frames = [...new Set([view.previous, visible, target])]
+    .filter((index) => index !== null)
+    .toSorted((a, b) => a - b)
+
+  const present = useCallback((index: number) => {
+    setView((current) =>
+      current.requested !== index || current.displayed === index
+        ? current
+        : { ...current, previous: current.displayed, displayed: index }
+    )
+  }, [])
+
+  const navigate = (step: -1 | 1, repeat = false) => {
+    if (!canNavigate) return
+    setView((current) => ({
+      ...current,
+      requested: adjacentIndex(current.requested, step, count),
+      direction: repeat ? undefined : step === 1 ? 'next' : 'previous',
+    }))
+  }
 
   useEffect(() => {
-    document.addEventListener('keydown', handleKeyDown)
-    return () => document.removeEventListener('keydown', handleKeyDown)
-  }, [handleKeyDown])
+    // Safari doesn't focus tapped buttons. Register this tile for native dialog restoration.
+    trigger.focus({ preventScroll: true })
+    // Set native autofocus before showModal; React's autoFocus doesn't reach a client-mounted caption.
+    if (title.current) title.current.autofocus = true
+    dialog.current?.showModal()
+  }, [trigger])
+
+  const dismiss = (focusVisible: boolean) => {
+    // Close while connected so Safari can't restore focus to the page after React unmounts.
+    dialog.current?.close()
+    if (trigger.isConnected) {
+      // WebKit can restore a keyboard ring after a tap. focus() is a no-op on an already focused tile.
+      if (!focusVisible && trigger.matches(':focus-visible')) trigger.blur()
+      trigger.focus({ preventScroll: true, focusVisible })
+    }
+    onClose()
+  }
 
   return (
-    <ModalOverlay>
-      <AnimatePresence custom={direction} mode="wait">
-        <MetadataArea
-          key={currentIndex}
-          animate="animate"
-          custom={direction}
-          exit="exit"
-          initial="initial"
-          variants={imageVariants}
-        >
-          <p>{image.title}</p>
-          <p>{formattedDate}</p>
-        </MetadataArea>
-      </AnimatePresence>
-
-      <ImageArea>
-        <AnimatePresence custom={direction} mode="wait">
-          <MotionImageContainer
-            key={currentIndex}
-            animate="animate"
-            custom={direction}
-            exit="exit"
-            initial="initial"
-            variants={imageVariants}
-          >
-            <Image
-              alt={`${image.title} - ${formattedDate}`}
-              fill
-              quality={100}
-              sizes="100vw"
-              src={image.image}
-              style={{ objectFit: 'contain' }}
-              unoptimized
-              onClick={(e) => e.stopPropagation()}
-            />
-          </MotionImageContainer>
-        </AnimatePresence>
-      </ImageArea>
-      <BottomBar>
-        <button
-          aria-label="Previous image"
-          onClick={() => {
-            setDirection(-1)
-            onNavigate((currentIndex - 1 + images.length) % images.length)
-          }}
-        >
+    <dialog
+      className={styles.modalOverlay}
+      ref={dialog}
+      aria-label="Full screen photograph"
+      onCancel={(event) => {
+        event.preventDefault()
+        dismiss(true)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault()
+          navigate(event.key === 'ArrowLeft' ? -1 : 1, event.repeat)
+        }
+      }}
+    >
+      <div className={styles.metadata} role="status" aria-atomic="true">
+        <strong ref={title} tabIndex={-1}>
+          {photo.title}
+        </strong>
+        <time dateTime={photo.date}>{formatPhotoDate(photo.date)}</time>
+        <span>
+          {visible + 1} of {count}
+        </span>
+      </div>
+      <div className={styles.stage} aria-busy={pending} data-direction={view.direction}>
+        {frames.map((index) => (
+          <ViewerPhoto
+            key={images[index].id}
+            index={index}
+            photo={images[index]}
+            requested={index === view.requested}
+            visible={index === visible}
+            onPresent={present}
+          />
+        ))}
+      </div>
+      <div className={styles.controls}>
+        <button type="button" aria-label="Previous image" disabled={!canNavigate} onClick={() => navigate(-1)}>
           <LeftArrow />
         </button>
-        <button aria-label="Close full screen view" onClick={onClose}>
-          <svg
-            fill="currentColor"
-            height="1em"
-            stroke="currentColor"
-            strokeWidth="0"
-            viewBox="0 0 512 512"
-            width="1em"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path d="m289.94 256 95-95A24 24 0 0 0 351 127l-95 95-95-95a24 24 0 0 0-34 34l95 95-95 95a24 24 0 1 0 34 34l95-95 95 95a24 24 0 0 0 34-34z" />
-          </svg>
+        <button type="button" aria-label="Close full screen view" onClick={(event) => dismiss(event.detail === 0)}>
+          <X />
         </button>
-        <button
-          aria-label="Next image"
-          onClick={() => {
-            setDirection(1)
-            onNavigate((currentIndex + 1) % images.length)
-          }}
-        >
+        <button type="button" aria-label="Next image" disabled={!canNavigate} onClick={() => navigate(1)}>
           <RightArrow />
         </button>
-      </BottomBar>
-    </ModalOverlay>
+      </div>
+    </dialog>
   )
 }
-
-export default FullscreenModal
-
-const ModalOverlay = styled.div`
-  position: fixed;
-  z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  background: rgb(0 0 0 / 95%);
-  inset: 0;
-`
-
-const ImageArea = styled.div`
-  position: relative;
-  flex: 1;
-`
-
-const MotionImageContainer = styled(motion.div)`
-  position: absolute;
-  width: 100%;
-  max-width: 800px;
-  height: 100%;
-  margin: auto;
-  inset: 0;
-`
-
-const MetadataArea = styled(motion.div)`
-  display: flex;
-  justify-content: space-between;
-  align-items: end;
-  width: 100%;
-  padding: 0.5rem;
-  font-size: 0.9rem;
-  p {
-    color: var(--text-dark);
-  }
-`
-
-const BottomBar = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  height: 120px;
-  padding: 0 1rem;
-  border-top: 1px solid var(--accent);
-  background: rgb(0 0 0 / 80%);
-
-  button {
-    flex: 1;
-    height: 100%;
-    border: none;
-    background: transparent;
-    font-size: 1.5rem;
-    color: var(--text-dark);
-    cursor: pointer;
-  }
-`

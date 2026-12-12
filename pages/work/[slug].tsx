@@ -1,89 +1,162 @@
-import { motion } from 'framer-motion'
-import Head from 'next/head'
-import Image from 'next/image'
+import * as m from 'framer-motion/m'
+import dynamic from 'next/dynamic'
+import Image, { type StaticImageData } from 'next/image'
 import type { GetStaticPaths, GetStaticProps } from 'next/types'
-import styled from 'styled-components'
+import { useState } from 'react'
 
-import { pageAnimation } from '../../components/animation'
-import type { ProjectType } from '../../lib/projects'
+import { fade, pageAnimation, staggerFade } from '../../components/animation'
+import LiftClubStudy from '../../components/Work/LiftClubStudy'
+import JukeboxStudy from '../../components/Work/JukeboxStudy'
+import ProjectsBackLink from '../../components/Work/ProjectsBackLink'
+import { projectTheme } from '../../components/Work/projectTheme'
+import ProjectHead from '../../components/Work/ProjectHead'
+import { usePageTransitionInitial } from '../../components/animation/MotionProvider'
+import type { ProjectShowcaseType, ProjectType } from '../../lib/projects'
 import { ProjectState } from '../../lib/projects'
+import { projectMetadata } from '../../lib/structured/projects'
+
+import styles from '../../styles/pages/Project.module.css'
 
 interface Props {
   project: ProjectType
 }
 
+const ImgPressStudy = dynamic(() => import('../../components/Work/ImgPressStudy'))
+
+type ProjectLinkType = { href: string; label: string }
+type ProjectDetailType = ProjectType['details'][number]
+
 export const getStaticPaths: GetStaticPaths = async () => {
   return {
     paths: ProjectState.map((project) => ({ params: { slug: project.slug } })),
-    fallback: 'blocking',
+    fallback: false,
   }
 }
 
+// These pages render full images without blur placeholders.
+const projectImageProps = ({ src, width, height }: StaticImageData) => ({ src, width, height })
+
 export const getStaticProps: GetStaticProps = async (context) => {
   const project = ProjectState.find((proj) => proj.slug === context.params?.slug)
-  return { props: { project } }
+  if (!project) {
+    return { notFound: true }
+  }
+
+  return {
+    props: {
+      project: {
+        ...project,
+        desktopImgs: project.desktopImgs.map(projectImageProps),
+        mobileImgs: project.mobileImgs.map(projectImageProps),
+      },
+    },
+  }
 }
 
-const SingleProject = ({ project }: Props) => {
+const SingleProject = ({ project }: Props) => (
+  <>
+    <ProjectHead {...projectMetadata(project)} />
+    {project.slug === 'liftclub' ? (
+      <LiftClubStudy project={project} />
+    ) : project.slug === 'jukebox' ? (
+      <JukeboxStudy project={project} />
+    ) : project.slug === 'imgpress' ? (
+      <ImgPressStudy project={project} />
+    ) : (
+      <DefaultProject project={project} />
+    )}
+  </>
+)
+
+const DefaultProject = ({ project }: Props) => {
+  const pageTransitionInitial = usePageTransitionInitial()
+  const primaryImage = project.desktopImgs[0]
+  const supportingDesktopImages = project.desktopImgs.slice(1)
+  const hasMedia = hasProjectMedia(project)
+  const projectLinks = getProjectLinks(project)
+  const projectDetails = getProjectDetails(project)
+
   return (
-    <>
-      <Head>
-        <title>{project.title}</title>
-        <meta content="Christian Anagnostou's Web Portfolio" name="description" />
-        <meta content="width=device-width, initial-scale=1" name="viewport" />
-      </Head>
+    <m.main
+      className={styles.container}
+      animate="show"
+      exit="exit"
+      initial={pageTransitionInitial}
+      style={projectTheme(project.themeColor)}
+      variants={pageAnimation}
+    >
+      <ProjectsBackLink />
 
-      <Container animate="show" exit="exit" initial="hidden" variants={pageAnimation}>
-        <h2>{project.title}</h2>
-
-        <div className="link-container">
-          {project.externalLink ? (
-            <motion.a className="live-link" href={project.externalLink} rel="noreferrer" target="_blank">
-              Live Site
-            </motion.a>
-          ) : null}
-
-          {project.github ? (
-            <motion.a className="live-link" href={project.github} rel="noreferrer" target="_blank">
-              Github
-            </motion.a>
-          ) : null}
-        </div>
-
-        <DesktopImage>
-          <Image
-            alt={project.title}
-            blurDataURL={project.desktopImgs[0].blurDataURL}
-            height={666}
-            loading="eager"
-            src={project.desktopImgs[0]}
-            width={1000}
-          />
-        </DesktopImage>
-
-        <MobileAndText>
-          <Details>
-            {project.details.map(({ title, description }, i) => (
-              <Detail key={i} description={description} title={title} />
-            ))}
-          </Details>
-
-          <div className="mobile-imgs">
-            {project.mobileImgs.map((image, i) => (
-              <MobileImage key={i}>
-                <Image alt="mobile" blurDataURL={image.blurDataURL} height={600} src={image} width={300} />
-              </MobileImage>
-            ))}
+      <m.header className={styles.hero} variants={staggerFade}>
+        <m.div className={styles.heroCopy} variants={fade}>
+          <div className={styles.projectKicker}>
+            <span>{project.date}</span>
           </div>
-        </MobileAndText>
 
-        {project.desktopImgs.slice(1).map((image, i) => (
-          <DesktopImage key={i}>
-            <Image alt={`desktop ${i}`} blurDataURL={image.blurDataURL} height={600} src={image} width={900} />
-          </DesktopImage>
-        ))}
-      </Container>
-    </>
+          <h1>{project.title}</h1>
+          <p>{project.summary}</p>
+
+          {projectLinks.length > 0 ? (
+            <nav className={styles.actionRow} aria-label={`${project.title} links`}>
+              {projectLinks.map(({ href, label }) => (
+                <a key={label} href={href} rel="noreferrer" target="_blank">
+                  {label}
+                </a>
+              ))}
+            </nav>
+          ) : null}
+        </m.div>
+      </m.header>
+
+      {primaryImage ? (
+        <m.figure className={styles.featuredMedia} variants={fade}>
+          <ProjectImage alt={`${project.title} project preview`} image={primaryImage} priority />
+        </m.figure>
+      ) : null}
+
+      {project.showcase ? <CliShowcase showcase={project.showcase} /> : null}
+
+      <div data-media={hasMedia || undefined} className={styles.bodyGrid}>
+        <m.section className={styles.details} variants={staggerFade}>
+          {projectDetails.map(({ title, description }) => (
+            <Detail key={title} description={description} title={title} />
+          ))}
+        </m.section>
+
+        <m.aside className={styles.projectMeta} variants={fade}>
+          {project.meta.map(({ label, value }) => (
+            <div className={styles.metaItem} key={label}>
+              <span>{label}</span>
+              <strong>{value}</strong>
+            </div>
+          ))}
+        </m.aside>
+      </div>
+
+      {hasMedia ? (
+        <m.section className={styles.mediaSection} aria-label={`${project.title} screenshots`} variants={staggerFade}>
+          {supportingDesktopImages.length > 0 ? (
+            <div className={styles.wideGallery}>
+              {supportingDesktopImages.map((image, i) => (
+                <m.figure className={styles.galleryImage} key={image.src} variants={fade}>
+                  <ProjectImage alt={`${project.title} desktop screenshot ${i + 2}`} image={image} />
+                </m.figure>
+              ))}
+            </div>
+          ) : null}
+
+          {project.mobileImgs.length > 0 ? (
+            <div className={styles.phoneGallery}>
+              {project.mobileImgs.map((image, i) => (
+                <m.figure className={styles.phoneFrame} key={image.src} variants={fade}>
+                  <ProjectImage alt={`${project.title} mobile screenshot ${i + 1}`} image={image} />
+                </m.figure>
+              ))}
+            </div>
+          ) : null}
+        </m.section>
+      ) : null}
+    </m.main>
   )
 }
 
@@ -91,110 +164,109 @@ export default SingleProject
 
 const Detail = ({ title, description }: { title: string; description: string }) => {
   return (
-    <DetailStyle>
+    <div className={styles.detailStyle}>
       <h3>{title}</h3>
       <p dangerouslySetInnerHTML={{ __html: description }} />
-    </DetailStyle>
+    </div>
   )
 }
 
-const Container = styled(motion.div)`
-  max-width: var(--max-w-screen);
-  padding: 1rem;
-  margin: auto;
+const CliShowcase = ({ showcase }: { showcase: ProjectShowcaseType }) => {
+  const [activeCommandIndex, setActiveCommandIndex] = useState(0)
+  const command = showcase.commands[activeCommandIndex]
 
-  h2 {
-    color: #cfcfcf;
-    padding-top: 5vh;
-    font-size: 1.8rem;
-    font-weight: 300;
-  }
-  .link-container {
-    display: flex;
-    margin: 1rem 0;
-
-    .live-link {
-      font-size: 1rem;
-      color: #cccccc;
-      cursor: pointer;
-      transition: all 0.2s ease-in-out;
-      margin-right: 30px;
-
-      &:hover {
-        color: #ffffff;
-      }
-    }
-  }
-`
-
-const MobileAndText = styled.div`
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  margin: 3rem 0 0;
-  overflow: hidden;
-
-  .mobile-imgs {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    img {
-    }
-  }
-`
-
-const Details = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-`
-
-const DetailStyle = styled.div`
-  padding: 1.5rem 1rem;
-  background: var(--dark-bg);
-
-  &:first-child {
-    border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
-  }
-  &:last-child {
-    margin-bottom: 2rem;
-    border-radius: 0 0 var(--border-radius-sm) var(--border-radius-sm);
+  if (!command) {
+    return null
   }
 
-  h3 {
-    font-size: 1.25rem;
-    font-weight: 300;
-  }
-  p {
-    padding-top: 1rem;
-    font-weight: 200;
-    line-height: 1.5rem;
-  }
-`
+  return (
+    <m.section className={styles.cliPanel} variants={fade}>
+      <div className={styles.cliIntro}>
+        <span>CLI preview</span>
+        <h2>{showcase.title}</h2>
+        <p>{showcase.description}</p>
+      </div>
 
-const DesktopImage = styled.div`
-  img {
-    max-width: 100%;
-    margin-bottom: 2rem;
-    display: block;
-    height: auto;
-    border-radius: var(--border-radius-sm);
-  }
-`
+      <div className={styles.cliShell}>
+        <div className={styles.cliTabs} aria-label="Skillbox command examples">
+          {showcase.commands.map(({ label }, index) => (
+            <button
+              key={label}
+              aria-pressed={activeCommandIndex === index}
+              onClick={() => setActiveCommandIndex(index)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-const MobileImage = styled.div`
-  margin: 0 1rem;
-  flex: 1;
+        <div className={styles.terminal} aria-live="polite">
+          <div className={styles.terminalBar}>
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className={styles.terminalCommand}>
+            <span>$</span>
+            <code>{command.command}</code>
+          </div>
+          <pre className={styles.terminalOutput}>
+            {command.output.map((line, index) => (
+              <code key={`${line}-${index}`}>{line}</code>
+            ))}
+          </pre>
+        </div>
+      </div>
+    </m.section>
+  )
+}
 
-  img {
-    margin: auto;
-    margin-bottom: 2rem;
-    display: block;
-    width: auto;
-    max-height: 500px;
-    max-width: 100%;
-    border-radius: var(--border-radius-sm);
+const ProjectImage = ({
+  alt,
+  image,
+  priority = false,
+}: {
+  alt: string
+  image: StaticImageData
+  priority?: boolean
+}) => {
+  const loadingProps = priority ? { priority: true } : { loading: 'lazy' as const }
+
+  return (
+    <Image
+      alt={alt}
+      height={image.height}
+      {...loadingProps}
+      sizes="(width >= 800px) 768px, calc(100vw - 32px)"
+      src={image}
+      width={image.width}
+    />
+  )
+}
+
+const getProjectLinks = (project: ProjectType) => {
+  const links: ProjectLinkType[] = []
+
+  if (project.externalLink) {
+    links.push({ href: project.externalLink, label: project.externalLinkLabel ?? 'Live Site' })
   }
-`
+
+  if (project.github) {
+    links.push({ href: project.github, label: 'GitHub' })
+  }
+
+  return links
+}
+
+const getProjectDetails = (project: ProjectType): ProjectDetailType[] => {
+  if (project.details.length > 0) {
+    return project.details
+  }
+
+  return [{ title: 'Overview', description: project.summary }]
+}
+
+const hasProjectMedia = (project: ProjectType) => {
+  return project.desktopImgs.length > 0 || project.mobileImgs.length > 0
+}

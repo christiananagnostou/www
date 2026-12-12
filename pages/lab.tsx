@@ -1,23 +1,47 @@
-import { motion } from 'framer-motion'
+import dayjs from 'dayjs'
+import utc from 'dayjs/plugin/utc'
+import * as m from 'framer-motion/m'
 import Head from 'next/head'
-import styled from 'styled-components'
+import { useEffect, useMemo, useState } from 'react'
+
 import { fade, pageAnimation } from '../components/animation'
+import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import DailyCalendar from '../components/Lab/calendar/DailyCalendar'
 import Gantt from '../components/Lab/gantt'
-import ganttProps from '../components/Lab/gantt/mockProps'
+import { getSampleItems } from '../components/Lab/gantt/mockProps'
 import Speedometer from '../components/Lab/speedometer/Speedometer'
 import { Heading } from '../components/Shared/Heading'
+import { SITE_ORIGIN } from '../lib/constants'
 
-export default function lab() {
+import styles from '../styles/pages/Lab.module.css'
+
+dayjs.extend(utc)
+
+export const getStaticProps = () => ({ props: { initialTime: Date.now() } })
+
+export default function Lab({ initialTime }: { initialTime: number }) {
+  const pageTransitionInitial = usePageTransitionInitial()
+  // Hydrate the static HTML with its own UTC clock before switching to the visitor's date.
+  const [now, setNow] = useState(() => dayjs.utc(initialTime))
+  useEffect(() => setNow(dayjs()), [])
+  const items = useMemo(() => getSampleItems(now), [now])
+
   return (
     <>
       <Head>
         <title>Lab</title>
+        <link rel="canonical" href={`${SITE_ORIGIN}/lab`} />
         <meta content="Christian Anagnostou's Laboratory" name="description" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
       </Head>
 
-      <Container animate="show" exit="exit" initial="hidden" variants={pageAnimation}>
+      <m.div
+        className={styles.container}
+        animate="show"
+        exit="exit"
+        initial={pageTransitionInitial}
+        variants={pageAnimation}
+      >
         <Heading variants={fade}>
           <h1>Lab</h1>
           <p>
@@ -27,81 +51,32 @@ export default function lab() {
           </p>
         </Heading>
 
-        <LabItems>
+        <m.div className={styles.labItems}>
           {/* Throttle */}
-          <Item variants={fade}>
-            <DateStyle>Apr 2025</DateStyle>
-            <Inner>
+          <m.div className={styles.item} variants={fade}>
+            <div className={styles.dateStyle}>Apr 2025</div>
+            <div className={styles.inner}>
               <Speedometer />
-            </Inner>
-          </Item>
+            </div>
+          </m.div>
 
           {/* Gantt */}
-          <Item variants={fade}>
-            <DateStyle>May 2024</DateStyle>
-            <Inner>
-              <Gantt chartTitle={ganttProps.chartTitle} defaultZoom={ganttProps.defaultZoom} items={ganttProps.items} />
-            </Inner>
-          </Item>
+          <m.div className={styles.item} variants={fade}>
+            <div className={styles.dateStyle}>May 2024</div>
+            <div className={styles.inner}>
+              <Gantt chartTitle="Project Timeline" defaultZoom={25} items={items} today={now} />
+            </div>
+          </m.div>
 
           {/* Calendar */}
-          <Item variants={fade}>
-            <DateStyle>Apr 2024</DateStyle>
-            <Inner>
-              <DailyCalendar />
-            </Inner>
-          </Item>
-        </LabItems>
-      </Container>
+          <m.div className={styles.item} variants={fade}>
+            <div className={styles.dateStyle}>Apr 2024</div>
+            <div className={styles.inner}>
+              <DailyCalendar now={now} />
+            </div>
+          </m.div>
+        </m.div>
+      </m.div>
     </>
   )
 }
-
-const Container = styled(motion.div)`
-  overflow: hidden;
-  color: var(--text);
-  max-width: var(--max-w-screen);
-  padding: 0 1rem;
-  margin: 2rem auto;
-
-  @media (width <= 768px) {
-    padding: 2rem 1rem 4rem;
-  }
-`
-
-const LabItems = styled(motion.div)`
-  display: flex;
-  flex-direction: column;
-  gap: 4rem;
-
-  @media (width <= 768px) {
-    gap: 2rem;
-  }
-`
-
-const Item = styled(motion.div)`
-  width: 100%;
-  max-width: var(--max-w-screen);
-`
-
-const DateStyle = styled.div`
-  width: 100%;
-  text-align: right;
-  color: var(--text-dark);
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-
-  @media (width <= 768px) {
-    padding-right: 1rem;
-  }
-`
-
-const Inner = styled.div`
-  padding: 4rem;
-  background: var(--dark-bg);
-  border-radius: var(--border-radius-lg);
-
-  @media (width <= 768px) {
-    padding: 1rem;
-  }
-`

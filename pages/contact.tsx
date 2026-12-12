@@ -1,20 +1,26 @@
-import emailjs from 'emailjs-com'
-import { motion } from 'framer-motion'
+import emailjs from '@emailjs/browser'
+import * as m from 'framer-motion/m'
 import Head from 'next/head'
+import Link from 'next/link'
 import { useState } from 'react'
-import styled from 'styled-components'
+
 import { fade, pageAnimation, staggerFade } from '../components/animation'
+import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import { Heading } from '../components/Shared/Heading'
 import SocialLinks from '../components/SocialLinks'
 import { BASE_URL } from '../lib/constants'
 import { getContactStructuredData } from '../lib/structured/contact'
+
+import styles from '../styles/pages/Contact.module.css'
 
 const PageTitle = 'Contact | Christian Anagnostou'
 const PageDescription = 'Get in touch with Christian Anagnostou for inquiries, collaborations, or just to say hello.'
 const PageUrl = `${BASE_URL}/contact`
 
 const Contact = () => {
+  const pageTransitionInitial = usePageTransitionInitial()
   const [sentSuccessful, setSentSuccessful] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -34,20 +40,36 @@ const Contact = () => {
     try {
       const serviceId = process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID
       const templateId = process.env.NEXT_PUBLIC_EMAILJS_TEMPLATE_ID
-      const userId = process.env.NEXT_PUBLIC_EMAILJS_USER_ID
+      const publicKey = process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY
 
-      if (!serviceId || !templateId) {
+      setSentSuccessful(false)
+      setErrorMessage('')
+
+      if (!serviceId || !templateId || !publicKey) {
         console.error('Missing EmailJS configuration')
+        setErrorMessage('The contact form is not configured correctly right now. Please try again later.')
         return
       }
 
-      const res = await emailjs.send(serviceId, templateId, data, userId)
+      const res = await emailjs.send(serviceId, templateId, data, { publicKey })
       if (res.status === 200) {
-        form.reset() // Resetting the form fields
+        form.reset()
         setSentSuccessful(true)
       }
     } catch (error) {
       console.error(error)
+
+      if (typeof error === 'object' && error && 'text' in error && typeof error.text === 'string') {
+        if (error.text.includes('service ID not found')) {
+          setErrorMessage('The contact form is misconfigured. The EmailJS service ID needs to be updated.')
+          return
+        }
+
+        setErrorMessage(error.text)
+        return
+      }
+
+      setErrorMessage('Something went wrong while sending your message. Please try again later.')
     }
   }
 
@@ -62,10 +84,10 @@ const Contact = () => {
         <meta content="contact, Christian Anagnostou, portfolio, inquiries, collaboration" name="keywords" />
 
         {/* Open Graph */}
-        <meta content="website" property="og:type" />
-        <meta content={PageTitle} property="og:title" />
-        <meta content={PageDescription} property="og:description" />
-        <meta content={PageUrl} property="og:url" />
+        <meta key="og:type" content="website" property="og:type" />
+        <meta key="og:title" content={PageTitle} property="og:title" />
+        <meta key="og:description" content={PageDescription} property="og:description" />
+        <meta key="og:url" content={PageUrl} property="og:url" />
 
         {/* Twitter Card */}
         <meta content="summary_large_image" name="twitter:card" />
@@ -79,7 +101,13 @@ const Contact = () => {
         />
       </Head>
 
-      <ContactStyle animate="show" exit="exit" initial="hidden" variants={pageAnimation}>
+      <m.div
+        className={styles.page}
+        animate="show"
+        exit="exit"
+        initial={pageTransitionInitial}
+        variants={pageAnimation}
+      >
         <Heading variants={fade}>
           <h1>Contact</h1>
           <p>
@@ -88,113 +116,58 @@ const Contact = () => {
           </p>
         </Heading>
 
-        <StyledForm method="POST" variants={staggerFade} onSubmit={handleSubmit}>
-          <motion.div variants={fade}>
-            <FormGroup>
+        <m.form className={styles.form} method="POST" variants={staggerFade} onSubmit={handleSubmit}>
+          <m.div variants={fade}>
+            <div className={styles.formGroup}>
               <label htmlFor="name">
                 Name <span>*</span>
               </label>
               <input className="form-input custom-focus" id="name" name="name" required type="text" />
-            </FormGroup>
-          </motion.div>
-          <motion.div variants={fade}>
-            <FormGroup>
+            </div>
+          </m.div>
+          <m.div variants={fade}>
+            <div className={styles.formGroup}>
               <label htmlFor="email">Email</label>
               <input className="form-input custom-focus" id="email" name="email" type="email" />
-            </FormGroup>
-          </motion.div>
-          <motion.div variants={fade}>
-            <FormGroup>
+            </div>
+          </m.div>
+          <m.div variants={fade}>
+            <div className={styles.formGroup}>
               <label htmlFor="subject">Subject</label>
               <input autoComplete="off" className="form-input custom-focus" id="subject" name="subject" type="text" />
-            </FormGroup>
-          </motion.div>
-          <motion.div variants={fade}>
-            <FormGroup>
+            </div>
+          </m.div>
+          <m.div variants={fade}>
+            <div className={styles.formGroup}>
               <label htmlFor="message">Message</label>
               <textarea className="form-input custom-focus" id="message" name="message" rows={6} />
-            </FormGroup>
-          </motion.div>
-          <motion.div variants={fade}>
-            <FormGroup>
+            </div>
+          </m.div>
+          <m.div variants={fade}>
+            <div className={styles.formGroup}>
               <button className="form-btn custom-focus" type="submit">
                 SEND
               </button>
-            </FormGroup>
-          </motion.div>
-        </StyledForm>
+            </div>
+          </m.div>
+        </m.form>
+        <Link className={styles.privacyLink} href="/privacy">
+          Privacy
+        </Link>
 
-        <p className="success-message" style={{ opacity: sentSuccessful ? 1 : 0 }}>
+        <p className={styles.successMessage} style={{ opacity: sentSuccessful ? 1 : 0 }}>
           Sent successfully. You&apos;ll hear from me soon!
         </p>
+        <p className={styles.errorMessage} style={{ opacity: errorMessage ? 1 : 0 }}>
+          {errorMessage}
+        </p>
 
-        <motion.div variants={fade}>
+        <m.div variants={fade}>
           <SocialLinks />
-        </motion.div>
-      </ContactStyle>
+        </m.div>
+      </m.div>
     </>
   )
 }
 
 export default Contact
-
-const ContactStyle = styled(motion.div)`
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  max-width: 500px;
-  padding: 0 1rem;
-  margin: 2rem auto;
-
-  .success-message {
-    transition: opacity 0.3s ease;
-    text-align: center;
-    width: 100%;
-    margin-bottom: 2rem;
-  }
-`
-
-const StyledForm = styled(motion.form)`
-  width: 100%;
-  margin-top: -1rem;
-  margin-bottom: 2rem;
-`
-
-const FormGroup = styled.div`
-  margin: auto;
-  width: 100%;
-  max-width: var(--max-w-screen);
-  display: flex;
-  flex-direction: column;
-
-  label {
-    color: var(--text);
-    margin: 1rem 0 0.2rem;
-  }
-  .form-input {
-    background: var(--dark-bg);
-    border: 1px solid var(--accent);
-    border-radius: var(--border-radius-sm);
-    padding: 0.5rem;
-    font-size: 1.1rem;
-    font-weight: 300;
-    color: var(--heading);
-    font-family: inherit;
-    letter-spacing: 0.5px;
-  }
-  textarea {
-    resize: vertical;
-    overflow: auto;
-    border-radius: var(--border-radius-sm);
-  }
-  .form-btn {
-    padding: 1rem;
-    color: var(--heading);
-    background: var(--accent);
-    border-radius: var(--border-radius-sm);
-    border: none;
-    margin-top: 1rem;
-    cursor: pointer;
-  }
-`

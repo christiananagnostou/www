@@ -1,0 +1,21 @@
+.box {
+  position: relative;
+  flex: 1;
+  padding: 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--border-radius-md);
+  background: var(--dark-bg);
+
+  h2 {
+    font-weight: 200;
+    font-size: inherit;
+  }
+
+  :global(.homepage-box__title) {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: fit-content;
+    margin-bottom: 1rem;
+  }
+}

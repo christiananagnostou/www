@@ -1,8 +1,15 @@
-;(function () {
+if (!window.BayTally) {
   const STYLESHEET = /*css*/ `
     #ebay-ph-overlay {
       position: fixed;
       inset: 0;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      max-width: none;
+      max-height: none;
+      width: 100%;
+      height: 100%;
       background: rgba(8, 8, 8, 0.75);
       display: flex;
       align-items: center;
@@ -46,6 +53,10 @@
       font-size: 0.9rem;
     }
 
+    #ebay-ph-panel :focus-visible {
+      outline: 2px solid #b9d9ff;
+      outline-offset: 2px;
+    }
     .ebay-ph-close {
       background: transparent;
       border: none;
@@ -106,7 +117,8 @@
     }
 
     .ebay-ph-search input::placeholder {
-      color: #6f6f6f;
+      color: #9c9c9c;
+      opacity: 1;
     }
 
     .ebay-ph-select select {
@@ -141,7 +153,6 @@
 
     .ebay-ph-btn:hover,
     .ebay-ph-btn:focus {
-      outline: none;
       background: #232323;
       border-color: #343434;
     }
@@ -228,7 +239,6 @@
 
     .ebay-ph-title a:hover,
     .ebay-ph-title a:focus {
-      outline: none;
       text-decoration: underline;
       text-decoration-color: #9fd0ff;
       text-underline-offset: 3px;
@@ -291,7 +301,6 @@
   const SEL_CARD_ROOT_FALLBACK = '.m-ph-card'
 
   let observer = null
-  let escapeListener = null
   let scanDebounce = null
 
   const ensureStyles = () => {
@@ -348,8 +357,7 @@
   const parseCurrency = (text) => {
     const t = normalizeText(text)
     if (!t) return null
-    if (/^US\b/i.test(t)) return 'USD'
-    if (t.includes('$')) return 'USD'
+    if (/^(?:US(?:D)?\s*)?\$/i.test(t) || /^USD\b/i.test(t)) return 'USD'
     return null
   }
 
@@ -381,20 +389,11 @@
 
   const findNoteKey = (cardRoot) => {
     if (!cardRoot) return null
-    const noteCandidate = cardRoot.querySelector('[class*="note-item-"]')
-    if (noteCandidate) {
-      for (const cls of Array.from(noteCandidate.classList)) {
-        if (cls && cls.indexOf('note-item-') === 0) return cls
-      }
+    const notes = cardRoot.querySelectorAll('[class*="note-item-"]')
+    for (const note of notes) {
+      const key = Array.from(note.classList).find((name) => name.startsWith('note-item-'))
+      if (key) return key
     }
-
-    const allWithClass = cardRoot.querySelectorAll('[class]')
-    for (const el of Array.from(allWithClass)) {
-      for (const cls of Array.from(el.classList)) {
-        if (cls && cls.indexOf('note-item-') === 0) return cls
-      }
-    }
-
     return null
   }
 
@@ -418,7 +417,7 @@
     const key = noteKey || fallbackKey
 
     const currency = parseCurrency(priceText)
-    const priceValue = parsePriceValue(priceText)
+    const priceValue = currency === 'USD' ? parsePriceValue(priceText) : null
 
     return {
       key,
@@ -447,43 +446,18 @@
         return
       }
 
-      const patched = { ...existing }
-      let patchedAny = false
-
-      ;['title', 'url', 'itemId', 'priceText', 'currency'].forEach((field) => {
-        if (!patched[field] && row[field]) {
-          patched[field] = row[field]
-          patchedAny = true
+      for (const field of ['title', 'url', 'itemId', 'priceText', 'currency', 'priceValue']) {
+        if (existing[field] == null && row[field] != null) {
+          existing[field] = row[field]
+          didChange = true
         }
-      })
-
-      if ((patched.priceValue == null || Number.isNaN(patched.priceValue)) && row.priceValue != null) {
-        patched.priceValue = row.priceValue
-        patchedAny = true
-      }
-
-      if (patchedAny) {
-        const index = currentItems.indexOf(existing)
-        if (index >= 0) {
-          currentItems[index] = patched
-        }
-        byKey.set(patched.key, patched)
-        didChange = true
       }
     })
 
     return didChange
   }
 
-  const scanPage = () => {
-    const links = getTitleLinks()
-    const rows = []
-    links.forEach((link) => {
-      const row = extractRow(link)
-      if (row) rows.push(row)
-    })
-    return rows
-  }
+  const scanPage = () => getTitleLinks().map(extractRow).filter(Boolean)
 
   const formatUsd = (value) => {
     if (!Number.isFinite(value)) return ''
@@ -495,7 +469,10 @@
   }
 
   const sumPrices = (items) =>
-    items.reduce((acc, item) => acc + (Number.isFinite(item.priceValue) ? item.priceValue : 0), 0)
+    items.reduce((sum, item) => {
+      const usd = parseCurrency(item.priceText) === 'USD'
+      return sum + (usd && Number.isFinite(item.priceValue) ? Math.round(item.priceValue * 100) : 0)
+    }, 0) / 100
 
   const filterItems = (items, query) => {
     const trimmed = normalizeText(query)
@@ -507,12 +484,13 @@
     })
   }
 
+  const getTitle = (item) => `${item.title || ''}`.toLowerCase()
+  const getPrice = (item) => (Number.isFinite(item.priceValue) ? item.priceValue : null)
+  const getSeen = (item) => (item.firstSeenAt ? new Date(item.firstSeenAt).getTime() : 0)
+
   const sortItems = (items, sortMode) => {
     const mode = sortMode || 'newest'
     const next = items.slice()
-    const getTitle = (item) => `${item.title || ''}`.toLowerCase()
-    const getPrice = (item) => (Number.isFinite(item.priceValue) ? item.priceValue : null)
-    const getSeen = (item) => (item.firstSeenAt ? new Date(item.firstSeenAt).getTime() : 0)
 
     next.sort((a, b) => {
       if (mode === 'price-desc') {
@@ -539,19 +517,19 @@
     return next
   }
 
-  const toCsv = (rows) => {
-    const escape = (value) => {
-      const s = value == null ? '' : `${value}`
-      if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
-      return s
-    }
+  const escapeCell = (value) => {
+    const raw = String(value ?? '')
+    const text = typeof value === 'string' && /^\s*[=+@-]/.test(raw) ? "'" + raw : raw
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
+  }
 
+  const toCsv = (rows) => {
     const header = ['Title', 'PriceText', 'PriceValue', 'Currency', 'URL', 'ItemId', 'FirstSeenAt', 'Key']
-    const lines = [header.map(escape).join(',')]
+    const lines = [header.map(escapeCell).join(',')]
     rows.forEach((row) => {
       lines.push(
         [row.title, row.priceText, row.priceValue, row.currency, row.url, row.itemId, row.firstSeenAt, row.key]
-          .map(escape)
+          .map(escapeCell)
           .join(',')
       )
     })
@@ -573,7 +551,10 @@
 
   const removeOverlay = () => {
     const existing = document.getElementById(ID_OVERLAY)
-    if (existing) existing.remove()
+    if (existing) {
+      existing.close()
+      existing.remove()
+    }
   }
 
   const disconnectObserver = () => {
@@ -581,17 +562,6 @@
     observer = null
     if (scanDebounce) window.clearTimeout(scanDebounce)
     scanDebounce = null
-    if (escapeListener) {
-      document.removeEventListener('keydown', escapeListener, true)
-      escapeListener = null
-    }
-  }
-
-  const pickObserverRoot = () => {
-    const firstLink = getTitleLinks()[0]
-    const firstCard = firstLink ? getCardRoot(firstLink) : null
-    if (firstCard && firstCard.parentElement) return firstCard.parentElement
-    return document.body
   }
 
   const renderList = (listEl, items, ui) => {
@@ -602,44 +572,37 @@
     const total = sumPrices(items)
     const visibleTotal = sumPrices(sorted)
 
+    listEl.replaceChildren()
     if (!sorted.length) {
-      const emptyMessage = ui.searchQuery
+      const empty = document.createElement('div')
+      empty.className = 'ebay-ph-empty'
+      empty.textContent = ui.searchQuery
         ? `No matches for "${normalizeText(ui.searchQuery)}".`
         : 'No items captured yet.'
-      listEl.innerHTML = `<div class="ebay-ph-empty">${emptyMessage}</div>`
-      return { visibleItems: sorted, visibleTotal, total }
+      listEl.append(empty)
+    } else {
+      const table = document.createElement('table')
+      table.className = 'ebay-ph-table'
+      table.innerHTML = '<thead><tr><th>Price</th><th>Title</th></tr></thead>'
+      const body = table.createTBody()
+      for (const item of sorted) {
+        const row = body.insertRow()
+        const price = row.insertCell()
+        price.className = 'ebay-ph-col-price'
+        price.textContent = item.priceText || formatUsd(item.priceValue)
+        const title = row.insertCell()
+        title.className = 'ebay-ph-title'
+        const link = document.createElement('a')
+        link.textContent = item.title
+        if (/^https?:\/\//i.test(item.url)) {
+          link.href = item.url
+          link.target = '_blank'
+          link.rel = 'noopener noreferrer'
+        }
+        title.append(link)
+      }
+      listEl.append(table)
     }
-
-    const rowsHtml = sorted
-      .map((item) => {
-        const price = item.priceText || (Number.isFinite(item.priceValue) ? formatUsd(item.priceValue) : '')
-        const safeTitle = (item.title || '').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        const safeUrl = (item.url || '').replace(/"/g, '&quot;')
-        return /*html*/ `
-          <tr>
-            <td class="ebay-ph-col-price">${price}</td>
-            <td class="ebay-ph-title">
-              <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeTitle}</a>
-            </td>
-          </tr>
-        `
-      })
-      .join('')
-
-    listEl.innerHTML = /*html*/ `
-      <table class="ebay-ph-table">
-        <thead>
-          <tr>
-            <th>Price</th>
-            <th>Title</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rowsHtml}
-        </tbody>
-      </table>
-    `
-
     return { visibleItems: sorted, visibleTotal, total }
   }
 
@@ -651,16 +614,20 @@
     const items = loadItems()
     const ui = loadUi()
 
-    const isEbay = window.location.hostname.includes('ebay.')
+    const isEbay = /(^|\.)ebay\.(?:[a-z]{2,3}|co\.uk|com\.au)$/i.test(window.location.hostname)
     const html = /*html*/ `
-      <div id="${ID_OVERLAY}">
-        <div id="${ID_PANEL}" role="dialog" aria-modal="true" aria-label="BayTally">
+      <dialog id="${ID_OVERLAY}" aria-label="BayTally">
+        <div id="${ID_PANEL}">
           <div class="ebay-ph-header">
             <div>
               <h2>BayTally</h2>
               <p id="${ID_COUNT}">0 captured</p>
             </div>
-            <button class="ebay-ph-close" id="${ID_CLOSE}" aria-label="Close">×</button>
+            <button class="ebay-ph-close" id="${ID_CLOSE}" aria-label="Close">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+                <path d="M3 3l12 12M15 3 3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </button>
           </div>
 
           <div class="ebay-ph-meta">
@@ -681,7 +648,7 @@
                 </select>
               </label>
               <span class="ebay-ph-pill">
-                <span class="ebay-ph-label">Total</span>
+                <span class="ebay-ph-label">Total (USD)</span>
                 <strong id="${ID_TOTAL}">$0.00</strong>
               </span>
               <span class="ebay-ph-pill" id="${ID_VISIBLE_TOTAL}" style="display:none;">
@@ -707,13 +674,12 @@
 
           <div id="${ID_LIST}"></div>
         </div>
-      </div>
+      </dialog>
     `
 
     document.body.insertAdjacentHTML('beforeend', html)
 
     const overlay = document.getElementById(ID_OVERLAY)
-    const panel = document.getElementById(ID_PANEL)
     const closeButton = document.getElementById(ID_CLOSE)
     const searchInput = document.getElementById(ID_SEARCH)
     const sortSelect = document.getElementById(ID_SORT)
@@ -762,6 +728,7 @@
     }
 
     const doScan = () => {
+      if (!isEbay) return
       const rows = scanPage()
       const didChange = upsertItems(items, rows)
       if (didChange) saveItems(items)
@@ -772,7 +739,7 @@
       if (scanDebounce) window.clearTimeout(scanDebounce)
       scanDebounce = window.setTimeout(() => {
         scanDebounce = null
-        doScan()
+        if (ui.captureEnabled) doScan()
       }, 250)
     }
 
@@ -804,6 +771,7 @@
     if (captureToggle) {
       captureToggle.addEventListener('click', () => {
         ui.captureEnabled = !ui.captureEnabled
+        if (ui.captureEnabled) doScan()
         saveUi(ui)
         setCaptureToggleLabel()
       })
@@ -817,6 +785,9 @@
       clearBtn.addEventListener('click', () => {
         const ok = window.confirm('Clear all captured purchase history items? This cannot be undone.')
         if (!ok) return
+        ui.captureEnabled = false
+        saveUi(ui)
+        setCaptureToggleLabel()
         items.splice(0, items.length)
         localStorage.removeItem(LS_ITEMS)
         rerender()
@@ -831,28 +802,24 @@
       })
     }
 
-    if (panel) {
-      panel.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') handleClose()
-      })
-    }
-
-    escapeListener = (event) => {
-      if (event.key !== 'Escape') return
-      if (!document.getElementById(ID_OVERLAY)) return
+    overlay.addEventListener('cancel', (event) => {
+      event.preventDefault()
       handleClose()
-    }
-    document.addEventListener('keydown', escapeListener, true)
-
-    observer = new MutationObserver(() => {
-      if (!ui.captureEnabled) return
-      scheduleScan()
     })
-    observer.observe(pickObserverRoot(), { childList: true, subtree: true })
+    overlay.showModal()
+    searchInput.focus()
 
-    doScan()
+    if (isEbay) {
+      observer = new MutationObserver((records) => {
+        if (ui.captureEnabled && records.some(({ target }) => !overlay.contains(target))) scheduleScan()
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    }
+
+    if (ui.captureEnabled && isEbay) doScan()
+    else rerender()
   }
 
   window.BayTally = BayTally
-  BayTally()
-})()
+}
+window.BayTally()

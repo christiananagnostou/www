@@ -1,18 +1,22 @@
+import * as m from 'framer-motion/m'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+
 import { ArticleType, getAllPosts, getPostBySlug } from '../../lib/articles'
 import markdownToHtml from '../../lib/articles/markdownToHtml'
 import { BASE_URL } from '../../lib/constants'
 import { pageAnimation } from '../../components/animation'
+import { usePageTransitionInitial } from '../../components/animation/MotionProvider'
 import LeftArrow from '../../components/SVG/LeftArrow'
 import ArticleFooter from '../../components/Articles/ArticleFooter'
 import ChainLink from '../../components/SVG/ChainLink'
 import Checkmark from '../../components/SVG/Checkmark'
 import HeartEmpty from '../../components/SVG/HeartEmpty'
 import ArticleHead from '../../components/Articles/ArticleHead'
-import { ArticleStyle, TopBar, TopBarButton, TitleWrap, ArticleContent } from '../../components/Articles/ArticleStyles'
 import HeartFull from '../../components/SVG/HeartFull'
 import { getLikes } from '../../lib/articles/likes'
+
+import styles from '../../components/Articles/Article.module.css'
 
 interface ArticleWithLikes extends ArticleType {
   likes: number
@@ -36,9 +40,7 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }: { params: { slug: string } }) {
   const post = getPostBySlug(params.slug)
-  const content = await markdownToHtml(post.content || '')
-
-  const likes = await getLikes(params.slug)
+  const [likes, content] = await Promise.all([getLikes(params.slug), markdownToHtml(post.content || '')])
 
   const posts = getAllPosts()
   const currentIndex = posts.findIndex((p) => p.slug === params.slug)
@@ -60,6 +62,7 @@ export async function getStaticProps({ params }: { params: { slug: string } }) {
 }
 
 const ArticleSlug = ({ post, prevArticle, nextArticle }: Props) => {
+  const pageTransitionInitial = usePageTransitionInitial()
   const { title, content, dateCreated, slug, likes } = post
   const [copied, setCopied] = useState(false)
   const [liked, setLiked] = useState(false)
@@ -205,8 +208,14 @@ const ArticleSlug = ({ post, prevArticle, nextArticle }: Props) => {
     <>
       <ArticleHead post={post} prevArticle={prevArticle} nextArticle={nextArticle} />
 
-      <ArticleStyle variants={pageAnimation} initial="hidden" animate="show" exit="exit">
-        <TopBar>
+      <m.section
+        className={styles.article}
+        animate="show"
+        exit="exit"
+        initial={pageTransitionInitial}
+        variants={pageAnimation}
+      >
+        <div className={styles.topBar}>
           <Link href="/articles">
             <LeftArrow />
             All Articles
@@ -215,13 +224,14 @@ const ArticleSlug = ({ post, prevArticle, nextArticle }: Props) => {
           <div className="top-bar__right-side">
             <p className="date">{dateCreated}</p>
             <div className="top-bar__right-side__buttons">
-              <TopBarButton
-                onClick={copyUrl}
+              <m.button
+                className={styles.topBarButton}
+                animate={copied ? 'copied' : 'notCopied'}
                 aria-label="Copy URL"
                 title="Copy URL"
-                variants={{ notCopied: { width: 30 }, copied: { width: 106 } }}
-                animate={copied ? 'copied' : 'notCopied'}
                 transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                variants={{ notCopied: { width: 30 }, copied: { width: 106 } }}
+                onClick={copyUrl}
               >
                 {copied ? (
                   <>
@@ -230,23 +240,23 @@ const ArticleSlug = ({ post, prevArticle, nextArticle }: Props) => {
                 ) : (
                   <ChainLink />
                 )}
-              </TopBarButton>
-              <TopBarButton aria-label="Like" title="Like" onClick={handleLike}>
+              </m.button>
+              <m.button className={styles.topBarButton} aria-label="Like" title="Like" onClick={handleLike}>
                 {liked ? <HeartFull /> : <HeartEmpty />}
                 <span>{likeCount}</span>
-              </TopBarButton>
+              </m.button>
             </div>
           </div>
-        </TopBar>
+        </div>
 
-        <TitleWrap>
+        <div className={styles.titleWrap}>
           <h1 className="heading-gradient">{title}</h1>
-        </TitleWrap>
+        </div>
 
-        <ArticleContent ref={contentRef} dangerouslySetInnerHTML={{ __html: content }} />
+        <article className={styles.articleContent} ref={contentRef} dangerouslySetInnerHTML={{ __html: content }} />
 
         <ArticleFooter prevArticle={prevArticle} nextArticle={nextArticle} />
-      </ArticleStyle>
+      </m.section>
     </>
   )
 }

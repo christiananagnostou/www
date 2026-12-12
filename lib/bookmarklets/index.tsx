@@ -54,32 +54,26 @@ export const bookmarkletsData = [
   {
     id: 'baytally',
     title: 'BayTally',
-    description:
-      'Collects item prices from your eBay Purchase History across pages and shows totals with search + sorting.',
+    description: 'Search your eBay purchase history, total up item prices and export a CSV.',
     githubUrl: 'https://github.com/christiananagnostou/www/blob/master/public/scripts/baytally.js',
     icon: Receipt,
     code: /*js*/ `
       javascript:(function(){
-        var s = document.getElementById('baytally-script');
-        if (!s) {
-          s = document.createElement('script');
-          s.id = 'baytally-script';
-          s.src = '${BASE_URL}/scripts/baytally.js';
-          s.onload = function(){
-            if (window.BayTally) window.BayTally();
-          };
-          document.body.appendChild(s);
-        } else if (window.BayTally) {
-          window.BayTally();
-        }
+        if (window.BayTally) return window.BayTally();
+        if (document.getElementById('baytally-script')) return;
+        var s = document.createElement('script');
+        s.id = 'baytally-script';
+        s.src = '${BASE_URL}/scripts/baytally.js';
+        s.onerror = function(){ s.remove(); alert('BayTally could not load. Try again on eBay.'); };
+        document.body.appendChild(s);
       })();`,
     instructions: `
-      BayTally records item prices on your eBay Purchase History page and adds them up into a running total.
-      -
+      BayTally keeps a running total of item prices in US dollars. It does not include shipping or taxes.
+
       Notes:
       - Data persists in your browser until you click Clear in the modal.
       - If eBay uses full page reload pagination, click the bookmarklet again on each page (it will keep the same running list).
-      -
+
       Instructions:
       1. Open your eBay Purchase History page.
       2. Click the BayTally bookmarklet.

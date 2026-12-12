@@ -1,64 +1,59 @@
-import { motion } from 'framer-motion'
+import * as m from 'framer-motion/m'
 import Head from 'next/head'
 import type { GetStaticProps } from 'next/types'
-import styled from 'styled-components'
 
 import { pageAnimation } from '../components/animation'
+import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import Bio from '../components/Home/Bio'
-import FeaturedProjects from '../components/Home/FeaturedProjects'
+import LinkLedger from '../components/Home/LinkLedger'
 import RecentArt from '../components/Home/RecentArt'
 import RecentArticles from '../components/Home/RecentArticles'
-import StravaActivities from '../components/Home/StravaActivities'
-import SocialLinks from '../components/SocialLinks'
-import type { ArticleType } from '../lib/articles'
-import { getAllPosts } from '../lib/articles'
-import { BASE_URL } from '../lib/constants'
-import { type StravaActivity, getStravaActivities, refreshAccessToken } from '../lib/strava'
+import FitnessActivities from '../components/Home/FitnessActivities'
+import { SITE_ORIGIN } from '../lib/constants'
+import { getHomeContent, HOME_REVALIDATE_SECONDS } from '../lib/home/content'
 import { getHomeStructuredData } from '../lib/structured/home'
 
-interface Props {
-  posts: ArticleType[]
-  stravaActivities: StravaActivity[]
-}
+import styles from '../styles/pages/Home.module.css'
 
-export const getStaticProps: GetStaticProps = async () => {
-  const posts = getAllPosts()
-  await refreshAccessToken()
-  const allStravaActivities = await getStravaActivities()
-  const filteredActivities = allStravaActivities.filter((activity) =>
-    ['Run', 'Ride', 'VirtualRide', 'Zwift', 'Swim'].includes(activity.type)
-  )
+type Props = Awaited<ReturnType<typeof getHomeContent>>
 
-  return {
-    props: { posts, stravaActivities: filteredActivities },
-    revalidate: 60 * 60 * 12, // 12 hours
-  }
-}
+export const getStaticProps: GetStaticProps<Props> = async () => ({
+  props: await getHomeContent(),
+  revalidate: HOME_REVALIDATE_SECONDS,
+})
 
-const Home = ({ posts, stravaActivities }: Props) => {
+const shareImage = `${SITE_ORIGIN}/A-square.png`
+
+const Home = ({ posts, fitnessActivities }: Props) => {
+  const pageTransitionInitial = usePageTransitionInitial()
+
   return (
     <>
       <Head>
         <title>Christian Anagnostou</title>
         <meta content="Christian Anagnostou's Web Portfolio" name="description" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
-        <link href={BASE_URL} rel="canonical" />
+        <link href={SITE_ORIGIN} rel="canonical" />
+        <link href="/index.md" rel="alternate" type="text/markdown" />
         <meta content="index, follow" name="robots" />
         <meta
-          content="software engineer, web developer, programmer, portfolio, articles, art, projects, Strava, Christian Anagnostou"
+          content="software engineer, web developer, programmer, portfolio, articles, art, projects, fitness, Christian Anagnostou"
           name="keywords"
         />
 
         {/* Open Graph */}
-        <meta content="website" property="og:type" />
-        <meta content="Christian Anagnostou" property="og:title" />
-        <meta content="Christian Anagnostou's Web Portfolio" property="og:description" />
-        <meta content={BASE_URL} property="og:url" />
+        <meta key="og:type" content="website" property="og:type" />
+        <meta key="og:title" content="Christian Anagnostou" property="og:title" />
+        <meta key="og:description" content="Christian Anagnostou's Web Portfolio" property="og:description" />
+        <meta key="og:url" content={SITE_ORIGIN} property="og:url" />
+        <meta property="og:image" content={shareImage} />
+        <meta property="og:image:alt" content="Christian Anagnostou’s monogram" />
 
         {/* Twitter Card */}
         <meta content="summary_large_image" name="twitter:card" />
         <meta content="Christian Anagnostou" name="twitter:title" />
         <meta content="Christian Anagnostou's Web Portfolio" name="twitter:description" />
+        <meta content={shareImage} name="twitter:image" />
 
         {/* Structured Data */}
         <script
@@ -67,70 +62,30 @@ const Home = ({ posts, stravaActivities }: Props) => {
         />
       </Head>
 
-      <Container animate="show" exit="exit" initial="hidden" variants={pageAnimation}>
-        <div className="page-inner-container">
+      <m.div
+        className={styles.container}
+        animate="show"
+        exit="exit"
+        initial={pageTransitionInitial}
+        variants={pageAnimation}
+      >
+        <div className={styles.pageInnerContainer}>
           <Bio />
 
-          <MiddleSection>
+          <section className={styles.middleSection}>
             <RecentArt />
             <RecentArticles posts={posts} />
-          </MiddleSection>
+          </section>
 
-          <StravaActivities activities={stravaActivities} />
+          <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
 
-          <FlexWrap>
-            <FeaturedProjects />
-            <SocialLinks />
-          </FlexWrap>
-
-          {/* <FlexWrap>
-            <LabLink />
-            <Signature />
-          </FlexWrap> */}
+          <LinkLedger />
 
           {/* <TVBar onBarFilled={setShowRevealBar} /> */}
         </div>
-      </Container>
+      </m.div>
     </>
   )
 }
 
 export default Home
-
-const Container = styled(motion.div)`
-  max-width: var(--max-w-screen);
-  min-height: calc(100vh - var(--nav-height));
-  margin: auto;
-  padding: 2rem 1rem 1rem;
-
-  .page-inner-container {
-    /* border: 1px solid var(--accent); */
-    /* background: var(--body-bg); */
-    /* padding: 1rem 1rem 1.5rem; */
-    display: flex;
-    flex-direction: column;
-    align-items: end;
-    gap: 1rem;
-    border-radius: 14px;
-    position: relative;
-  }
-`
-
-const FlexWrap = styled(motion.section)`
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  width: 100%;
-`
-
-const MiddleSection = styled.section`
-  display: flex;
-  width: 100%;
-  gap: 1rem;
-
-  @media screen and (max-width: 768px) {
-    flex-direction: column;
-  }
-`
