@@ -110,7 +110,7 @@
     color: inherit;
   }
   strong {
-    font-size: var(--type-display);
+    font-size: var(--type-heading);
     line-height: 1;
   }
 }
