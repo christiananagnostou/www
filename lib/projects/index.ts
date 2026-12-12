@@ -7,6 +7,10 @@ import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
 // Jukebox
 import JukeboxAlbums from '../../public/img/projects/jukebox/albums.webp'
 import JukeboxCopies from '../../public/img/projects/jukebox/copies.webp'
+import JukeboxPlayer from '../../public/img/projects/jukebox/player.webp'
+import JukeboxQueue from '../../public/img/projects/jukebox/queue.webp'
+import JukeboxTrackDetails from '../../public/img/projects/jukebox/track-details.webp'
+import JukeboxSmartPlaylist from '../../public/img/projects/jukebox/smart-playlist.webp'
 import JukeboxRemote from '../../public/img/projects/jukebox/remote-player.webp'
 // QwikDraw
 import QwikDesignHero from '../../public/img/projects/qwikdraw/design-hero.webp'
@@ -244,7 +248,7 @@ export const ProjectState: ProjectType[] = [
     title: 'Jukebox',
     date: 'Jun 2023',
     tags: ['personal'],
-    desktopImgs: [JukeboxAlbums, JukeboxCopies],
+    desktopImgs: [JukeboxAlbums, JukeboxCopies, JukeboxPlayer, JukeboxQueue, JukeboxTrackDetails, JukeboxSmartPlaylist],
     mobileImgs: [JukeboxRemote],
     externalLink: 'https://github.com/christiananagnostou/jukebox#development',
     externalLinkLabel: 'Build from source',
@@ -252,7 +256,7 @@ export const ProjectState: ProjectType[] = [
     slug: 'jukebox',
     themeColor: '#a8c1eb',
     summary:
-      'My music lives in folders on my computer and on a Jellyfin server. Jukebox is the desktop player I built so I can search both at once.',
+      'I wanted to hit a couple of keys and play a song without having to remember if it was on my Mac or my Jellyfin server. So naturally, I spent a few years building my own music player.',
     meta: [
       { label: 'Stack', value: 'Tauri / Qwik / Rust' },
       { label: 'Platform', value: 'macOS, Windows, Linux' },
@@ -260,19 +264,24 @@ export const ProjectState: ProjectType[] = [
     ],
     details: [
       {
-        title: 'One record, two copies',
+        title: 'Why is this in here twice?',
         description:
-          'When I have the same record on my computer and my Jellyfin server, I only want to see it once on the shelf. Copies lets me choose which one to play.',
+          'I made up the albums for these screenshots, but I do have a lot of duplicates. Take Breakwater. It’s in a folder on my Mac and on Jellyfin. I only want to see it once, so I tucked both versions under Copies.',
       },
       {
-        title: 'Picking the next song',
+        title: 'What’s up next?',
         description:
-          'I wanted choosing a song to feel like moving around a text editor. I can search both libraries from the keyboard, queue a track, and keep browsing without disturbing what’s playing.',
+          'Say I’m halfway through an album and I think of a song I want to hear. I want to queue it up, listen to it, and then go right back to the album where I left off.',
       },
       {
-        title: 'Away from the desk',
+        title: '“Oh, I forgot about this song”',
         description:
-          'My desktop serves a private web player I open on my phone over Tailscale. The phone has its own queue and remembers where I stopped. I can save local tracks for a ride without reception; Jellyfin tracks still need a connection.',
+          'I love when that happens. So I made a smart playlist for it. Give me the songs on my Mac that I’ve played at least 10 times and haven’t touched since the end of 2025. I can listen to the results while I’m still messing with the rules.',
+      },
+      {
+        title: 'Taking it with me',
+        description:
+          'I built a little web player that runs on my Mac. I open it on my phone over Tailscale. My phone has its own queue and remembers where I left off.',
       },
     ],
   },
