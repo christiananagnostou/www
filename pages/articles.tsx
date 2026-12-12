@@ -3,26 +3,28 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import type { GetStaticProps } from 'next/types'
-import styled from 'styled-components'
+
 import { fade, pageAnimation, staggerFade } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
-import { ButtonRow } from '../components/Shared/ButtonRow'
 import { Heading } from '../components/Shared/Heading'
-import type { ArticleType } from '../lib/articles'
-import { getAllPosts } from '../lib/articles'
-import { BASE_URL, X_HANDLE } from '../lib/constants'
-import { getArticlesListStructuredData } from '../lib/structured/articles'
+import { type ArticleSummary, getArticleSummaries } from '../lib/articles'
+import { X_HANDLE } from '../lib/constants'
+import {
+  articlesDescription,
+  articlesTitle,
+  articlesUrl,
+  getArticlesListStructuredData,
+} from '../lib/structured/articles'
 
-export const PageTitle = 'Articles | Christian Anagnostou'
-export const PageDescription = 'Explore articles on technology, innovative ideas, and inspiration.'
-const PageUrl = `${BASE_URL}/articles`
+import styles from '../styles/pages/Articles.module.css'
+import controls from '../components/Shared/ButtonRow.module.css'
 
 interface Props {
-  posts: ArticleType[]
+  posts: ArticleSummary[]
 }
 
 export const getStaticProps: GetStaticProps = () => {
-  const posts = getAllPosts()
+  const posts = getArticleSummaries()
   return { props: { posts } }
 }
 
@@ -36,37 +38,38 @@ const Articles = ({ posts }: Props) => {
     <>
       <Head>
         {/* Primary SEO */}
-        <title>{PageTitle}</title>
-        <meta content={PageDescription} name="description" />
+        <title>{articlesTitle}</title>
+        <meta content={articlesDescription} name="description" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
         <meta content="index, follow" name="robots" />
         <meta content="Christian Anagnostou" name="author" />
         <meta content="Christian Anagnostou" name="publisher" />
-        <meta content={PageDescription} name="keywords" />
-        <link href={PageUrl} rel="canonical" />
+        <meta content={articlesDescription} name="keywords" />
+        <link href={articlesUrl} rel="canonical" />
 
         {/* Open Graph / Facebook */}
-        <meta content={PageTitle} property="og:title" />
-        <meta content={PageDescription} property="og:description" />
-        <meta content={PageUrl} property="og:url" />
-        <meta content="website" property="og:type" />
-        {/* <meta property="og:image" content={`${BASE_URL}/og-image.jpg`} /> */}
+        <meta key="og:title" content={articlesTitle} property="og:title" />
+        <meta key="og:description" content={articlesDescription} property="og:description" />
+        <meta key="og:url" content={articlesUrl} property="og:url" />
+        <meta key="og:type" content="website" property="og:type" />
 
         {/* Twitter */}
         <meta content="summary_large_image" name="twitter:card" />
-        <meta content={PageTitle} name="twitter:title" />
-        <meta content={PageDescription} name="twitter:description" />
-        {/* <meta name="twitter:image" content={`${BASE_URL}/og-image.jpg`} /> */}
+        <meta content={articlesTitle} name="twitter:title" />
+        <meta content={articlesDescription} name="twitter:description" />
         <meta content={X_HANDLE} name="twitter:site" />
 
         {/* Structured Data */}
-        <script
-          dangerouslySetInnerHTML={getArticlesListStructuredData(posts, PageDescription, PageUrl)}
-          type="application/ld+json"
-        />
+        <script dangerouslySetInnerHTML={getArticlesListStructuredData(posts)} type="application/ld+json" />
       </Head>
 
-      <Container animate="show" exit="exit" initial={pageTransitionInitial} variants={pageAnimation}>
+      <m.section
+        className={styles.container}
+        animate="show"
+        exit="exit"
+        initial={pageTransitionInitial}
+        variants={pageAnimation}
+      >
         <Heading variants={fade}>
           <h1>Articles</h1>
           <p>
@@ -76,7 +79,7 @@ const Articles = ({ posts }: Props) => {
           </p>
         </Heading>
 
-        <ButtonRow>
+        <div className={controls.buttonRow}>
           {Array.from(new Set(posts.flatMap((post) => post.categories))).map((category) => (
             <button
               key={category}
@@ -90,101 +93,26 @@ const Articles = ({ posts }: Props) => {
               {category}
             </button>
           ))}
-        </ButtonRow>
+        </div>
 
-        <PostsContainer variants={staggerFade}>
+        <m.div className={styles.postsContainer} variants={staggerFade}>
           {posts
             .filter((post) => (queriedCategory ? post.categories?.includes(queriedCategory) : true))
             .map(({ title, dateCreated, slug, summary }) => (
-              <PostItem key={slug} variants={fade}>
+              <m.div className={styles.postItem} key={slug} variants={fade}>
                 <p className="date">{dateCreated}</p>
-                <Link className="inner-link" href={`/article/${slug}`}>
+                <Link className={styles.innerLink} href={`/article/${slug}`}>
                   <div className="content">
                     <h2 className="title">{title}</h2>
                     {summary ? <p className="summary">{summary}</p> : null}
                   </div>
                 </Link>
-              </PostItem>
+              </m.div>
             ))}
-        </PostsContainer>
-      </Container>
+        </m.div>
+      </m.section>
     </>
   )
 }
 
 export default Articles
-
-const Container = styled(m.section)`
-  overflow: hidden;
-  color: var(--text);
-  max-width: var(--max-w-screen);
-  padding: 0 1rem;
-  margin: 2rem auto;
-`
-
-const PostsContainer = styled(m.div)`
-  display: flex;
-  flex-direction: column;
-  place-content: center center;
-  margin: auto;
-  gap: 2.5rem;
-`
-
-const PostItem = styled(m.div)`
-  display: flex;
-  width: 100%;
-
-  .date {
-    font-size: 0.7rem;
-    font-weight: 300;
-    margin-top: 0.7rem;
-    min-width: 100px;
-  }
-
-  .inner-link {
-    display: block;
-    text-decoration: none;
-    transition: all 0.25s ease;
-    border-radius: var(--border-radius-sm);
-    padding: 0.5rem 1rem;
-    flex: 1;
-
-    &:hover {
-      background: #262626;
-    }
-
-    .content {
-      display: flex;
-      flex-direction: column;
-
-      h2 {
-        font-weight: 300;
-        width: fit-content;
-        font-size: 1rem;
-        color: #ffffff;
-      }
-
-      p {
-        font-size: 0.8rem;
-        margin: 0.5rem 0 0;
-        font-weight: 300;
-      }
-    }
-  }
-
-  @media screen and (width <= 500px) {
-    flex-direction: column-reverse;
-
-    .date {
-      margin-top: 0.25rem;
-    }
-
-    .inner-link {
-      padding: 0.25rem 0;
-
-      &:hover {
-        background: none;
-      }
-    }
-  }
-`

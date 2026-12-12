@@ -1,0 +1,81 @@
+.itemBarContainer {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+
+  user-select: none;
+
+  &:global(.hovered) {
+    background: rgb(0 0 0 / 10%);
+  }
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  border-radius: 4px;
+  min-height: 1.4em;
+  font-size: var(--type-caption);
+}
+
+.barLabel {
+  position: sticky;
+  left: 0;
+  width: 100%;
+  margin-left: 0.25rem;
+  /* stylelint-disable-next-line declaration-property-value-allowed-list -- The chart uses dark labels on its colored bars. */
+  color: #000000;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.startLabel {
+  position: absolute;
+  right: calc(100% + 0.3rem);
+  z-index: 15;
+  min-width: max-content;
+  opacity: 0.5;
+}
+
+.endLabel {
+  position: absolute;
+  left: calc(100% + 0.3rem);
+  z-index: 15;
+  min-width: max-content;
+  opacity: 0.5;
+}
+
+.tooltip {
+  position: absolute;
+  top: -0.5rem;
+  left: 50%;
+  z-index: 20;
+  padding: 0.25rem 0.5rem;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--dark-bg, rgba(30, 30, 30, 0.95));
+  border-radius: 0.25rem;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition: opacity 0.15s;
+
+  .bar:hover & {
+    opacity: 1;
+  }
+
+  &::after {
+    position: absolute;
+    bottom: -3px;
+    left: 50%;
+    border-left: 3px solid transparent;
+    border-right: 3px solid transparent;
+    border-top: 3px solid var(--dark-bg, rgba(30, 30, 30, 0.95));
+    content: '';
+    transform: translateX(-50%);
+  }
+}

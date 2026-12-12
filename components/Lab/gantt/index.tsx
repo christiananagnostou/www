@@ -8,24 +8,9 @@ import ItemBar from './ItemBar'
 import ItemTitle from './ItemTitle'
 import TodayCursor from './TodayCursor'
 import { getItemsChildrenMap, getItemsDateRange, getNumDaysShown } from './utils'
-
 import DragScrollContainer from '../../Shared/DragScrollContainer'
-import {
-  Chart,
-  GanttContainer,
-  Label,
-  LeftSide,
-  Legend,
-  LegendColor,
-  LegendItem,
-  Resizer,
-  RightSide,
-  ScrollToTodayBtn,
-  Title,
-  TopBar,
-  ZoomInput,
-  ZoomTitle,
-} from './styles'
+
+import styles from './Gantt.module.css'
 
 dayjs.extend(relativeTime)
 dayjs.extend(minMax)
@@ -41,6 +26,7 @@ export interface ItemProps {
 }
 
 interface GanttProps {
+  today: dayjs.Dayjs
   items: ItemProps[]
   defaultZoom: number
   chartTitle: string
@@ -49,10 +35,10 @@ interface GanttProps {
 
 export const RowHeight = 35
 
-const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
+const Gantt = ({ items, defaultZoom = 10, chartTitle, legend, today }: GanttProps) => {
   const [dateWidth, setDateWidth] = useState(defaultZoom)
 
-  const itemsDateRange = useMemo(() => getItemsDateRange(items), [items])
+  const itemsDateRange = useMemo(() => getItemsDateRange(items, today), [items, today])
   const numDaysShown = useMemo(() => getNumDaysShown(itemsDateRange), [itemsDateRange])
   const itemsChildrenMap = useMemo(() => getItemsChildrenMap(items), [items])
 
@@ -126,16 +112,17 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
   }, [])
 
   useEffect(() => {
-    scrollToDate(dayjs(), 'auto')
-  }, [scrollToDate])
+    if (!today.isUTC()) scrollToDate(today, 'auto')
+  }, [scrollToDate, today])
 
   return (
-    <GanttContainer>
-      <TopBar>
-        <Title>{chartTitle}</Title>
-        <Label>
-          <ZoomTitle>Zoom:</ZoomTitle>
-          <ZoomInput
+    <div className={styles.ganttContainer}>
+      <div className={styles.topBar}>
+        <p className={styles.title}>{chartTitle}</p>
+        <label className={styles.label}>
+          <span className={styles.zoomTitle}>Zoom:</span>
+          <input
+            className={styles.zoomInput}
             max="40"
             min="10"
             step="1"
@@ -143,14 +130,14 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
             value={dateWidth}
             onChange={(e) => setDateWidth(parseInt(e.target.value))}
           />
-        </Label>
-      </TopBar>
+        </label>
+      </div>
 
-      <Chart>
-        <LeftSide ref={leftSide}>
-          <ScrollToTodayBtn onClick={() => scrollToDate(dayjs(), 'smooth')}>
-            {dayjs().format('ddd, MMM D')}
-          </ScrollToTodayBtn>
+      <div className={styles.chart}>
+        <div className={styles.leftSide} ref={leftSide}>
+          <button className={styles.scrollToTodayBtn} onClick={() => scrollToDate(today, 'smooth')}>
+            {today.format('ddd, MMM D')}
+          </button>
 
           {itemsChildrenMap.get('root')?.map((item, i) => (
             <ItemTitle
@@ -163,15 +150,21 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
               scrollToDate={scrollToDate}
             />
           ))}
-        </LeftSide>
+        </div>
 
-        <Resizer ref={resizer} onMouseDown={handleResizeStart} onTouchStart={handleResizeStart} />
+        <div
+          className={styles.resizer}
+          ref={resizer}
+          onMouseDown={handleResizeStart}
+          onTouchStart={handleResizeStart}
+        />
 
-        <DragScrollContainer component={RightSide} hideScrollbars innerRef={rightSide}>
+        <DragScrollContainer className={styles.rightSide} hideScrollbars innerRef={rightSide}>
           <div style={{ width: dateWidth * numDaysShown, position: 'relative' }}>
-            <TodayCursor dateWidth={dateWidth} itemsDateRange={itemsDateRange} />
+            <TodayCursor dateWidth={dateWidth} itemsDateRange={itemsDateRange} today={today} />
 
             <DateBar
+              today={today}
               dateWidth={dateWidth}
               itemsDateRange={itemsDateRange}
               numDaysShown={numDaysShown}
@@ -180,6 +173,7 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
 
             {itemsChildrenMap.get('root')?.map((item) => (
               <ItemBar
+                today={today}
                 key={`${item.id}_bar`}
                 dateWidth={dateWidth}
                 handleRowMouseOver={handleRowMouseOver}
@@ -190,19 +184,19 @@ const Gantt = ({ items, defaultZoom = 10, chartTitle, legend }: GanttProps) => {
             ))}
           </div>
         </DragScrollContainer>
-      </Chart>
+      </div>
 
       {legend ? (
-        <Legend>
+        <div className={styles.legend}>
           {legend.map((symbol) => (
-            <LegendItem key={symbol.color}>
-              <LegendColor style={{ backgroundColor: symbol.color }} />
+            <div className={styles.legendItem} key={symbol.color}>
+              <span className={styles.legendColor} style={{ backgroundColor: symbol.color }} />
               {symbol.label}
-            </LegendItem>
+            </div>
           ))}
-        </Legend>
+        </div>
       ) : null}
-    </GanttContainer>
+    </div>
   )
 }
 

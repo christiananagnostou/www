@@ -1,0 +1,68 @@
+.giantsSlotContainer {
+  position: relative;
+  font-weight: bold;
+}
+
+.slot {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.textSlot {
+  position: relative;
+  display: block;
+}
+
+.svgSlot {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: block;
+  height: 70%;
+  svg {
+    height: 100%;
+    width: 100%;
+    /* stylelint-disable-next-line declaration-property-value-allowed-list -- Giants logo ink, not text. */
+    color: #fd5a1e;
+  }
+}
+
+.description {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  margin: auto;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--border-radius-md);
+  background: var(--dark-bg);
+  text-align: left;
+
+  em {
+    font-family: 'Georgia', serif;
+    letter-spacing: 0.03em;
+  }
+
+  h1 {
+    margin: 0 0 0.75rem;
+    font-weight: inherit;
+    font-size: inherit;
+  }
+
+  hr {
+    margin: 0 0 1rem;
+    border: none;
+    border-top: 1px solid var(--accent);
+  }
+
+  p {
+    margin: 0 0 1rem;
+
+    &:last-of-type {
+      margin: 0;
+    }
+  }
+}

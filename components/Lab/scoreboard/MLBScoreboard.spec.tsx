@@ -1,12 +1,13 @@
+// @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { fetchSchedule, fetchTeams } from '../../../lib/mlb/api'
 import type { ScheduleGame, TeamInfo } from '../../../lib/mlb/types'
 
 import MLBScoreboard from './MLBScoreboard'
 
 vi.mock('../../../lib/mlb/api', () => ({
-  fetchLineScore: vi.fn().mockResolvedValue(null),
   fetchLiveSchedule: vi.fn().mockResolvedValue([]),
   fetchSchedule: vi.fn().mockResolvedValue([]),
   fetchTeams: vi.fn().mockResolvedValue([]),
@@ -42,9 +43,11 @@ afterEach(cleanup)
 
 describe('MLBScoreboard', () => {
   it('keeps a ribbon game selected when another game is live', async () => {
-    render(<MLBScoreboard defaultTeam={137} initialGames={games} initialTeams={teams} hasInitialSchedule />)
+    vi.mocked(fetchTeams).mockResolvedValue(teams)
+    vi.mocked(fetchSchedule).mockResolvedValue(games)
+    render(<MLBScoreboard />)
 
-    const ribbon = screen.getByRole('navigation', { name: 'Games' })
+    const ribbon = await screen.findByRole('navigation', { name: 'Games' })
     const gameButtons = within(ribbon).getAllByRole('button')
 
     expect(gameButtons[1].getAttribute('aria-pressed')).toBe('true')
@@ -54,4 +57,31 @@ describe('MLBScoreboard', () => {
     await waitFor(() => expect(gameButtons[0].getAttribute('aria-pressed')).toBe('true'))
     expect(gameButtons[1].getAttribute('aria-pressed')).toBe('false')
   })
+})
+
+it('finds a club by abbreviation and ignores an invalid search', async () => {
+  vi.mocked(fetchTeams).mockResolvedValue(teams)
+  vi.mocked(fetchSchedule).mockResolvedValue([])
+  render(<MLBScoreboard />)
+  const input = await screen.findByLabelText('Search MLB teams')
+  fireEvent.change(input, { target: { value: 'missing' } })
+  fireEvent.submit(screen.getByRole('search'))
+  expect(screen.getByRole('alert').textContent).toContain('No team')
+  fireEvent.change(input, { target: { value: 'ATH' } })
+  fireEvent.keyDown(input, { key: 'Enter' })
+  expect(await screen.findByText(/No games for Athletics/)).toBeTruthy()
+  expect(vi.mocked(fetchSchedule).mock.lastCall?.[0]).toBe(133)
+})
+
+it('offers a historical week in the offseason and recovers from a failed schedule', async () => {
+  vi.mocked(fetchTeams).mockResolvedValue(teams)
+  vi.mocked(fetchSchedule)
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValueOnce([])
+    .mockResolvedValue(games.slice(0, 1))
+  render(<MLBScoreboard />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+  fireEvent.click(await screen.findByRole('button', { name: /See games from September/ }))
+  expect(await screen.findByRole('navigation', { name: 'Games' })).toBeTruthy()
+  expect(vi.mocked(fetchSchedule).mock.lastCall?.[1]?.referenceDate?.getUTCMonth()).toBe(8)
 })

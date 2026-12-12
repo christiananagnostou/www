@@ -1,16 +1,17 @@
 import dayjs from 'dayjs'
-import { DateBarContainer, DateButton, DateLabel, DaySpan } from './styles'
+
+import styles from './DateBar.module.css'
 
 interface DatesProps {
+  today: dayjs.Dayjs
   itemsDateRange: { lastDate: dayjs.Dayjs }
   numDaysShown: number
   dateWidth: number
   scrollToDate: (date: string, behavior: ScrollBehavior) => void
 }
 
-const Today = dayjs().format('YYYY-MMM-D')
-
-const DateBar = ({ itemsDateRange, numDaysShown, dateWidth, scrollToDate }: DatesProps) => {
+const DateBar = ({ itemsDateRange, numDaysShown, dateWidth, scrollToDate, today }: DatesProps) => {
+  const todayKey = today.format('YYYY-MMM-D')
   const getOpacity = (day: string) => {
     let interval = 2 // Number of days until another date is shown on low zoom
     if (dateWidth > 24) {
@@ -20,7 +21,7 @@ const DateBar = ({ itemsDateRange, numDaysShown, dateWidth, scrollToDate }: Date
       interval = 4
     }
 
-    const currentDate = dayjs().date()
+    const currentDate = today.date()
 
     if ((parseInt(day, 10) + (interval - (currentDate % interval))) % interval !== 0) return 0
     return 1
@@ -32,24 +33,30 @@ const DateBar = ({ itemsDateRange, numDaysShown, dateWidth, scrollToDate }: Date
   ).toReversed()
 
   return (
-    <DateBarContainer>
+    <div className={styles.dateBarContainer}>
       {dates.map((date) => {
         const [_, month, day] = date.split('-')
-        const isToday = Today === date
+        const isToday = todayKey === date
 
         return (
-          <DateButton key={date} dateWidth={dateWidth} id={date} onClick={() => scrollToDate(date, 'smooth')}>
-            <DateLabel dateWidth={dateWidth}>
+          <button
+            style={{ width: dateWidth }}
+            className={styles.dateButton}
+            key={date}
+            id={date}
+            onClick={() => scrollToDate(date, 'smooth')}
+          >
+            <div className={styles.dateLabel}>
               {day === '1' && <span>{month}</span>}
 
-              <DaySpan isToday={isToday} opacity={getOpacity(day)}>
+              <span style={{ opacity: getOpacity(day) }} data-today={isToday || undefined} className={styles.daySpan}>
                 {day}
-              </DaySpan>
-            </DateLabel>
-          </DateButton>
+              </span>
+            </div>
+          </button>
         )
       })}
-    </DateBarContainer>
+    </div>
   )
 }
 

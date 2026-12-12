@@ -11,6 +11,7 @@ interface TeamReference {
 
 interface GameTeam {
   score?: number
+  leagueRecord?: { wins: number; losses: number }
   team: TeamReference
 }
 

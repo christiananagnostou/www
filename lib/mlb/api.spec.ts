@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { fetchLineScore, fetchLiveSchedule, fetchSchedule } from './api'
+import { fetchLiveSchedule, fetchSchedule } from './api'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -26,7 +26,7 @@ describe('MLB Stats API', () => {
   it('throws a useful error for unsuccessful responses', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
 
-    await expect(fetchLineScore(123)).rejects.toThrow('status 503')
+    await expect(fetchSchedule(137)).rejects.toThrow('status 503')
   })
 
   it('fetches a two-day league schedule so UTC rollover does not hide live games', async () => {

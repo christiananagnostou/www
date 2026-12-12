@@ -1,4 +1,4 @@
-import type { LineScore, ScheduleGame, TeamInfo } from './types'
+import type { ScheduleGame, TeamInfo } from './types'
 
 const API_BASE_URL = 'https://statsapi.mlb.com/api/v1'
 const SCHEDULE_WINDOW_DAYS = 7
@@ -14,7 +14,8 @@ interface ScheduleResponse {
 let teamsRequest: Promise<TeamInfo[]> | null = null
 
 async function fetchJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal })
+  const timeout = AbortSignal.timeout(10_000)
+  const response = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
 
   if (!response.ok) {
     throw new Error(`MLB Stats API request failed with status ${response.status}`)
@@ -73,10 +74,6 @@ export async function fetchLiveSchedule(
   const { dates } = await fetchJson<ScheduleResponse>(`${API_BASE_URL}/schedule?${params}`, options.signal)
 
   return dates.flatMap(({ games }) => games)
-}
-
-export function fetchLineScore(gamePk: number, signal?: AbortSignal): Promise<LineScore> {
-  return fetchJson<LineScore>(`${API_BASE_URL}/game/${gamePk}/linescore`, signal)
 }
 
 function shiftDate(date: Date, days: number) {

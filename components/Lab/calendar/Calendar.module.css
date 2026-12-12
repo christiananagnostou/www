@@ -1,0 +1,263 @@
+.calendar {
+  --border-color: var(--accent);
+  --bg: var(--body-bg);
+  --row-grid: 3rem 1fr;
+  --blue: #1b72e8;
+  --red: #fe2968;
+  --resize-bar-bg: var(--bg);
+  --daily-event-text-color: #cccccc;
+  --time-bar-width: 3.75rem;
+  position: relative;
+  width: 100%;
+
+  max-width: max(calc(50% - 0.5rem), min(100%, 18rem));
+  container-type: inline-size;
+  margin: auto;
+
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg);
+  user-select: none;
+  overflow: hidden;
+
+  @media (width <= 768px) {
+    max-width: 100%;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--time-bar-width) - 1px);
+    z-index: 1;
+    display: block;
+    width: 1px;
+    height: calc(500px + 15px);
+    background: var(--border-color);
+  }
+}
+
+.stickyHeader {
+  display: grid;
+  align-items: end;
+  grid-template-columns: 3rem auto minmax(0, 1fr);
+  border-bottom: 1px solid var(--border-color);
+
+  @container (width < 16em) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    .timezone,
+    .dateWrap,
+    .eventDetail {
+      padding-inline: 0.25rem;
+    }
+  }
+}
+
+.eventDetail {
+  align-self: center;
+  padding-inline: 0.5rem;
+  font-size: var(--type-caption);
+  line-height: 1.3;
+  text-align: end;
+  text-wrap: balance;
+}
+
+.timezone {
+  position: relative;
+  padding-bottom: 0.25rem;
+  font-size: var(--type-caption);
+  text-align: center;
+}
+
+.dateWrap {
+  display: grid;
+  width: min-content;
+  padding: 0.25rem 1.25rem;
+  place-items: center;
+}
+
+.currentDay {
+  margin-bottom: 2px;
+  font-weight: 600;
+  font-size: var(--type-caption);
+  color: var(--blue);
+  text-transform: uppercase;
+}
+
+.currentDate {
+  display: grid;
+  min-width: 2em;
+  min-height: 2em;
+  border-radius: 100%;
+  background: var(--blue);
+  font-size: var(--type-body);
+  color: var(--text-contrast);
+  place-items: center;
+}
+
+.hourListWrap {
+  /* A quarter-hour slot must be able to contain its caption, even with larger reader fonts. */
+  --hour-bar-height: max(60px, 4.5rem);
+  position: relative;
+  height: 500px;
+  overflow-y: auto;
+  scroll-padding-top: 50%;
+
+  @container (width < 14em) {
+    --hour-bar-height: 9rem;
+    /* The taller slot can put Delete below the label instead of taking space from its start time. */
+    --event-action-top: 1.3em;
+    --event-action-space: 0px;
+  }
+}
+
+.hourBar {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--row-grid);
+  max-width: 100%;
+  height: var(--hour-bar-height);
+  &:not(:last-child)::after {
+    content: '';
+    width: 100%;
+    border-bottom: 1px solid var(--border-color);
+  }
+}
+
+.hourBarTime {
+  position: relative;
+  display: block;
+  padding-left: 0.5rem;
+  font-size: var(--type-caption);
+  line-height: 1;
+  user-select: none;
+  transform: translateY(-50%);
+}
+
+.eventWrap {
+  position: relative;
+  left: var(--time-bar-width);
+  width: calc(100% - var(--time-bar-width));
+}
+
+.dailyEventContainer {
+  position: absolute;
+  z-index: 1;
+  border-radius: 4px;
+  background: var(--red);
+  font-size: var(--type-caption);
+  font-weight: bold;
+  color: var(--daily-event-text-color);
+  transition:
+    top 50ms ease-in-out,
+    height 50ms ease-in-out,
+    width 150ms ease-in-out,
+    left 150ms ease-in-out;
+
+  &:has([aria-pressed='true']) {
+    z-index: 4;
+    box-shadow: 0 0 0 1px var(--border-color);
+  }
+}
+
+.eventButton {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0 0.25em;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    padding-inline-end: calc(var(--event-action-space, 14px) + 0.25em);
+  }
+
+  &:disabled {
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
+}
+
+.eventTime {
+  /* If the rest of the range won't fit alongside the start, move it wholly off the visible line. */
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  align-self: stretch;
+  height: 1.3em;
+  overflow: hidden;
+  line-height: 1.3;
+
+  > span {
+    flex: none;
+    white-space: pre;
+  }
+
+  > :first-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.deleteButton {
+  position: absolute;
+  top: var(--event-action-top, 0);
+  right: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.2s ease-in-out;
+
+  &:hover {
+    opacity: 0.5;
+  }
+}
+
+.resizeBar {
+  --height: 6px;
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: block;
+  width: 40px;
+  height: var(--height);
+  margin: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--resize-bar-bg);
+  cursor: ns-resize;
+}
+
+.currentTimeBar {
+  position: absolute;
+  left: var(--time-bar-width);
+  z-index: 2;
+  width: calc(100% - var(--time-bar-width));
+  height: 2px;
+  background: var(--red);
+  pointer-events: none;
+  &::after {
+    content: '';
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: 10px;
+    background: var(--red);
+    transform: translate(-50%, calc(-50% + 1px));
+  }
+}

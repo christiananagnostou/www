@@ -1,0 +1,13 @@
+.heading {
+  margin-bottom: 3.5rem;
+
+  h1 {
+    font-weight: normal;
+    text-align: left;
+  }
+
+  > p {
+    padding-top: 1.5rem;
+    color: var(--text-muted);
+  }
+}

@@ -5,8 +5,8 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 ## Project Snapshot
 
 - Next.js (pages router) + React 19 + TypeScript.
-- Styling uses `styled-components` (plus Framer Motion in UI).
-- Tests run with Vitest and JSDOM.
+- Styles are static CSS Modules; Framer Motion coordinates page and UI transitions.
+- Tests run with Vitest in Node by default; DOM tests opt into JSDOM.
 - Linting uses `oxlint` for JS/TS and `stylelint` for styles.
 
 ## Repo Layout
@@ -24,8 +24,9 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 
 ## Environment Variables
 
-- Strava integration uses `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`, `STRAVA_REFRESH_TOKEN`, `STRAVA_REDIRECT_URI`.
-- Redis uses `REDIS_URL` for server-side likes storage.
+- Fitness sync uses `INTERVALS_ICU_API_KEY` and `CRON_SECRET`.
+- Site metadata uses `NEXT_PUBLIC_BASE_URL`; the contact form uses the three `NEXT_PUBLIC_EMAILJS_*` variables.
+- Redis uses `REDIS_URL` for fitness storage and server-side likes.
 - Keep secrets out of the repo; prefer `.env.local`.
 
 ## Dev / Build / Start
@@ -37,7 +38,7 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 ## Linting & Formatting
 
 - JS/TS lint: `npm run lint`
-- CSS/styled-components lint: `npm run lint:css`
+- CSS lint: `npm run lint:css`
 - Format with Oxfmt: `npm run format`
 - Format check: `npm run format:check`
 
@@ -51,7 +52,7 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 
 ## Test Conventions
 
-- Vitest + JSDOM (`vitest.config.mts`).
+- Use Node for logic and server tests. Add `// @vitest-environment jsdom` at the top of a test file that needs the DOM.
 - Tests live next to code, usually `*.spec.ts`.
 - Favor explicit fixtures and clear expectation blocks.
 
@@ -101,15 +102,27 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 - Ensure interactive elements are keyboard accessible.
 - Maintain heading hierarchy when adding new sections.
 
-## Styled Components & CSS
+## CSS
 
-- Styled components live at the bottom of component files.
+### Typography
+
+- Most text needs no declaration. Body copy, page intros, and article prose inherit `--type-body`. Paragraphs use `--leading-copy` by default; long-form prose uses `--leading-reading`. Inline spans inherit weight; use `strong` for emphasis.
+- Use `--type-secondary` for summaries and controls, `--type-caption` for dates, metadata, and diagram labels, and `--type-heading` for standard page headings. Reuse `Heading` on index pages.
+- Reserve `--type-title` for editorial titles/section headings and `--type-display` for all project heroes, including split layouts. Editable fields use `--type-field` to avoid iPhone focus zoom.
+- The scale lives in `styles/globals.css`. For example, use `font-size: var(--type-secondary)`, not a local rem value, a breakpoint override, or an inline JSX size. Stylelint enforces the published roles. SVG artwork may use its own drawing coordinates.
+- Text color normally inherits. Use `--text` for body copy, `--text-muted` for page subtitles and metadata, and `--text-strong` for headings or emphasis. Reserve `--text-contrast` for high-contrast controls and overlays, and `--text-error` for errors. Style the direct subtitle in `Heading`, not every paragraph after an `h1`.
+- Define shared text roles only in `styles/globals.css`. Project accents, charts, SVG artwork, and syntax highlighting keep their own palettes; don't add a global role for a one-off color.
+
+### Stylesheets
+
+- Colocate component styles in `.module.css`; route styles live in `styles/pages/`. Global tokens and resets belong in `styles/globals.css`.
+- Use data attributes for finite states and inline styles or CSS custom properties for values computed at runtime.
 - Use nested selectors sparingly; keep specificity low.
 - Prefer CSS variables already defined (e.g., `var(--accent)`).
 - `stylelint` rules enforce:
   - No named colors; prefer hex.
   - Long hex format (e.g., `#ffffff`).
-  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `vw`, `vh`, `deg`.
+  - Only these units: `px`, `%`, `s`, `ms`, `fr`, `rem`, `em`, `ch`, `vw`, `vh`, `cqw`, `deg`.
   - No unknown properties/selectors.
 
 ## Naming
@@ -129,7 +142,7 @@ This guide orients agentic coders working in this repo. Keep it concise, follow 
 ## Data & Utilities
 
 - Structured data helpers live in `lib/structured/`.
-- Strava helpers live in `lib/strava/` and may call external APIs.
+- Fitness sync and storage helpers live in `lib/fitness/`.
 - Keep helper functions pure where possible.
 
 ## Tests and Fixtures

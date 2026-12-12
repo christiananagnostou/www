@@ -1,0 +1,25 @@
+.titleButton {
+  display: flex;
+  align-items: center;
+  width: 100%;
+
+  padding-right: 0.25rem;
+
+  border: none;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+
+  &:global(.hovered) {
+    background: rgb(0 0 0 / 10%);
+  }
+}
+
+.titleSpan {
+  padding-left: 0.25rem;
+  font-weight: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}

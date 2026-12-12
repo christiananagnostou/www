@@ -69,6 +69,7 @@ const TEAM_ABBREVIATIONS: Record<number, string> = {
 export function resolveTeamId(identifier: string | number, teams: TeamInfo[]): number | null {
   const normalizedIdentifier = String(identifier).trim().toLowerCase()
 
+  if (!normalizedIdentifier) return null
   if (/^\d+$/.test(normalizedIdentifier)) {
     const teamId = Number(normalizedIdentifier)
     return teams.some(({ id }) => id === teamId) ? teamId : null
@@ -112,22 +113,4 @@ export function getTeamAbbreviation(teamId: number, name: string) {
     .join('')
     .slice(0, 3)
     .toUpperCase()
-}
-
-export function rgba(hex: string, alpha: number) {
-  const red = Number.parseInt(hex.slice(1, 3), 16)
-  const green = Number.parseInt(hex.slice(3, 5), 16)
-  const blue = Number.parseInt(hex.slice(5, 7), 16)
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
-}
-
-export function createGradient(from: string, to: string, fromAlpha: number, toAlpha: number) {
-  return `linear-gradient(135deg, ${rgba(from, fromAlpha)} 0%, ${rgba(to, toAlpha)} 100%)`
-}
-
-export function createGameGradient(awayColor: string, homeColor: string) {
-  return `${createGradient(awayColor, homeColor, 0.45, 0.45)}, linear-gradient(45deg, ${rgba(
-    awayColor,
-    0.45
-  )} 10%, ${rgba(homeColor, 0.45)} 100%)`
 }

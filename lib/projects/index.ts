@@ -1,9 +1,17 @@
 import type { StaticImageData } from 'next/image'
+
+import type { ProjectCategory } from './categories'
+// ImgPress
+import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
+import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
 // Jukebox
-import JukeboxArtists from '../../public/img/projects/jukebox/artists.webp'
-import JukeboxCollage from '../../public/img/projects/jukebox/collage.webp'
-import JukeboxLibrary from '../../public/img/projects/jukebox/library.webp'
-import JukeboxShortcuts from '../../public/img/projects/jukebox/shortcuts.webp'
+import JukeboxAlbums from '../../public/img/projects/jukebox/albums.webp'
+import JukeboxCopies from '../../public/img/projects/jukebox/copies.webp'
+import JukeboxPlayer from '../../public/img/projects/jukebox/player.webp'
+import JukeboxQueue from '../../public/img/projects/jukebox/queue.webp'
+import JukeboxTrackDetails from '../../public/img/projects/jukebox/track-details.webp'
+import JukeboxSmartPlaylist from '../../public/img/projects/jukebox/smart-playlist.webp'
+import JukeboxRemote from '../../public/img/projects/jukebox/remote-player.webp'
 // QwikDraw
 import QwikDesignHero from '../../public/img/projects/qwikdraw/design-hero.webp'
 // Electriq Dashboard
@@ -28,10 +36,9 @@ import SentfillWheel from '../../public/img/projects/scentfill/wheel.webp'
 import ElectriqHeroMain from '../../public/img/projects/electriq-home/hero-main.png'
 import ElectriqWebsite from '../../public/img/projects/electriq-home/homepage-composed.webp'
 // Lift Club
-import LiftClubMain from '../../public/img/projects/liftclub/liftclub-main.jpeg'
-import LiftClubPurpose from '../../public/img/projects/liftclub/liftclub-purpose.png'
-import LiftClubUserProfile from '../../public/img/projects/liftclub/user-profile.png'
-import LiftClubLog from '../../public/img/projects/liftclub/workout-log-2.png'
+import LiftClubMain from '../../public/img/projects/liftclub/hero.webp'
+import LiftClubCommunity from '../../public/img/projects/liftclub/community.webp'
+import LiftClubProgress from '../../public/img/projects/liftclub/progress.webp'
 // Photo Shop
 import PhotoDesktop1 from '../../public/img/projects/awildchristian/desktop1.jpg'
 import PhotoDesktop2 from '../../public/img/projects/awildchristian/desktop2.jpg'
@@ -70,8 +77,9 @@ const SKILLBOX_VISIBLE_SKILLS = [...SKILLBOX_GIT_SKILLS, SKILLBOX_URL_SKILL] as 
 
 export interface ProjectType {
   title: string
+  themeColor: `#${string}`
   date: string
-  tags: string[]
+  tags: ProjectCategory[]
   desktopImgs: StaticImageData[]
   mobileImgs: StaticImageData[]
   externalLink?: string
@@ -95,6 +103,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'npm',
     github: 'https://github.com/ChristianAnagnostou/skillbox',
     slug: 'skillbox',
+    themeColor: '#cf895d',
     summary: 'Local-first, agent-agnostic skills manager for AI coding agents',
     meta: [
       { label: 'Stack', value: 'TypeScript CLI' },
@@ -174,13 +183,14 @@ export const ProjectState: ProjectType[] = [
     title: 'ImgPress',
     date: 'Nov 2025',
     tags: ['personal', 'open-source'],
-    desktopImgs: [],
+    desktopImgs: [ImgPressPanel, ImgPressResult],
     mobileImgs: [],
     externalLink: 'https://github.com/ChristianAnagnostou/imgpress#readme',
     externalLinkLabel: 'Readme',
     github: 'https://github.com/ChristianAnagnostou/imgpress',
     slug: 'imgpress',
-    summary: 'Lightweight macOS menu bar app for batch image conversion and optimization',
+    themeColor: '#46bfa4',
+    summary: 'A little Mac menu bar app I built to get a folder of photos ready to share without opening an editor.',
     meta: [
       { label: 'Stack', value: 'Swift / SwiftUI' },
       { label: 'Platform', value: 'macOS menu bar' },
@@ -188,19 +198,14 @@ export const ProjectState: ProjectType[] = [
     ],
     details: [
       {
-        title: 'Purpose',
+        title: 'Three photos from the Bay',
         description:
-          'ImgPress is a native menu bar utility for dragging in images or folders, choosing output formats, and running repeatable conversion workflows without opening a heavier editor.',
+          'I ran these three gallery photos through Shareable JPEG at 50% dimensions. Pick a photo to see its original and export side by side.',
       },
       {
-        title: 'Features',
+        title: 'Why show the sizes?',
         description:
-          'It supports JPEG, PNG, WebP, AVIF, and RAW inputs, with batch processing, conversion progress, size comparisons, pause/resume controls, quick presets, and custom saved presets.',
-      },
-      {
-        title: 'Implementation',
-        description:
-          "Built with Swift, SwiftUI, and Apple's ImageIO framework for a macOS-first workflow that stays close to the platform instead of wrapping a web app.",
+          'At full dimensions, the same preset actually made these JPEGs bigger. That’s why I like having the result right in the panel: I can see what changed before I reach for the files in Finder.',
       },
     ],
   },
@@ -214,6 +219,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'npm',
     github: 'https://github.com/ChristianAnagnostou/knip-html-reporter',
     slug: 'knip-html-reporter',
+    themeColor: '#a893d1',
     summary: 'Interactive HTML reporter that turns Knip output into navigable cleanup reports',
     meta: [
       { label: 'Stack', value: 'TypeScript' },
@@ -242,38 +248,40 @@ export const ProjectState: ProjectType[] = [
     title: 'Jukebox',
     date: 'Jun 2023',
     tags: ['personal'],
-    desktopImgs: [JukeboxCollage, JukeboxLibrary, JukeboxArtists, JukeboxShortcuts],
-    mobileImgs: [],
-    externalLink: 'https://github.com/christiananagnostou/jukebox/releases',
-    externalLinkLabel: 'Releases',
-    github: 'https://github.com/ChristianAnagnostou/jukebox',
+    desktopImgs: [JukeboxAlbums, JukeboxCopies, JukeboxPlayer, JukeboxQueue, JukeboxTrackDetails, JukeboxSmartPlaylist],
+    mobileImgs: [JukeboxRemote],
+    externalLink: 'https://github.com/christiananagnostou/jukebox#development',
+    externalLinkLabel: 'Build from source',
+    github: 'https://github.com/christiananagnostou/jukebox',
     slug: 'jukebox',
-    summary: 'Keyboard-centric desktop music player made with Tauri + Qwik',
+    themeColor: '#a8c1eb',
+    summary:
+      'Jukebox brings the music on your computer and your Jellyfin server into one desktop player. You can search both at once, so you only have to remember the song, not where you put it.',
     meta: [
       { label: 'Stack', value: 'Tauri / Qwik / Rust' },
       { label: 'Platform', value: 'macOS, Windows, Linux' },
-      { label: 'Focus', value: 'Local music libraries' },
+      { label: 'Focus', value: 'Local and Jellyfin music libraries' },
     ],
     details: [
       {
-        title: 'Purpose',
+        title: 'One album, two copies',
         description:
-          'Jukebox is a desktop music player for managing and playing local digital music collections without giving up the keyboard-first feel of a developer tool.',
+          'Take Breakwater, one of the fictional albums in this library. It’s on the computer and on Jellyfin, but it only gets one spot on the shelf. Open Copies to pick which version to play.',
       },
       {
-        title: 'Library',
+        title: 'What’s up next?',
         description:
-          'The app supports bulk music import, dedicated library views for tracks, artists, and albums, and advanced search so larger collections stay browsable.',
+          'You’re halfway through an album when another song pops into your head. Queue it up. Once it’s over, Jukebox picks up where you left off on the album.',
       },
       {
-        title: 'Controls',
+        title: '“Oh, I forgot about this song”',
         description:
-          'Keyboard shortcuts are a core part of the interaction model, making common playback and navigation flows fast without relying on pointer-heavy UI.',
+          'Old favorites is a smart playlist for songs you used to play on repeat. It finds tracks on your computer with at least 10 plays and none since the end of 2025. You can listen to the results while you tweak the rules.',
       },
       {
-        title: 'Shell',
+        title: 'On your phone',
         description:
-          'Built with Tauri, Qwik, TypeScript, and Rust to keep the desktop wrapper lightweight while still using a web UI for the music library experience.',
+          'The web player shown here runs on your computer. Open it on your phone over Tailscale and you get a separate queue that remembers where you left off.',
       },
     ],
   },
@@ -286,6 +294,7 @@ export const ProjectState: ProjectType[] = [
     externalLink: 'https://qwikdraw.app/',
     github: 'https://github.com/ChristianAnagnostou/qwikdraw',
     slug: 'qwikdraw',
+    themeColor: '#aba6a1',
     summary: 'A simple web-based design canvas built using the Qwik framework',
     meta: [
       { label: 'Stack', value: 'Qwik / TypeScript' },
@@ -319,6 +328,7 @@ export const ProjectState: ProjectType[] = [
     mobileImgs: [Calendar],
     externalLink: 'https://electriq.app/',
     slug: 'electriq-app',
+    themeColor: '#527ba8',
     summary: 'Visualize and manage Linear projects with timelines, kanbans, calendars, and much more',
     meta: [
       { label: 'Stack', value: 'React app' },
@@ -349,6 +359,7 @@ export const ProjectState: ProjectType[] = [
     mobileImgs: [],
     externalLink: 'https://soylent.com/',
     slug: 'soylent',
+    themeColor: '#74966b',
     summary: "A polished ecommerce storefront for Soylent's complete nutrition lineup",
     meta: [
       { label: 'Platform', value: 'Shopify storefront' },
@@ -381,6 +392,7 @@ export const ProjectState: ProjectType[] = [
     mobileImgs: [SentfillPDPMobile, ScentfillCarouselMobile, SentfillScents],
     externalLink: 'https://scentfill.com/',
     slug: 'scentfill',
+    themeColor: '#9cad47',
     summary:
       'A fragrance-focused storefront for browsing scents, subscribing to refills, and shopping Scentfill products',
     meta: [
@@ -414,6 +426,7 @@ export const ProjectState: ProjectType[] = [
     mobileImgs: [],
     externalLink: 'https://www.electriqmarketing.com/',
     slug: 'electriq-home',
+    themeColor: '#6776e3',
     summary: "Collaborated with the agency's in-house design team to craft the rebranding of Electriq",
     meta: [
       { label: 'Stack', value: 'React' },
@@ -442,37 +455,37 @@ export const ProjectState: ProjectType[] = [
     title: 'Lift Club',
     date: 'Apr 2021',
     tags: ['personal'],
-    desktopImgs: [LiftClubMain, LiftClubPurpose],
-    mobileImgs: [LiftClubUserProfile, LiftClubLog],
-    externalLink: 'https://liftclub.app/',
-    github: 'https://github.com/ChristianAnagnostou/liftclub',
+    desktopImgs: [LiftClubMain, LiftClubCommunity],
+    mobileImgs: [LiftClubProgress],
+    externalLink: 'https://www.liftclub.app/',
     slug: 'liftclub',
-    summary: 'Track your workout progress with little effort and gain big insights',
+    themeColor: '#4361ee',
+    summary:
+      'I started Lift Club in 2021 as a workout log for my cousin George and me. These days, more than 100 people use it, including a lot of our family and friends.',
     meta: [
-      { label: 'Stack', value: 'TypeScript / PWA' },
-      { label: 'Focus', value: 'Workout tracking' },
-      { label: 'Model', value: 'Social fitness app' },
+      { label: 'Format', value: 'Installable web app' },
+      { label: 'Focus', value: 'Strength training' },
     ],
     details: [
       {
-        title: 'Purpose',
+        title: 'Why I built it',
         description:
-          'Lift club is a social fitness app that gives you the power to find well structured workouts and track your progress as you improve.',
+          'I wanted to stop writing down every exercise by hand, so I built a log that remembered our last workout. George has pitched in along the way, from writing part of the workout guide to adding an option to see when an exercise was last saved.',
       },
       {
-        title: 'Join',
+        title: 'Looking back at a lift',
         description:
-          'Best experienced as a lightweight PWA, meaning that there is no download required. By adding the web page to your home screen, users can access Lift Club and have a native-like app experience.',
+          'The log is still the part I built everything around. It shows my last set while I’m entering the next one. The chart gives me the longer view: I can look at a single exercise over a few months instead of flipping back through pages of notes.',
       },
       {
-        title: 'Features',
+        title: 'The club part',
         description:
-          'Build workouts from an extensive list of default exercises, create your own exercises, organize workouts on a calendar to create a schedule to follow, and assemble teams where others can follow your routine, and more.',
+          'When George logs a workout, it shows up in my feed. I can open his leg day and see exactly what he did. That’s still my favorite part: recognizing the person behind a workout.',
       },
       {
-        title: 'Documentation',
+        title: 'Why I keep working on it',
         description:
-          'Check out the README.md file in the Github repository for up-to-date documentation on how to install and use the app.',
+          'Lift Club is profitable now, which is pretty cool for something that started with the two of us. A few people have emailed me to say they like using it and ask if I could change one thing. I like getting those emails. They give me a reason to open the project back up and make it a little better for the people who use it.',
       },
     ],
   },
@@ -485,6 +498,7 @@ export const ProjectState: ProjectType[] = [
     externalLink: 'https://awildchristian.com/',
     github: 'https://github.com/ChristianAnagnostou/anagnostou-photography-frontend',
     slug: 'awildchristian',
+    themeColor: '#828bc4',
     summary:
       "See the photos on my art page? I'll print them out, sign them, and send them to you if you send me a few shekels",
     meta: [
@@ -518,6 +532,7 @@ export const ProjectState: ProjectType[] = [
     // externalLink: "https://neologos.herokuapp.com/",
     github: 'https://github.com/ChristianAnagnostou/NeoLogos',
     slug: 'neologos',
+    themeColor: '#d6b24b',
     summary: 'Ever made of a word for something? Well now you know where to put it.',
     meta: [
       { label: 'Stack', value: 'React / Redux / Express' },
@@ -551,6 +566,7 @@ export const ProjectState: ProjectType[] = [
     externalLink: 'http://lofiwaves.surge.sh/',
     github: 'https://github.com/ChristianAnagnostou/LofiWaves',
     slug: 'lofiwaves',
+    themeColor: '#c09fd8',
     summary: 'Like lofi? So do I, so why not checkout out some of my faves here',
     meta: [
       { label: 'Stack', value: 'React / SCSS' },
