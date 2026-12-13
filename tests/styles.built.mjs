@@ -79,7 +79,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     assert.ok((await size('input[type="email"]')) >= 16, 'iPhone should not zoom to focus a small text field')
 
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const path of ['/fitness', '/work/imgpress']) {
+    for (const path of ['/fitness', '/work/imgpress', '/article/optimizing-nextjs-middleware']) {
       await page.goto(site.origin + path)
       if (path === '/fitness') await assertHeadingColors(page, path)
       const overflow = await page.evaluate(() => {
@@ -100,6 +100,18 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
         rootRules.some((rule) => declaration.test(rule)),
         `Keep ${property} on the document root`
       )
+    }
+  })
+
+  await t.test('keeps links inline in article lists, separate from the table of contents', async () => {
+    await page.goto(site.origin + '/article/queueing-with-bullmq-and-redis')
+    const links = page.locator('article > :is(ul, ol) a')
+    assert.ok((await links.count()) > 0)
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 844 })
+      const inline = await links.evaluateAll((items) => items.every((a) => getComputedStyle(a).display === 'inline'))
+      assert.ok(inline, `List links should flow with the sentence at ${width}px`)
+      assert.equal(await page.locator('article nav').isVisible(), width === 1440)
     }
   })
 

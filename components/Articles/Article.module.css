@@ -146,6 +146,11 @@
     background-color: rgba(0, 0, 0, 0.2);
   }
 
+  a,
+  :not(pre) > code {
+    overflow-wrap: anywhere;
+  }
+
   ul,
   ol {
     padding-left: 0.5rem;
@@ -160,14 +165,6 @@
     li {
       color: var(--text);
       font-weight: 300;
-
-      a {
-        display: flex;
-        align-items: center;
-        justify-content: start;
-        width: fit-content;
-        gap: 5px;
-      }
 
       &::marker {
         margin: 0 1rem;
@@ -247,6 +244,7 @@
       margin-left: 0.5rem;
     }
     nav a {
+      width: fit-content;
       text-decoration: none;
       color: var(--text-muted);
       padding: 0.35rem 0.6rem;
