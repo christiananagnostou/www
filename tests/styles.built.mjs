@@ -104,7 +104,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
   })
 
   await t.test('keeps links inline in article lists, separate from the table of contents', async () => {
-    await page.goto(site.origin + '/article/queueing-with-bullmq-and-redis')
+    await page.goto(site.origin + '/article/wield-the-keyboard')
     const links = page.locator('article > :is(ul, ol) a')
     assert.ok((await links.count()) > 0)
     for (const width of [390, 1440]) {
