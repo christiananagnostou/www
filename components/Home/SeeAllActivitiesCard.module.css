@@ -106,11 +106,9 @@
 .seeAllText {
   grid-area: label;
   justify-self: center;
+  text-align: center;
   position: relative;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   font-weight: 500;
   font-size: var(--type-secondary);
   color: var(--text-muted);
