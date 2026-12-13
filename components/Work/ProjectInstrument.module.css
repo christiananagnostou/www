@@ -8,6 +8,12 @@
   background: var(--instrument-bg);
   color: var(--project-accent);
 }
+.frame {
+  transform: translateX(16px);
+}
+.board {
+  transform-origin: 80px 63px;
+}
 .disc {
   transform-origin: 66px 44px;
 }
@@ -32,6 +38,12 @@
   .compress,
   .elapsed {
     transition: var(--instrument-transition);
+  }
+  a:hover .frame {
+    transform: translateX(0);
+  }
+  a:hover .board {
+    transform: rotate(10deg) translateY(-4px);
   }
   a:hover .lift {
     transform: translateY(-12px);

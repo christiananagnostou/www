@@ -1,6 +1,10 @@
 import type { StaticImageData } from 'next/image'
 
 import type { ProjectCategory } from './categories'
+import CardCapesFrame from '../../public/img/projects/cardcapes/frame.webp'
+import CardCapesFit from '../../public/img/projects/cardcapes/fit.webp'
+import FoundationHome from '../../public/img/projects/sam-anagnostou-foundation/foundation.webp'
+import FoundationResources from '../../public/img/projects/sam-anagnostou-foundation/resources.webp'
 // ImgPress
 import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
@@ -93,6 +97,65 @@ export interface ProjectType {
 }
 
 export const ProjectState: ProjectType[] = [
+  {
+    title: 'CardCapes',
+    date: 'Jul 2026',
+    tags: ['personal', 'commercial'],
+    desktopImgs: [CardCapesFrame, CardCapesFit],
+    mobileImgs: [],
+    externalLink: 'https://cardcapes.com',
+    externalLinkLabel: 'Try a frame',
+    slug: 'cardcapes',
+    themeColor: '#668cd6',
+    summary:
+      'A line of translucent frames I designed for the magnetic holders that collectors keep their trading cards in.',
+    meta: [
+      { label: 'Medium', value: 'Physical product' },
+      { label: 'Fit', value: '35pt one-touch' },
+      { label: 'Storefront', value: 'Next.js and Shopify' },
+    ],
+    details: [
+      {
+        title: 'Off the screen',
+        description:
+          'I spend a lot of time moving things around on a screen. With CardCapes, the part I had to get right was the little lip that holds a frame in place. It wraps around the outside of the holder, so you can swap colors without ever taking the card out.',
+      },
+      {
+        title: 'Matching a card',
+        description:
+          'Sometimes the best match is a team color. Other times it’s a tiny detail in the artwork. You can try all eight colors on a photo of your own card, then check the fit guide against the holder you have.',
+      },
+    ],
+  },
+  {
+    title: 'Sam Anagnostou Foundation',
+    date: 'Feb 2026',
+    tags: ['personal'],
+    desktopImgs: [FoundationHome, FoundationResources],
+    mobileImgs: [],
+    externalLink: 'https://www.samanagnostou.com',
+    externalLinkLabel: 'Visit the Foundation',
+    slug: 'sam-anagnostou-foundation',
+    themeColor: '#e2bc76',
+    summary:
+      'The website I built for the Sam Anagnostou Foundation, a place to find mental health resources and get involved in the community.',
+    meta: [
+      { label: 'Medium', value: 'Community website' },
+      { label: 'Focus', value: 'Mental health' },
+    ],
+    details: [
+      {
+        title: 'Where to start',
+        description:
+          'Someone looking for care and someone worried about a friend might land on the same page. They’re probably looking for very different things. The first thing you can do on the site is pick the situation that sounds most like yours.',
+      },
+      {
+        title: 'Getting involved',
+        description:
+          'There are a lot of ways to help out. For the Foundation’s event in May, the site gave people one place to find the details and RSVP. Now that the evening has passed, the page points people back to Sam’s story and ways to get involved.',
+      },
+    ],
+  },
   {
     title: 'Skillbox',
     date: 'Jan 2026',
