@@ -1,169 +1,116 @@
 ---
-title: 'Queueing with BullMQ and Redis'
+title: 'Updating 2 Million Users with BullMQ and Redis'
 dateCreated: 'Oct 06, 2023'
-summary: 'Scaling async tasks with concurrency is scary fast'
+lastUpdated: 'Dec 12, 2026'
+summary: 'At 120 updates a minute, my script was going to take almost 12 days. Here’s how I split the work up and kept track of what failed.'
 coverImg: '/img/articles/queueing-with-bullmq-and-redis/cover-image.webp'
 hidden: false
 categories: 'backend'
 ---
 
-I recently had to query an API for 2 million users and update some data on each of those users. Seems simple enough, but let's break down what's actually going on here. The problem was that I could only query from `/users` in increments of 250, and for each user, another API call to `/users/:user_id/update` needed to be made to update the user information.
+I had to update some data for 2 million users. The API would give me 250 users at a time, and for each one I had to make another request to actually update them.
 
-### Naive Approach
+So I wrote a loop. Fetch a page, update each user, grab the next page. It worked great until I did the math.
 
-The easy way to solve this is to query for the 250 users, loop through those users, and send a request to update each user before going to get the next set of 250 users. Only issue here is that this is very time consuming. Even with fast internet and a M1 Mac, I was capping out at around 120 requests per minute, and to get through 2 million users, it would take 277 hours or 11.5 days of constant running. Yikes.
+At about 120 updates a minute, I was looking at **278 hours**. Almost 12 days of leaving my Mac running. Yikes.
 
-## Crank it with Concurrency
+## What was my computer doing for 12 days?
 
-Our computers are surely capable of handling more than one task at a time, so we can leverage that by running the requests concurrently in separate node processes. To help us with this, we're going to employ the use of [BullMQ](https://docs.bullmq.io/), a queueing system built on top of [Redis](https://redis.io/) that will allow us to focus on cranking through our API updates instead of spending hours building out a robust queueing system.
+Mostly waiting. While the API was updating one user, there was absolutely no reason I couldn’t send it the next one.
 
-Let's see how that's done...
+I could’ve wrapped all 250 requests in `Promise.all()`, but the API had a rate limit. And if the script died on page 4,000, I’d still have to figure out which of those 250 requests went through.
 
-### Redis Setup
+That’s where [BullMQ](https://docs.bullmq.io/) came in. I gave each user their own job in Redis. Now I could control how many updates were in flight and, more importantly, see which ones I needed to come back to.
 
-Using BullMQ means we need to have a local (or remote) Redis server running. We just need the server to be running on the same port as BullMQ's queue and worker, so [install Redis](https://redis.io/docs/getting-started/) and toss this into your command prompt:
+## One job per user
 
-```shell
-$ redis-server --port 5050
+Here’s how I’d write it today. I tested this version with Node 26 and Redis running locally on port 6379. Install BullMQ and the Redis client with `npm install bullmq@6 ioredis@6`.
+
+Set `API_ORIGIN` in both terminals to the address of your test API, e.g. `http://localhost:3000`. You’ll need to adapt two endpoints:
+
+- `GET /users?page=0` returns a list of users and the next page number. On the last page, `nextPage` is `null`.
+- `POST /users/:id/update` returns `{ "success": true }` when the update goes through.
+
+Both scripts use the same Redis connection settings and queue name. Save this as `config.mts`:
+
+```ts
+export const connection = { host: '127.0.0.1', port: 6379 }
+export const queueName = 'user-updates'
+
+if (!process.env.API_ORIGIN) throw new Error('Set API_ORIGIN first')
+export const origin = new URL(process.env.API_ORIGIN)
 ```
 
----
+The first script, `enqueue.mts`, makes 8,000 requests to get through all 2 million users. Since I already have a page of users sitting in memory, I can [add the whole page at once](https://docs.bullmq.io/guide/queues/adding-bulks). Each job only needs an ID.
 
-### BullMQ Config
+```ts
+import { Queue } from 'bullmq'
+import { connection, origin, queueName } from './config.mts'
 
-We carry over that port number and tell BullMQ that we want to use a local Redis server with a concurrency factor of 4 (or whatever the API that you'll be blasting can handle). The API I was using had a rate limiter, so the highest I could go to is 4, but I wouldn't use more than the number of cores that your CPU has. A higher number just means more jobs are allowed to be processed in parallel.
+type Page = { users: { id: string }[]; nextPage: number | null }
+const queue = new Queue(queueName, { connection })
 
-```TypeScript
-const BULL_CONFIG = {
-  connection: { port: 5050, host: 'localhost' },
-  concurrency: 4,
+try {
+  let page: number | null = 0
+  while (page !== null) {
+    const response = await fetch(new URL(`/users?page=${page}`, origin))
+    if (!response.ok) throw new Error(`Page ${page}: HTTP ${response.status}`)
+
+    const data: Page = await response.json()
+    await queue.addBulk(
+      data.users.map(({ id }) => ({
+        name: 'update-user',
+        data: { id },
+        opts: { removeOnComplete: true },
+      }))
+    )
+    page = data.nextPage
+  }
+} finally {
+  await queue.close()
 }
 ```
 
----
+## Four at a time
 
-### Create the Queue
+The second script, `worker.mts`, can start updating users as soon as the first page hits Redis.
 
-To initialize our queue, we need an identifier that will be used as a key prefix in the Redis store and the config to connect to Redis. Just like that, the queue is now hooked up and ready to store jobs.
+```ts
+import { Worker } from 'bullmq'
+import { connection, origin, queueName } from './config.mts'
 
-```TypeScript
-const queue = new Queue('users-queue', BULL_CONFIG)
-```
+const worker = new Worker<{ id: string }>(
+  queueName,
+  async ({ data: { id } }) => {
+    const url = new URL(`/users/${encodeURIComponent(id)}/update`, origin)
+    const response = await fetch(url, { method: 'POST' })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
----
-
-### Start Filling that Queue
-
-We want to fetch the users immediately after starting this script, so we use a recursive IIFY to go through all the paginated pages of users and fetch all 2 million users. We simply loop through all 250 users returned from each request and add a job to the queue using `queue.add()`. We give the job a name based on the type of job that it is, pass it the data that we want the Worker to receive, and use whatever job [options](https://api.docs.bullmq.io/interfaces/v4.BaseJobOptions.html) fit your needs.
-
-```TypeScript
-;(async function fetchUsers(pageNum: number = 0) {
-  const response = await fetch(`/users?page=${pageNum}`)
-  const data = await response.json()
-  const users = data.users as User[]
-
-  for (const user of users) {
-    // Add each user to the queue as a Job
-    await queue.add('update-user', user, { removeOnComplete: true })
-  }
-
-  // Check if there are more pages
-  if (data.nextPage) await fetchUsers(data.nextPage)
-})()
-```
-
----
-
-### Start the Worker
-
-As the jobs continue to be added to the queue, it's time to get working on those jobs. We instantiate a worker with the same identifier of the queue that we used before (`'users-queue'`), giving it a callback function to handle the job when it gets picked up, and passing the same config that we gave the queue so that it's pointed at the correct Redis store.
-
-The callback function we pass the worker accepts a job, which holds the data that we passed it from `queue.add()` (our user), and makes the appropriate fetch request to update that user. With that in place, our worker will handle the job processing (4 at a time given our concurrency setting) and categorizing (with statuses of 'waiting', 'active', 'completed', and 'failed') based on how our fetch request performs.
-
-```TypeScript
-const worker = new Worker<User, void>(
-  'users-queue',
-  async (job: { data: User }) => await updateUser(job.data),
-  BULL_CONFIG
+    const result = await response.json()
+    if (result.success !== true) throw new Error('Update rejected')
+  },
+  { connection, concurrency: 4 }
 )
 
-async function updateUser(user: User) {
-  const response = await fetch(`/users/${user.id}/update`)
-  const data = await response.json()
-  return data.success
-}
+worker.on('failed', (job, error) => console.error(job?.data.id, error.message))
+worker.on('error', console.error)
+process.once('SIGINT', () => worker.close())
 ```
 
----
+Run `node worker.mts` in one terminal and `node enqueue.mts` in another. When the second one exits, you’ve finished **queueing** the updates. The worker will keep going. Once it’s caught up, Ctrl+C lets it [finish its active jobs](https://docs.bullmq.io/guide/workers/graceful-shutdown) before it exits.
 
-### Listen to Worker Completion
+A couple things I’d call out here:
 
-We don't need it for our example, but often times there is a need to do something with the job data after the job has been completed, so the worker allows us to setup an event listener for the completed event like so:
+- [Concurrency](https://docs.bullmq.io/guide/workers/concurrency) is how many jobs this worker can have in progress. Four worked for my API. I didn’t need four Node processes or four CPU cores to wait on four HTTP requests.
+- Four in flight could still mean 40 requests a second if each one takes 100ms. If your API gives you a quota, use a [rate limiter](https://docs.bullmq.io/guide/rate-limiting) for the updates and account for the page requests too.
+- Returning `false` from the worker **completes the job**. That was a bug in my original example. A 500 response won’t make [fetch throw](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#checking_response_status) either. Throwing an `Error` in both cases lets [BullMQ mark the job as failed](https://docs.bullmq.io/guide/retrying-failing-jobs).
 
-```TypeScript
-worker.on('completed', async (job: { data: User }) => {
-  console.log(`Job ${job.data.id} Completed!`)
-})
-```
+I’m removing completed jobs and keeping the failures. Before you retry anything, make sure running the same update twice is safe. The API could’ve saved the change right before your connection dropped.
 
----
+One thing to watch with 2 million users: the script fetching pages can get way ahead of the worker. I’d run a few pages first and check how quickly the queue grows before turning it loose on the whole thing.
 
-## Put it all together
+## How long did it take?
 
-Fully assembled, our script looks like this:
+The run finished in several hours. The 12 days was a projection from that first loop, not a second run I timed end to end. Four requests at a time alone wouldn’t explain that whole difference.
 
-```TypeScript
-import { Queue, Worker } from 'bullmq'
-
-const BULL_CONFIG = {
-  connection: { port: 5050, host: 'localhost' },
-  concurrency: 4,
-}
-
-const QUEUE_NAME = 'users-queue'
-const JOB_NAME = 'update-user'
-
-type User = {
-  id: string
-  info: any
-}
-
-const queue = new Queue(QUEUE_NAME, BULL_CONFIG)
-
-const worker = new Worker<User, void>(
-  QUEUE_NAME,
-  async (job: { data: User }) => await updateUser(job.data),
-  BULL_CONFIG
-)
-
-// Worker callback to update users
-async function updateUser(user: User) {
-  const response = await fetch(`/users/${user.id}/update`)
-  const data = await response.json()
-  return data.success
-}
-
-// Fetch users and add them to the queue
-;(async function fetchUsers(pageNum: number = 0) {
-  const response = await fetch(`/users?page=${pageNum}`)
-  const data = await response.json()
-  const users = data.users as User[]
-
-  for (const user of users) {
-    await queue.add(JOB_NAME, user, { removeOnComplete: true })
-  }
-
-  if (data.nextPage) await fetchUsers(data.nextPage)
-})()
-
-// Listen for job completion
-worker.on('completed', async (job: { data: User }) => {
-  console.log(`Job ${job.data.id} Completed!`)
-})
-```
-
----
-
-## Results
-
-With this setup, the time to update all 2 million users was brought from 11 days down to several hours. Saving energy and time. I hope you learned a thing or two and if you found this article interesting, feel free to hit me up on [GitHub](https://github.com/ChristianAnagnostou) or [X](https://x.com/javascramble). Cheers!
+The part I’d use again even for a much smaller job? If 3 updates fail out of 2 million, I want a list of those 3 user IDs.
