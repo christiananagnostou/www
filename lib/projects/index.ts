@@ -1,6 +1,7 @@
 import type { StaticImageData } from 'next/image'
 
 import type { ProjectCategory } from './categories'
+import { skillboxMark } from './skillboxMark'
 import CardCapesFrame from '../../public/img/projects/cardcapes/frame.webp'
 import CardCapesFit from '../../public/img/projects/cardcapes/fit.webp'
 import FoundationHome from '../../public/img/projects/sam-anagnostou-foundation/foundation.webp'
@@ -166,7 +167,7 @@ export const ProjectState: ProjectType[] = [
     externalLinkLabel: 'npm',
     github: 'https://github.com/ChristianAnagnostou/skillbox',
     slug: 'skillbox',
-    themeColor: '#cf895d',
+    themeColor: skillboxMark.color,
     summary: 'Local-first, agent-agnostic skills manager for AI coding agents',
     meta: [
       { label: 'Stack', value: 'TypeScript CLI' },
@@ -313,7 +314,7 @@ export const ProjectState: ProjectType[] = [
     tags: ['personal'],
     desktopImgs: [JukeboxAlbums, JukeboxCopies, JukeboxPlayer, JukeboxQueue, JukeboxTrackDetails, JukeboxSmartPlaylist],
     mobileImgs: [JukeboxRemote],
-    externalLink: 'https://github.com/christiananagnostou/jukebox#development',
+    externalLink: 'https://github.com/christiananagnostou/jukebox#build-from-source',
     externalLinkLabel: 'Build from source',
     github: 'https://github.com/christiananagnostou/jukebox',
     slug: 'jukebox',

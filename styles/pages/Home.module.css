@@ -14,6 +14,28 @@
   }
 }
 
+.projectsRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  width: 100%;
+  gap: 1rem;
+
+  @media (width <= 768px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.instrument {
+  composes: box from '../../components/Home/HomepageBox.module.css';
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+
+  @media (width <= 768px) {
+    min-height: clamp(10rem, 48vw, 12rem);
+  }
+}
+
 .middleSection {
   display: flex;
   width: 100%;

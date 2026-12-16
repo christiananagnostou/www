@@ -13,13 +13,14 @@ function observeHomeEntrance() {
 
   return new Promise((resolve) => {
     function sample() {
-      const panel = document.getElementById('link-ledger')
-      const links = Array.from(panel?.querySelectorAll('a') ?? [])
+      const panels = [...document.querySelectorAll('#project-layouts, #link-ledger')]
+      const links = panels.flatMap((panel) => [...panel.querySelectorAll('a')])
       const visible = links.map((link) => {
         const name = link.getAttribute('aria-label') || link.textContent.trim()
         // Social icons fade via their list; project links also have an individual entrance.
         let opacity = 1
-        for (let node = link; node !== panel.parentElement; node = node.parentElement) {
+        const boundary = link.closest('nav').parentElement
+        for (let node = link; node !== boundary; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity)
         }
         const previous = peak.get(name) ?? 0
@@ -29,9 +30,9 @@ function observeHomeEntrance() {
         return opacity === 1
       })
       if (
-        links.length &&
+        panels.length === 2 &&
         visible.every(Boolean) &&
-        !panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running')
+        !panels.some((panel) => panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       ) {
         const cssOpacity = links.filter((link) => /\b(all|opacity)\b/.test(getComputedStyle(link).transitionProperty))
         resolve({
@@ -68,6 +69,155 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.deepEqual(entry.replayed, [], 'No link should grow fainter again during its entrance')
     assert.deepEqual(entry.cssOpacity, [], 'Link hover CSS must not take over entrance opacity from Motion')
     assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
+  })
+
+  await t.test('explains each project and keeps socials last without JavaScript', async (subtest) => {
+    const staticPage = await browser.newPage({ javaScriptEnabled: false })
+    subtest.after(() => staticPage.close())
+    await staticPage.goto(site.origin)
+    const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
+    const links = projects.locator('li a')
+    const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
+    const instrument = staticPage.locator('#project-layouts + #instrument')
+    assert.ok(
+      await instrument.evaluate((el) => !el.querySelector('button, canvas') && el.tabIndex < 0),
+      'The instrument does not expose unusable controls without JavaScript'
+    )
+    const expected = [
+      ['CardCapes', '/work/cardcapes', 'I’m making molded frames for trading cards'],
+      ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
+      ['Skillbox', '/work/skillbox', 'Keep skills in sync across coding agents'],
+      ['Jukebox', '/work/jukebox', 'Play local music and stream from Jellyfin'],
+      [
+        'Jukebox iOS',
+        'https://github.com/christiananagnostou/jukebox-ios',
+        'A native Jellyfin experience for iPhone and iPad',
+      ],
+    ]
+    assert.deepEqual(
+      await links.evaluateAll((items) =>
+        items.map((a) => [
+          document.getElementById(a.getAttribute('aria-labelledby')).textContent,
+          a.getAttribute('href'),
+          document.getElementById(a.getAttribute('aria-describedby')).textContent,
+        ])
+      ),
+      expected
+    )
+    const marks = await links.evaluateAll((items) =>
+      items.map((a) => {
+        // A static import adds a content hash between the filename and extension.
+        const src = a.querySelector('img')?.getAttribute('src') ?? a.querySelector('use')?.getAttribute('href')
+        return src ? src.split('/').pop().split('.')[0] : a.querySelector('svg')?.getAttribute('viewBox')
+      })
+    )
+    assert.deepEqual(marks, ['logo-cardcapes', 'logo-liftclub', '32 30 32 32', 'logo-jukebox', 'logo-jukebox-ios'])
+    assert.equal(await projects.locator('img:not([alt=""])').count(), 0, 'The visible name already labels the link')
+    assert.equal(await projects.locator('svg:not([aria-hidden="true"])').count(), 0)
+    const panelColor = await projects.evaluate((el) =>
+      getComputedStyle(el).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)
+    )
+    // A valid external SVG URL can still point to a missing fragment. Check what actually paints.
+    for (const [name, copper] of [
+      ['CardCapes', false],
+      ['Skillbox', true],
+    ]) {
+      const glyph = projects.getByRole('link', { name, exact: true }).locator('svg')
+      const { data, info } = await sharp(await glyph.screenshot({ scale: 'css' }))
+        .removeAlpha()
+        .raw()
+        .toBuffer({
+          resolveWithObject: true,
+        })
+      for (const corner of [0, info.width - 1, info.width * (info.height - 1), info.width * info.height - 1]) {
+        assert.deepEqual([...data.subarray(corner * 3, corner * 3 + 3)], panelColor, `${name} should have no tile`)
+      }
+      let ink = 0
+      for (let i = 0; i < data.length; i += 3) {
+        const [r, g, b] = data.subarray(i, i + 3)
+        if (r > panelColor[0] + 40 && (copper ? r - g > 25 && g - b > 15 : Math.abs(r - b) < 3)) ink++
+      }
+      assert.ok(
+        ink > 10,
+        `${name} should show its ${copper ? 'copper prompt' : 'monochrome symbol'} without JavaScript`
+      )
+    }
+    assert.deepEqual(await socials.getByRole('link').evaluateAll((items) => items.map((a) => a.ariaLabel)), [
+      'GitHub',
+      'LinkedIn',
+      'X',
+    ])
+    assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
+      'Christian Anagnostou',
+      'Projects',
+      'Photos',
+      'Articles',
+    ])
+    assert.ok(await socials.evaluate((el) => el === el.parentElement.lastElementChild), 'Socials close the homepage')
+
+    for (const [width, textSize] of [
+      [320, ''],
+      [390, ''],
+      [768, ''],
+      [769, ''],
+      [1440, ''],
+      [320, '200%'],
+    ]) {
+      await staticPage.setViewportSize({ width, height: 844 })
+      await staticPage.evaluate((size) => {
+        document.documentElement.style.fontSize = size
+      }, textSize)
+      const box = await projects.boundingBox()
+      const card = await instrument.boundingBox()
+      const projectRow = await projects.locator('..').boundingBox()
+      const socialBox = await socials.getByRole('list').boundingBox()
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
+      if (width > 768) {
+        assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
+        assert.ok(card.width > projectRow.width / 3, 'Resonance gets more than a third of the desktop row')
+      } else {
+        assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
+        const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+        assert.ok(
+          card.height >= 8 * rem - 1 && card.height <= 12 * rem + 1,
+          'The instrument stays a compact strip on mobile'
+        )
+      }
+      const rows = await links.evaluateAll((items) =>
+        items.map((a) => {
+          const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
+          const purpose = document.getElementById(a.getAttribute('aria-describedby')).getBoundingClientRect()
+          return {
+            height: a.getBoundingClientRect().height,
+            fits: a.scrollWidth <= a.clientWidth + 1,
+            stacked: purpose.left === name.left && purpose.top >= name.bottom - 1,
+            inline: purpose.left >= name.right && purpose.top < name.bottom,
+          }
+        })
+      )
+      assert.ok(
+        rows.every((r) => r.height >= 44 && r.fits),
+        `Every project fits and has a full tap target at ${width}px / ${textSize || 'default text'}`
+      )
+      assert.ok(box.x >= 0 && box.x + box.width <= width + 1, 'The section must not widen the page')
+      assert.ok(
+        rows.every((row) => (width >= 768 ? row.inline : row.stacked)),
+        'Descriptions stay paired with their names'
+      )
+    }
+    const directory = projects
+      .getByRole('heading', { level: 2, name: 'Projects' })
+      .getByRole('link', { name: 'Projects', exact: true })
+    assert.equal(await directory.getAttribute('href'), '/projects')
+    assert.equal(
+      await projects.locator('a[href="/projects"]').count(),
+      1,
+      'Only the section title links to the directory'
+    )
+    await directory.focus()
+    await staticPage.keyboard.press('Enter')
+    await staticPage.waitForURL('**/projects')
+    assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {
@@ -401,6 +551,66 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       await image.evaluate((img) => img.decode())
       assert.deepEqual(await image.boundingBox(), frame, 'Each settled print should cover the same full frame')
     }
+  })
+
+  await t.test('reserves drags for Resonance and fades the same bank in and out after opt-in', async (test) => {
+    const preview = await browser.newPage({ reducedMotion: 'reduce' })
+    test.after(() => preview.close())
+    // CI has no guaranteed audio device. Keep Firefox's decoder and Web Audio
+    // graph, but drive its clock explicitly and measure the rendered samples.
+    await preview.addInitScript(() => {
+      window.fades = []
+      const ramp = AudioParam.prototype.linearRampToValueAtTime
+      AudioParam.prototype.linearRampToValueAtTime = function (value, time) {
+        window.fades.push({ value, seconds: time - window.mix.currentTime })
+        return ramp.call(this, value, time)
+      }
+      window.AudioContext = class extends OfflineAudioContext {
+        constructor() {
+          super(2, 24_000, 48_000)
+          window.mix = this
+        }
+        resume() {
+          return Promise.resolve()
+        }
+      }
+    })
+    const samples = []
+    preview.on('request', (request) => {
+      if (request.url().endsWith('/resonance-brass.mp3')) samples.push(request.url())
+    })
+    await preview.goto(`${site.origin}/#instrument`)
+    const panel = preview.locator('#instrument')
+    const play = panel.getByRole('button', { name: /^Play Resonance.*arrow keys.*low brass.*mellophone.*trumpets/i })
+    const mute = panel.getByRole('button', { name: 'Mute Resonance', exact: true })
+    const unmute = panel.getByRole('button', { name: 'Unmute Resonance', exact: true })
+    await play.hover()
+    await unmute.waitFor()
+    assert.equal(await panel.locator('[title]').count(), 0, 'Long hovers should not cover the instrument with tooltips')
+    assert.equal(await play.evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
+    assert.equal(await panel.locator('canvas').evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
+    assert.equal(samples.length, 0)
+    await unmute.press('Enter')
+    await mute.waitFor({ timeout: 5000 })
+    await mute.press('Space')
+    await unmute.waitFor()
+    await play.press('Space')
+    assert.ok(await unmute.isVisible(), 'Playing with the artwork respects explicit mute')
+    await unmute.press('Space')
+    await mute.waitFor({ timeout: 5000 })
+    const fades = await preview.evaluate(() => window.fades)
+    assert.deepEqual(
+      fades.map(({ value }) => value),
+      [1, 0, 1]
+    )
+    assert.ok(fades.every(({ seconds }) => seconds > 0.1 && seconds < 0.5))
+    const audible = await preview.evaluate(async () => {
+      const mix = await window.mix.startRendering()
+      return mix.getChannelData(0).some((sample) => Math.abs(sample) > 0.01)
+    })
+    assert.ok(audible, 'The opening chord should reach the output after unmuting')
+    assert.equal(samples.length, 1)
+    assert.equal(await panel.locator('canvas').count(), 1)
   })
 
   await t.test('keeps workout ink off the right frame without moving the final card', async (test) => {

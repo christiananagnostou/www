@@ -1,14 +1,16 @@
 import * as m from 'framer-motion/m'
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import type { GetStaticProps } from 'next/types'
 
 import { pageAnimation } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import Bio from '../components/Home/Bio'
-import LinkLedger from '../components/Home/LinkLedger'
+import FeaturedProjects from '../components/Home/FeaturedProjects'
+import FitnessActivities from '../components/Home/FitnessActivities'
+import HomeSocials from '../components/Home/HomeSocials'
 import RecentArt from '../components/Home/RecentArt'
 import RecentArticles from '../components/Home/RecentArticles'
-import FitnessActivities from '../components/Home/FitnessActivities'
 import { SITE_ORIGIN } from '../lib/constants'
 import { getHomeContent, HOME_REVALIDATE_SECONDS } from '../lib/home/content'
 import { getHomeStructuredData } from '../lib/structured/home'
@@ -23,6 +25,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
 })
 
 const shareImage = `${SITE_ORIGIN}/A-square.png`
+const SoundStudy = dynamic(() => import('../components/Home/SoundStudy'), { ssr: false })
 
 const Home = ({ posts, fitnessActivities }: Props) => {
   const pageTransitionInitial = usePageTransitionInitial()
@@ -71,6 +74,12 @@ const Home = ({ posts, fitnessActivities }: Props) => {
       >
         <div className={styles.pageInnerContainer}>
           <Bio />
+          <div className={styles.projectsRow}>
+            <FeaturedProjects />
+            <div id="instrument" className={styles.instrument}>
+              <SoundStudy />
+            </div>
+          </div>
 
           <section className={styles.middleSection}>
             <RecentArt />
@@ -78,10 +87,7 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           </section>
 
           <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
-
-          <LinkLedger />
-
-          {/* <TVBar onBarFilled={setShowRevealBar} /> */}
+          <HomeSocials />
         </div>
       </m.div>
     </>
