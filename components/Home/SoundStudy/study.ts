@@ -1,4 +1,4 @@
-import { Ensemble } from './ensemble'
+import { Ensemble, FADE_OUT } from './ensemble'
 import { renderer } from './render'
 
 export type SoundState = 'muted' | 'loading' | 'playing' | 'error'
@@ -13,7 +13,7 @@ export function mountStudy(
 ) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const hand = { x: 0.5, y: 0.5, hover: 0, pressure: 0 }
-  const field = { ...hand, time: 0, energy: 0, melody: 0 }
+  const field = { ...hand, time: 0, energy: 0, melody: 0, low: 0, high: 0, body: 0, rim: 0 }
   const events = new AbortController()
   const options = { signal: events.signal }
   let context: AudioContext | undefined
@@ -21,6 +21,7 @@ export function mountStudy(
   let muted = true
   let lastBeat = 0
   let timer = 0
+  let suspendTimer = 0
   let touchRelease = 0
   let visible = false
   let draw: ReturnType<typeof renderer> | undefined
@@ -44,16 +45,32 @@ export function mountStudy(
     const dt = Math.min(0.08, (now - last) / 1000)
     last = now
     const ease = reduced.matches ? 1 : 1 - Math.exp(-12 * dt)
-    const swell = reduced.matches ? 1 : 1 - Math.exp(-3.5 * dt)
-    const phrase = muted ? undefined : ensemble?.phrase
-    const mello = phrase?.cue[6]
+    const swell = reduced.matches ? 1 : 1 - Math.exp(-7 * dt)
+    const signal = reduced.matches ? undefined : ensemble?.readSignal()
+    const volume = signal?.volume ?? 0
     for (const key of ['x', 'y', 'hover'] as const) field[key] += (hand[key] - field[key]) * ease
     field.pressure += (hand.pressure - field.pressure) * swell
-    field.melody += ((mello ? (mello - 65) / 6 : 0) - field.melody) * swell
-    field.energy += ((phrase ? phrase.cue[1] - 0.5 : 0) - field.energy) * swell
-    if (!reduced.matches) field.time += (dt * (phrase?.tempo ?? 74)) / 74
+    for (const key of ['melody', 'low', 'high'] as const) {
+      field[key] += (volume * (signal?.[key] ?? 0) - field[key]) * swell
+    }
+    field.energy += (volume * ((signal?.energy ?? 0) - 0.45) - field.energy) * ease
+    field.body = volume * (signal?.body ?? 0)
+    field.rim = volume * (signal?.rim ?? 0)
+    if (!reduced.matches) field.time += dt * ((signal?.tempo ?? 74) / 74) * (1 - 0.84 * field.pressure)
     draw?.(field)
     if (!reduced.matches) requestDraw()
+  }
+
+  function fadeOut(dispose = false) {
+    window.clearTimeout(suspendTimer)
+    const audio = context
+    if (!audio) return
+    ensemble?.setAudible(false)
+    const stop = () => (dispose ? audio.close() : audio.suspend())
+    if (ensemble && audio.state === 'running') {
+      // Give the audio thread a final render block before stopping its clock.
+      suspendTimer = window.setTimeout(stop, FADE_OUT * 1000 + 25)
+    } else void stop()
   }
 
   function visibility() {
@@ -62,11 +79,13 @@ export function mountStudy(
     frame = 0
     if (!visible || document.hidden) {
       leave()
-      void context?.suspend()
+      fadeOut()
       return
     }
+    window.clearTimeout(suspendTimer)
     requestDraw()
     if (!context || !ensemble) return
+    ensemble.setAudible(!muted)
     void context.resume()
     lastBeat = context.currentTime
     conduct()
@@ -77,9 +96,12 @@ export function mountStudy(
     if (!muted) return
     muted = false
     if (context) {
-      ensemble?.mute(false)
-      if (visible) void context.resume()
+      if (visible && !document.hidden) {
+        ensemble?.setAudible(true)
+        void context.resume()
+      }
       report(ensemble ? 'playing' : 'loading')
+      requestDraw()
       return
     }
 
@@ -93,7 +115,6 @@ export function mountStudy(
       const bank = await audio.decodeAudioData(await response.arrayBuffer())
       if (events.signal.aborted) return
       ensemble = new Ensemble(audio, bank)
-      ensemble.mute(muted)
       report(muted ? 'muted' : 'playing')
       visibility()
     } catch {
@@ -110,7 +131,7 @@ export function mountStudy(
     () => {
       if (muted) return void enable()
       muted = true
-      ensemble?.mute(true)
+      ensemble?.setAudible(false)
       report('muted')
       requestDraw()
     },
@@ -151,7 +172,7 @@ export function mountStudy(
       button.setPointerCapture(event.pointerId)
       hand.pressure = 1
       move(event)
-      // Touch waits for a confirmed tap so scrolling past the card stays silent.
+      // Only a confirmed tap opts into sound; dragging can explore the drawing silently.
       if (event.pointerType !== 'touch') start()
     },
     options
@@ -220,6 +241,6 @@ export function mountStudy(
     resize.disconnect()
     window.clearInterval(timer)
     cancelAnimationFrame(frame)
-    void context?.close()
+    fadeOut(true)
   }
 }

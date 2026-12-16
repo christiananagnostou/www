@@ -1,4 +1,8 @@
+import { response, type SoundingNote } from './response'
 import { intonation, Phrase, type Cue } from './score'
+
+export const FADE_OUT = 0.22
+const FADE_IN = 0.32
 
 // Two-second, pitch-aligned sustains from VSCO 2 CE (CC0, 4403009).
 // Tuba, tenor trombone, F horn, soft trumpet and open trumpet, in bank order.
@@ -47,7 +51,7 @@ const sections = [
   }, // Split lead
 ]
 
-type Voice = { note: number; level: GainNode; players: AudioBufferSourceNode[] }
+type Voice = SoundingNote & { level: GainNode; players: AudioBufferSourceNode[] }
 export type Gesture = { x: number; y: number; hover: number; pressure: number }
 
 // Very short stereo reflections followed by a diffuse, dark tail. One room for the entire arc.
@@ -67,12 +71,15 @@ function room(context: BaseAudioContext) {
 }
 
 export class Ensemble {
-  readonly phrase = new Phrase()
+  private readonly phrase = new Phrase()
   private readonly voices: (Voice | undefined)[] = []
+  private previousVoices: (Voice | undefined)[] = []
+  private changeAt = 0
   private readonly master: GainNode
   private readonly tone: BiquadFilterNode
   private readonly split: GainNode
   private readonly output: GainNode
+  private audible = false
   private reach = 0
   private lift = 0
   private held = false
@@ -97,6 +104,7 @@ export class Ensemble {
     const wet = context.createGain()
     wet.gain.value = 0.64
     this.output = context.createGain()
+    this.output.gain.value = 0
     this.master.connect(this.output)
     this.master.connect(room(context)).connect(wet).connect(this.output)
     const compressor = context.createDynamicsCompressor()
@@ -132,7 +140,7 @@ export class Ensemble {
       player.start(at + seat * 0.013, nearest * 2)
       return player
     })
-    return { note, players, level }
+    return { note, at, players, level }
   }
 
   // Schedule against the audio clock, independent of the canvas refresh rate.
@@ -143,6 +151,11 @@ export class Ensemble {
     this.phrase.advance(seconds, reach, held)
     const cue = this.phrase.cue
     if (this.previous === cue && this.reach === reach && this.lift === lift && this.held === held) return
+    // The scheduler runs ahead. Keep drawing the sounding chord until the next one actually starts.
+    if (this.previous !== cue) {
+      this.previousVoices = this.voices.slice()
+      this.changeAt = at
+    }
     const [, dynamic, root] = cue
     const intensity = Math.min(1.16, dynamic * (1 + lift * 0.84) + (held ? 0.15 : 0))
     this.master.gain.setTargetAtTime(intensity ** 1.36 * 0.45, at, held ? 0.5 : 0.11)
@@ -176,7 +189,25 @@ export class Ensemble {
     this.held = held
   }
 
-  mute(muted: boolean) {
-    this.output.gain.setTargetAtTime(muted ? 0 : 1, this.context.currentTime, 0.02)
+  readSignal() {
+    const volume = this.output.gain.value
+    if (!volume) return
+    const now = this.context.currentTime
+    const voices = now < this.changeAt ? this.previousVoices : this.voices
+    const signal = response(voices, now, this.split.gain.value)
+    const energy = this.master.gain.value * Math.sqrt(signal.weight)
+    return { ...signal, energy, volume, tempo: this.phrase.tempo }
+  }
+
+  setAudible(enabled: boolean) {
+    if (this.audible === enabled) return
+    this.audible = enabled
+    const now = this.context.currentTime
+    const gain = this.output.gain
+    // Reverse an unfinished fade at its current level, including on quick scrolls.
+    const level = gain.value
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(level, now)
+    gain.linearRampToValueAtTime(enabled ? 1 : 0, now + (enabled ? FADE_IN : FADE_OUT))
   }
 }

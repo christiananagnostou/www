@@ -1,6 +1,14 @@
 import type { Gesture } from './ensemble'
 
-type Field = Gesture & { time: number; energy: number; melody: number }
+type Field = Gesture & {
+  time: number
+  energy: number
+  melody: number
+  low: number
+  high: number
+  body: number
+  rim: number
+}
 
 const levels = 48
 const stamp = 20
@@ -35,26 +43,38 @@ function makeAtlas(scale: number) {
   return atlas
 }
 
-// Interleaved standing waves. The closer to center, the closer the two tunings lock.
-function resonance(x: number, y: number, field: Field) {
-  const { time, pressure, hover } = field
-  const radius = hypot(x, y)
-  if (radius > 1) {
-    const wave = cos((radius - 1) * 17 - time * 1.8)
-    return (0.26 + pressure * 0.28) * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
-  }
-  const angle = Math.atan2(y, x) + time * 0.105
+// Interleaved standing waves. Compute the shape once per frame, not per glyph.
+function resonance(field: Field) {
+  const { time, pressure, hover, energy, low, high, body, rim } = field
   const drift = 0.24 * sin(time * 0.52) * (1 - hover) + (field.x - 0.5) * 2.6 * hover
-  const phase = 3 * angle + drift * sin(2 * angle)
-  const pitch = (0.5 - field.y) * hover + field.melody * 0.21
-  const body = radius - 0.49 - 0.036 * sin(time * 0.9) - pressure * 0.04 - field.energy * 0.04
-  const weave = 0.43 * sin(radius * 5 + time * 0.64) + pitch
-  const a = body - 0.355 * cos(phase + weave)
-  const b = body + 0.355 * cos(phase - weave)
-  const outer = radius - 0.82 - 0.085 * cos(phase * 2)
-  const strands = peak(18 * a) + peak(18 * b) + 0.48 * peak(29 * outer)
-  const seam = peak(23 * (body - 0.16 * cos(2 * phase - time * 0.35)))
-  return (0.73 + pressure * 0.25 + field.energy * 0.3) * strands + 0.28 * seam + 0.1 * peak(5 * body)
+  const pitch = (0.5 - field.y) * hover + field.melody * 0.5
+  const center = 0.49 + 0.036 * sin(time * 0.9) + pressure * 0.028 + energy * 0.055
+  const span = 0.355 + low * 0.04 - high * 0.025
+  const light = 0.73 + pressure * 0.14 + energy * 0.42
+
+  return (x: number, y: number) => {
+    const radius = hypot(x, y)
+    if (radius > 1) {
+      const wave = cos((radius - 1) * 17 - time * 1.8)
+      return (0.26 + pressure * 0.28 + rim * 0.1) * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
+    }
+    const angle = Math.atan2(y, x) + time * 0.105
+    const phase = 3 * angle + drift * sin(2 * angle)
+    const offset = radius - center
+    const weave = 0.43 * sin(radius * 5 + time * 0.64) + pitch
+    const a = offset - span * cos(phase + weave)
+    const b = offset + span * cos(phase - weave)
+    const outer = radius - 0.82 - (0.085 + high * 0.048) * cos(phase * 2)
+    const strands = peak(18 * a) + peak(18 * b)
+    const seam = peak(23 * (offset - 0.16 * cos(2 * phase - time * 0.35)))
+    const pulse = body * (1 - radius) + rim * radius
+    return (
+      (light + pulse * 0.32) * strands +
+      (0.48 * light + high * 0.18 + rim * 0.25) * peak(29 * outer) +
+      (0.28 + body * 0.25) * seam +
+      0.1 * peak(5 * offset)
+    )
+  }
 }
 
 export function renderer(canvas: HTMLCanvasElement) {
@@ -71,13 +91,16 @@ export function renderer(canvas: HTMLCanvasElement) {
   ctx.globalCompositeOperation = 'lighter'
 
   function draw(field: Field) {
+    const sample = resonance(field)
+    const focus = 18 - field.pressure * 9
     ctx.clearRect(0, 0, w, h)
     for (let i = Math.floor(w / 2) % step; i < w; i += step) {
       const x = (2 * i) / w - 1
       for (let j = Math.floor(h / 2) % step; j < h; j += step) {
         const y = (2 * j) / h - 1
-        const level = resonance((x * width) / 2, (y * height) / 2, field)
-        const touch = field.hover > 0.01 ? peak(18 * hypot(i / unit - field.x * width, j / unit - field.y * height)) : 0
+        const level = sample((x * width) / 2, (y * height) / 2)
+        const touch =
+          field.hover > 0.01 ? peak(focus * hypot(i / unit - field.x * width, j / unit - field.y * height)) : 0
         const edge = min(1, (1 - abs(y)) * 8, (1 - abs(x)) * 8)
         const brightness = min(1, (level + field.hover * touch) * edge)
         const index = Math.round(brightness * (levels - 1))

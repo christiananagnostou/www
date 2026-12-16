@@ -547,12 +547,18 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     }
   })
 
-  await t.test('keeps Resonance silent until requested and reuses the bank after muting', async (test) => {
+  await t.test('reserves drags for Resonance and fades the same bank in and out after opt-in', async (test) => {
     const preview = await browser.newPage({ reducedMotion: 'reduce' })
     test.after(() => preview.close())
     // CI has no guaranteed audio device. Keep Firefox's decoder and Web Audio
     // graph, but drive its clock explicitly and measure the rendered samples.
     await preview.addInitScript(() => {
+      window.fades = []
+      const ramp = AudioParam.prototype.linearRampToValueAtTime
+      AudioParam.prototype.linearRampToValueAtTime = function (value, time) {
+        window.fades.push({ value, seconds: time - window.mix.currentTime })
+        return ramp.call(this, value, time)
+      }
       window.AudioContext = class extends OfflineAudioContext {
         constructor() {
           super(2, 24_000, 48_000)
@@ -574,6 +580,8 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const unmute = panel.getByRole('button', { name: 'Unmute Resonance', exact: true })
     await play.hover()
     await unmute.waitFor()
+    assert.equal(await play.evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
+    assert.equal(await panel.locator('canvas').evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
     assert.equal(samples.length, 0)
     await unmute.press('Enter')
     await mute.waitFor({ timeout: 5000 })
@@ -583,6 +591,12 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.ok(await unmute.isVisible(), 'Playing with the artwork respects explicit mute')
     await unmute.press('Space')
     await mute.waitFor({ timeout: 5000 })
+    const fades = await preview.evaluate(() => window.fades)
+    assert.deepEqual(
+      fades.map(({ value }) => value),
+      [1, 0, 1]
+    )
+    assert.ok(fades.every(({ seconds }) => seconds > 0.1 && seconds < 0.5))
     const audible = await preview.evaluate(async () => {
       const mix = await window.mix.startRendering()
       return mix.getChannelData(0).some((sample) => Math.abs(sample) > 0.01)
