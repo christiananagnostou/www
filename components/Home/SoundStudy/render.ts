@@ -87,12 +87,14 @@ function resonance(field: Field) {
   const center = 0.49 + 0.036 * sin(time * 0.9) + pressure * 0.028 + energy * 0.055 + recoil
   const span = 0.355 + low * 0.04 - high * 0.025
   const light = 0.73 + pressure * 0.14 + energy * 0.42 + lift * 0.21
-  const ringLight = 0.7 * (0.26 + pressure * 0.28 + rim * 0.1)
+  const ringLight = 0.65 * (0.26 + pressure * 0.28 + rim * 0.1)
 
   return ({ radius, angle }: Point) => {
     if (radius > 1) {
-      const wave = cos((radius - 1) * 17 - time * 1.8)
-      return ringLight * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
+      // Narrow the crest without changing the spacing or speed of the ripples.
+      const wave = 1 + cos((radius - 1) * 17 - time * 1.8)
+      const crest = (wave * wave) / 2
+      return ringLight * crest * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
     }
     angle += time * 0.105
     const phase = 3 * angle + drift * sin(2 * angle)
