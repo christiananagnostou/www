@@ -1,108 +1,182 @@
-import type { Mode } from '.'
-import type { Point } from './garden'
+import { intonation, Phrase, type Cue } from './score'
 
-// A concert B-flat chord with room for the upper voice to move.
-const pitches = [233.08, 261.63, 293.66, 349.23, 392, 466.16, 523.25, 587.33]
-const pitch = (y: number) => pitches[Math.min(pitches.length - 1, Math.floor((1 - y) * pitches.length))]
+// Two-second, pitch-aligned sustains from VSCO 2 CE (CC0, 4403009).
+// Tuba, tenor trombone, F horn, soft trumpet and open trumpet, in bank order.
+const roots = [58, 78, 117, 147, 175, 262, 220, 262, 588, 394, 393, 466, 588, 697]
+const sections = [
+  {
+    pan: 0.15,
+    gain: 0.95,
+    samples: [
+      [0, 1],
+      [0, 1],
+    ],
+  }, // Tuba
+  { pan: 0.38, gain: 0.59, samples: [[2], [3, 4]] }, // Euphonium
+  {
+    pan: 0.57,
+    gain: 0.46,
+    samples: [
+      [3, 4, 5],
+      [6, 7],
+    ],
+  }, // Baritone
+  {
+    pan: -0.12,
+    gain: 0.74,
+    samples: [
+      [6, 7, 8],
+      [7, 9],
+    ],
+  }, // Mellophone
+  {
+    pan: -0.44,
+    gain: 0.4,
+    samples: [
+      [10, 11, 12, 13],
+      [9, 11, 12],
+    ],
+  }, // Trumpet
+  {
+    pan: -0.6,
+    gain: 0.32,
+    samples: [
+      [11, 12, 13],
+      [12, 13],
+    ],
+  }, // Split lead
+]
+
+type Voice = { note: number; level: GainNode; players: AudioBufferSourceNode[] }
+export type Gesture = { x: number; y: number; hover: number; pressure: number }
+
+// Very short stereo reflections followed by a diffuse, dark tail. One room for the entire arc.
+function room(context: BaseAudioContext) {
+  const impulse = context.createBuffer(2, Math.round(context.sampleRate * 1.9), context.sampleRate)
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel)
+    let filtered = 0
+    for (let i = Math.round(context.sampleRate * 0.028); i < data.length; i++) {
+      filtered = filtered * 0.72 + (Math.random() - 0.5) * 0.28
+      data[i] = filtered * (1 - i / data.length) ** 4
+    }
+  }
+  const reverb = context.createConvolver()
+  reverb.buffer = impulse
+  return reverb
+}
 
 export class Ensemble {
-  private readonly context = new AudioContext()
-  private readonly output = this.context.createGain()
-  private readonly brass = this.context.createPeriodicWave(
-    new Float32Array(7),
-    new Float32Array([0, 1, 0.58, 0.32, 0.19, 0.08, 0.035])
-  )
-  private chord?: { tones: OscillatorNode[]; voice: OscillatorNode; level: AudioParam; attack: number }
+  readonly phrase = new Phrase()
+  private readonly voices: (Voice | undefined)[] = []
+  private readonly master: GainNode
+  private readonly tone: BiquadFilterNode
+  private readonly split: GainNode
+  private readonly output: GainNode
+  private reach = 0
+  private lift = 0
+  private held = false
+  private previous?: Cue
 
-  constructor() {
-    this.output.connect(this.context.destination)
+  constructor(
+    private readonly context: BaseAudioContext,
+    private readonly bank: AudioBuffer
+  ) {
+    this.master = context.createGain()
+    this.master.gain.value = 0
+    this.tone = context.createBiquadFilter()
+    this.tone.Q.value = -3
+    this.split = context.createGain()
+    this.split.connect(this.tone)
+    const presence = this.context.createBiquadFilter()
+    presence.type = 'peaking'
+    presence.frequency.value = 2150
+    presence.Q.value = 0.68
+    presence.gain.value = 5
+    this.tone.connect(presence).connect(this.master)
+    const wet = context.createGain()
+    wet.gain.value = 0.64
+    this.output = context.createGain()
+    this.master.connect(this.output)
+    this.master.connect(room(context)).connect(wet).connect(this.output)
+    const compressor = context.createDynamicsCompressor()
+    compressor.threshold.value = -12
+    compressor.ratio.value = 3
+    compressor.knee.value = 8
+    compressor.release.value = 0.26
+    this.output.connect(compressor).connect(context.destination)
   }
 
-  unlock() {
-    if (this.context.state !== 'running') void this.context.resume()
+  private enter(section: number, note: number, root: number, at: number): Voice {
+    const { samples, gain, pan } = sections[section]
+    const hz = 440 * 2 ** ((note - 69) / 12)
+    const level = this.context.createGain()
+    level.gain.setValueAtTime(0, at)
+    level.gain.setTargetAtTime(gain * 1.32, at, 0.008)
+    level.gain.setTargetAtTime(gain * 0.81, at + 0.092, 0.08)
+    level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48)
+    level.gain.setTargetAtTime(gain * 0.86, at + 1.7, 0.68)
+    level.connect(section === 5 ? this.split : this.tone)
+    const players = samples.map((choices, seat) => {
+      const nearest = choices.reduce((a, b) => (hz * hz < roots[a] * roots[b] ? a : b))
+      const player = this.context.createBufferSource()
+      player.buffer = this.bank
+      player.loop = true
+      player.loopStart = nearest * 2 + 0.8
+      player.loopEnd = player.loopStart + 1
+      player.playbackRate.value = hz / roots[nearest]
+      player.detune.value = intonation(note, root) * 0.7 + (seat ? 2.8 : -2.8)
+      const position = this.context.createStereoPanner()
+      position.pan.value = pan + (seat ? 0.18 : -0.18)
+      player.connect(position).connect(level)
+      player.start(at + seat * 0.013, nearest * 2)
+      return player
+    })
+    return { note, players, level }
   }
 
-  private tone(frequency: number, destination: AudioNode, length: number, brass = true) {
-    const oscillator = this.context.createOscillator()
-    if (brass) oscillator.setPeriodicWave(this.brass)
-    oscillator.frequency.value = frequency
-    oscillator.connect(destination)
-    oscillator.start()
-    oscillator.stop(this.context.currentTime + length)
-    return oscillator
-  }
+  // Schedule against the audio clock, independent of the canvas refresh rate.
+  conduct(seconds: number, hand: Gesture, at: number) {
+    const reach = (hand.x * 2 - 1) * hand.hover
+    const lift = (0.5 - hand.y) * hand.hover
+    const held = hand.pressure > 0
+    this.phrase.advance(seconds, reach, held)
+    const cue = this.phrase.cue
+    if (this.previous === cue && this.reach === reach && this.lift === lift && this.held === held) return
+    const [, dynamic, root] = cue
+    const intensity = Math.min(1.16, dynamic * (1 + lift * 0.84) + (held ? 0.15 : 0))
+    this.master.gain.setTargetAtTime(intensity ** 1.36 * 0.45, at, held ? 0.5 : 0.11)
+    this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2, at, 0.15)
 
-  chime = ({ x, y }: Point, strength: number) => {
-    const { context } = this
-    const now = context.currentTime
-    const pan = context.createStereoPanner()
-    pan.pan.value = x * 1.5 - 0.75
-    pan.connect(this.output)
-    const note = pitch(y)
-    for (const ratio of [1, 2.01, 3]) {
-      const volume = context.createGain()
-      const decay = 2 / ratio
-      volume.gain.setValueAtTime(0, now)
-      volume.gain.linearRampToValueAtTime((0.1 * strength) / (ratio * ratio), now + 0.012)
-      volume.gain.exponentialRampToValueAtTime(0.0001, now + decay)
-      volume.connect(pan)
-      this.tone(note * ratio, volume, decay, false)
+    // On the right the lead can double the mello an octave above the written line.
+    const lead = cue[8]
+    const upper = lead ? Math.min(1, 0.86 + reach * 0.88) : Math.max(0, reach) * 0.72
+    this.split.gain.setTargetAtTime(upper, at, 0.18)
+    for (let i = 0; i < sections.length; i++) {
+      const current = this.voices[i]
+      const double = cue[6] && (upper > 0 || (current && cue === this.previous))
+      const note = cue[i + 3] ?? (double ? cue[6] + 12 : 0)
+      if (current && current.note !== note) {
+        current.level.gain.cancelScheduledValues(at)
+        current.level.gain.setTargetAtTime(0, at, 0.042)
+        for (const player of current.players) player.stop(at + 0.44)
+        this.voices[i] = undefined
+      }
+      if (!note) continue
+      const voice = (this.voices[i] ??= this.enter(i, note, root, at))
+      const tuning = intonation(note, root) * (held ? 1 : 0.76 + lift * 0.35)
+      voice.players.forEach((player, seat) => {
+        const spread = held ? 1.2 : 2.8
+        player.detune.setTargetAtTime(tuning + (seat ? spread : -spread), at, 0.17)
+      })
     }
+    this.previous = cue
+    this.reach = reach
+    this.lift = lift
+    this.held = held
   }
 
-  play(mode: Mode, point: Point) {
-    this.unlock()
-    if (mode === 'echo-garden') return this.chime(point, 1)
-    this.release(mode)
-    const { context } = this
-    const now = context.currentTime
-    const swell = mode === 'conductor'
-    const volume = context.createGain()
-    const level = volume.gain
-    const attack = now + 0.12
-    volume.connect(this.output)
-    level.setValueAtTime(0, now)
-    level.linearRampToValueAtTime(swell ? 0.035 : 0.06, attack)
-    level.setTargetAtTime(swell ? 0.094 : 0, attack, swell ? 0.65 : 1.4)
-    const notes = [116.54, 174.61, 233.08, swell ? 349.23 : pitch(point.y), swell ? 311.13 : pitch(point.y) * 2]
-    const tones = notes.map((note) => this.tone(note, volume, swell ? 32 : 9))
-    const voice = tones[tones.length - 1]
-    this.chord = { tones, voice, level, attack }
-    voice.addEventListener(
-      'ended',
-      () => {
-        if (this.chord?.voice === voice) this.chord = undefined
-      },
-      { once: true }
-    )
-    if (!swell) this.shape(mode, point)
-  }
-
-  shape(mode: Mode, { x, y }: Point) {
-    if (!this.chord) return
-    const { voice, level, attack } = this.chord
-    const now = this.context.currentTime
-    if (mode === 'resonance') {
-      voice.frequency.setTargetAtTime(pitch(y) * 2, now, 0.065)
-      voice.detune.setTargetAtTime((x - 0.5) * 36, now, 0.08)
-    } else {
-      level.setTargetAtTime(0.105 - y * 0.075, Math.max(attack, now), 0.38)
-    }
-  }
-
-  release(mode: Mode) {
-    if (!this.chord) return
-    const { voice, level, tones, attack } = this.chord
-    // Even a quick tap gets an audible suspension before E-flat resolves to D.
-    const end = Math.max(attack + 0.06, this.context.currentTime)
-    if (mode === 'conductor') voice.frequency.setTargetAtTime(293.66, end, 0.036)
-    level.setTargetAtTime(0, end, mode === 'conductor' ? 0.39 : 0.1)
-    for (const tone of tones) tone.stop(end + (mode === 'conductor' ? 3 : 0.8))
-    this.chord = undefined
-  }
-
-  close() {
-    this.output.gain.setTargetAtTime(0, this.context.currentTime, 0.01)
-    setTimeout(() => void this.context.close(), 60)
+  mute(muted: boolean) {
+    this.output.gain.setTargetAtTime(muted ? 0 : 1, this.context.currentTime, 0.02)
   }
 }

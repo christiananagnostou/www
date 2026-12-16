@@ -547,20 +547,31 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     }
   })
 
-  await t.test('links to an instrument and switches it with the keyboard on one canvas', async (test) => {
+  await t.test('keeps Resonance silent until requested and reuses the bank after muting', async (test) => {
     const preview = await browser.newPage({ reducedMotion: 'reduce' })
     test.after(() => preview.close())
-    await preview.goto(`${site.origin}/?instrument=echo-garden#instrument`)
+    const samples = []
+    preview.on('request', (request) => {
+      if (request.url().endsWith('/resonance-brass.mp3')) samples.push(request.url())
+    })
+    await preview.goto(`${site.origin}/#instrument`)
     const panel = preview.locator('#instrument')
-    const next = panel.getByRole('button', { name: 'Next instrument' })
-    for (const name of ['Echo Garden', 'The Conductor', 'Resonance']) {
-      const play = panel.getByRole('button', { name: new RegExp('^Play ' + name) })
-      await play.waitFor()
-      assert.equal(await panel.locator('canvas').count(), 1)
-      await next.press('Enter')
-    }
-    await panel.getByRole('button', { name: 'Previous instrument' }).press('Space')
-    await panel.getByRole('button', { name: /^Play Resonance/ }).waitFor()
+    const play = panel.getByRole('button', { name: /^Play Resonance/ })
+    const mute = panel.getByRole('button', { name: 'Mute Resonance', exact: true })
+    const unmute = panel.getByRole('button', { name: 'Unmute Resonance', exact: true })
+    await play.hover()
+    await unmute.waitFor()
+    assert.equal(samples.length, 0)
+    await unmute.press('Enter')
+    await mute.waitFor({ timeout: 5000 })
+    await mute.press('Space')
+    await unmute.waitFor()
+    await play.press('Space')
+    assert.ok(await unmute.isVisible(), 'Playing with the artwork respects explicit mute')
+    await unmute.press('Space')
+    await mute.waitFor({ timeout: 5000 })
+    assert.equal(samples.length, 1)
+    assert.equal(await panel.locator('canvas').count(), 1)
   })
 
   await t.test('keeps workout ink off the right frame without moving the final card', async (test) => {

@@ -1,72 +1,62 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { mountStudy } from './study'
+import { mountStudy, type SoundState } from './study'
 
 import styles from './SoundStudy.module.css'
 
-const studies = [
-  { id: 'resonance', name: 'Resonance', hint: 'Move to tune. Press to sustain a chord.' },
-  { id: 'echo-garden', name: 'Echo Garden', hint: 'Tap in different places to plant notes that play one another.' },
-  { id: 'conductor', name: 'The Conductor', hint: 'Hold to swell, move to shape the voices, release to resolve.' },
-] as const
-
-export type Mode = (typeof studies)[number]['id']
+const controls = {
+  muted: 'Unmute Resonance',
+  playing: 'Mute Resonance',
+  loading: 'Loading brass, mute Resonance',
+  error: 'Sound unavailable, retry Resonance',
+}
 
 export default function SoundStudy() {
-  const [index, setIndex] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get('instrument')
-    return Math.max(
-      0,
-      studies.findIndex(({ id }) => id === requested)
-    )
-  })
-  const { id, name, hint } = studies[index]
+  const [state, setState] = useState<SoundState>('muted')
   const surface = useRef<HTMLButtonElement>(null)
+  const speaker = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const button = surface.current
     const canvas = button?.querySelector('canvas')
-    if (button && canvas) return mountStudy(button, canvas, id)
-  }, [id])
+    if (button && canvas && speaker.current) return mountStudy(button, canvas, speaker.current, setState)
+  }, [])
 
-  function step(direction: number) {
-    setIndex((current) => (current + direction + studies.length) % studies.length)
-  }
-
+  const sounding = state === 'playing' || state === 'loading'
   return (
     <div className={styles.study}>
-      <button ref={surface} type="button" className={styles.play} aria-label={`Play ${name}. ${hint}`} title={hint}>
+      <button
+        ref={surface}
+        type="button"
+        className={styles.play}
+        aria-label="Play Resonance. Hold to sustain, use the arrow keys to shape the brass."
+        title="Hold a chord · Move to shape the music"
+      >
         <canvas aria-hidden="true" />
       </button>
-      <div className={styles.selector}>
-        <button type="button" aria-label="Previous instrument" onClick={() => step(-1)}>
-          <Chevron back />
-        </button>
-        <span aria-live="polite" aria-atomic="true">
-          {name}
-        </span>
-        <button type="button" aria-label="Next instrument" onClick={() => step(1)}>
-          <Chevron />
-        </button>
-      </div>
+      <button
+        ref={speaker}
+        type="button"
+        className={styles.sound}
+        aria-label={controls[state]}
+        title={controls[state]}
+        aria-busy={state === 'loading'}
+      >
+        <svg
+          width="19"
+          height="19"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          {sounding ? <path d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12" /> : <path d="m16 10 5 5m0-5-5 5" />}
+        </svg>
+      </button>
     </div>
-  )
-}
-
-function Chevron({ back = false }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={back ? 'm10 3-5 5 5 5' : 'm6 3 5 5-5 5'} />
-    </svg>
   )
 }
