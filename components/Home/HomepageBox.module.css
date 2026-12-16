@@ -7,15 +7,12 @@
   background: var(--dark-bg);
 
   h2 {
-    font-weight: 200;
-    font-size: inherit;
+    font-weight: normal;
+    font-size: var(--type-body);
   }
+}
 
-  :global(.homepage-box__title) {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: fit-content;
-    margin-bottom: 1rem;
-  }
+.summary {
+  font-size: var(--type-secondary);
+  color: var(--text-muted);
 }

@@ -67,9 +67,8 @@
 }
 
 .purpose {
+  composes: summary from './HomepageBox.module.css';
   grid-area: purpose;
-  color: var(--text-muted);
-  font-size: var(--type-secondary);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }

@@ -9,7 +9,6 @@
 
 .articlesContainer {
   composes: box from './HomepageBox.module.css';
-  flex: 1;
   min-width: 0;
 
   @media (width > 768px) {
@@ -28,7 +27,6 @@
         text-decoration: none;
 
         .recentArticle__title {
-          font-weight: normal;
           text-decoration: underline solid var(--accent);
           transition: all 0.2s ease;
           text-underline-offset: 3px;
@@ -40,14 +38,11 @@
           text-decoration: underline solid var(--text);
         }
       }
-
-      .recentArticle__summary {
-        margin-top: 0.25rem;
-        font-weight: normal;
-        font-size: var(--type-secondary);
-        color: var(--text-muted);
-        text-decoration: none;
-      }
     }
   }
+}
+
+.recentArticle__summary {
+  composes: summary from './HomepageBox.module.css';
+  margin-top: 0.25rem;
 }

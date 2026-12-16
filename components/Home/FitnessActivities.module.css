@@ -1,9 +1,7 @@
 .log {
+  composes: box from './HomepageBox.module.css';
   width: 100%;
-  padding-block: 1rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--border-radius-md);
-  background: var(--dark-bg);
+  padding-inline: 0;
 
   > header,
   > p,
@@ -22,16 +20,9 @@
     margin-bottom: 1rem;
     gap: 1rem;
   }
-  h2 {
-    font-size: var(--type-body);
-    font-weight: 200;
-  }
   p,
   button {
     font-size: var(--type-secondary);
-  }
-  header a {
-    color: var(--text);
   }
   [role='group'] {
     gap: 0.25rem;

@@ -19,6 +19,7 @@
   background: var(--dark-bg);
   clip-path: inset(0 round calc(var(--border-radius-md) - 1px));
   text-decoration-color: rgb(245 245 245 / 48%);
+  transition-property: color, text-decoration-color;
   user-select: none;
 }
 
@@ -335,6 +336,9 @@
   }
 
   .gallery {
+    /* Enlarged text raises the minimum height, but the 3:1 photo must still fit its column. */
+    width: 100%;
+    min-width: 0;
     min-height: 5.75rem;
     aspect-ratio: 3;
   }
