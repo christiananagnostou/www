@@ -77,6 +77,7 @@ export class Ensemble {
   private changeAt = 0
   private readonly master: GainNode
   private readonly tone: BiquadFilterNode
+  private readonly mello: GainNode
   private readonly split: GainNode
   private readonly output: GainNode
   private audible = false
@@ -93,6 +94,8 @@ export class Ensemble {
     this.master.gain.value = 0
     this.tone = context.createBiquadFilter()
     this.tone.Q.value = -3
+    this.mello = context.createGain()
+    this.mello.connect(this.tone)
     this.split = context.createGain()
     this.split.connect(this.tone)
     const presence = this.context.createBiquadFilter()
@@ -124,7 +127,7 @@ export class Ensemble {
     level.gain.setTargetAtTime(gain * 0.81, at + 0.092, 0.08)
     level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48)
     level.gain.setTargetAtTime(gain * 0.86, at + 1.7, 0.68)
-    level.connect(section === 5 ? this.split : this.tone)
+    level.connect(section === 3 ? this.mello : section === 5 ? this.split : this.tone)
     const players = samples.map((choices, seat) => {
       const nearest = choices.reduce((a, b) => (hz * hz < roots[a] * roots[b] ? a : b))
       const player = this.context.createBufferSource()
@@ -148,7 +151,7 @@ export class Ensemble {
     const reach = (hand.x * 2 - 1) * hand.hover
     const lift = (0.5 - hand.y) * hand.hover
     const held = hand.pressure > 0
-    this.phrase.advance(seconds, reach, held)
+    this.phrase.advance(seconds, reach, lift, held)
     const cue = this.phrase.cue
     if (this.previous === cue && this.reach === reach && this.lift === lift && this.held === held) return
     // The scheduler runs ahead. Keep drawing the sounding chord until the next one actually starts.
@@ -156,19 +159,17 @@ export class Ensemble {
       this.previousVoices = this.voices.slice()
       this.changeAt = at
     }
-    const [, dynamic, root] = cue
-    const intensity = Math.min(1.16, dynamic * (1 + lift * 0.84) + (held ? 0.15 : 0))
+    const root = cue.notes[0] % 12
+    const intensity = Math.min(1.1, cue.level * (1 + lift * 0.25) + (held ? 0.12 : 0) - 0.045 * reach)
     this.master.gain.setTargetAtTime(intensity ** 1.36 * 0.45, at, held ? 0.5 : 0.11)
-    this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2, at, 0.15)
+    this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2 * (1 + lift), at, 0.15)
 
-    // On the right the lead can double the mello an octave above the written line.
-    const lead = cue[8]
-    const upper = lead ? Math.min(1, 0.86 + reach * 0.88) : Math.max(0, reach) * 0.72
-    this.split.gain.setTargetAtTime(upper, at, 0.18)
+    // Trade the spotlight between the full arc and the moving inner voice.
+    this.mello.gain.setTargetAtTime(1 + 0.43 * reach, at, 0.13)
+    this.split.gain.setTargetAtTime(0.74 - reach * 0.31 + lift * 0.32, at, 0.18)
     for (let i = 0; i < sections.length; i++) {
       const current = this.voices[i]
-      const double = cue[6] && (upper > 0 || (current && cue === this.previous))
-      const note = cue[i + 3] ?? (double ? cue[6] + 12 : 0)
+      const note = cue.notes[i]
       if (current && current.note !== note) {
         current.level.gain.cancelScheduledValues(at)
         current.level.gain.setTargetAtTime(0, at, 0.042)

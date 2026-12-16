@@ -1,29 +1,74 @@
 import { expect, it } from 'vitest'
 
-import { intonation, Phrase, score } from './score'
+import { arrange, intonation, Phrase, score } from './score'
 
 it('holds the sounding note without catching up on release', () => {
   const part = new Phrase()
-  part.advance(0.5, 0, false)
-  part.advance(45, 0, true)
-  part.advance(0.5, 0, false)
-  expect(part.cue).toBe(score[0])
-  part.advance(0.25, 0, false)
-  expect(part.cue).toBe(score[1])
+  part.advance(0.5, 0, 0, false)
+  const opening = part.cue
+  part.advance(45, 0, 0, true)
+  part.advance(0.5, 0, 0, false)
+  expect(part.cue).toBe(opening)
+  part.advance(0.25, 0, 0, false)
+  expect(part.cue.notes[3]).toBe(62)
 })
 
-it('repeats the complete phrase even when the conductor changes pace', () => {
-  const fast = new Phrase()
-  const slow = new Phrase()
-  const changes = []
-  for (let i = 0; changes.length < score.length && i < 3200; i++) {
-    const previous = fast.cue
-    fast.advance(0.025, 1, false)
-    slow.advance(0.025, -1, false)
-    if (fast.cue !== previous) changes.push(fast.cue)
+it('changes key on the next subdivision without sliding a sustained third', () => {
+  const part = new Phrase()
+  part.advance(0, -1, 0.5, false)
+  const major = part.cue
+  expect(major.notes).toContain(74)
+  part.advance(0.05, -1, -0.5, false)
+  expect(part.cue).toBe(major)
+  part.advance(0.25, -1, -0.5, false)
+  expect(part.cue.notes).toContain(73)
+  expect(part.cue.notes[0]).toBe(major.notes[0])
+})
+
+function melloLine(reach: number) {
+  return score.flatMap(({ passage }) =>
+    Array.from({ length: passage[0] * 4 }, (_, step) => arrange(passage, step, reach, 0).notes[3])
+  )
+}
+
+it('gives the mellophones more movement on the right, with a shared sustained climax', () => {
+  const lines = [-1, 0, 1].map(melloLine)
+  const [slow, center, fast] = lines.map((line) => line.filter((pitch, i) => pitch !== line[i - 1]).length)
+  expect(fast).toBeGreaterThan(center)
+  expect(center).toBeGreaterThan(slow)
+  const resolution = score.filter(({ passage }) => passage[2] === 'crest')
+  expect(resolution.reduce((sum, { passage }) => sum + passage[0], 0)).toBeGreaterThanOrEqual(5)
+})
+
+it('returns to the opening without a new attack, even after changing pace', () => {
+  const beats = score.reduce((sum, { passage }) => sum + passage[0], 0)
+  for (const reach of [-1, 0, 1]) {
+    const part = new Phrase()
+    part.advance(0, reach, 0, false)
+    const opening = part.cue
+    let remaining = beats
+    while (remaining > 0.1) {
+      part.advance(0.025, reach, 0, false)
+      remaining -= (0.025 * part.tempo) / 60
+    }
+    const before = part.cue
+    expect(before).toEqual(opening)
+    part.advance(0.14, reach, 0, false)
+    expect(part.cue).toBe(before)
   }
-  expect(changes).toEqual([...score.slice(1), score[0]])
-  expect(slow.cue).not.toBe(score[0])
+})
+
+it('ties every sounding part across the repeat in all nine arrangements', () => {
+  const first = score[0]
+  const last = score[score.length - 1]
+  expect(first.tempo).toBe(last.tempo)
+  for (const reach of [-1, 0, 1]) {
+    for (const lift of [-0.5, 0, 0.5]) {
+      const opening = arrange(first.passage, 0, reach, lift)
+      expect(opening.notes[3]).toBeGreaterThan(0)
+      expect(arrange(last.passage, last.passage[0] * 4 - 1, reach, lift)).toEqual(opening)
+    }
+  }
 })
 
 it('locks the major third low and keeps the octave centered', () => {

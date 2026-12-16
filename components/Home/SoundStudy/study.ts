@@ -23,6 +23,7 @@ export function mountStudy(
   let timer = 0
   let suspendTimer = 0
   let touchRelease = 0
+  let press: PointerEvent | undefined
   let visible = false
   let draw: ReturnType<typeof renderer> | undefined
   let frame = 0
@@ -140,6 +141,8 @@ export function mountStudy(
 
   function move(event: PointerEvent) {
     if (!event.isPrimary) return
+    // A resting finger sustains; once it travels, conduct until release.
+    if (press && Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) > 9) release()
     window.clearTimeout(touchRelease)
     const rect = canvas.getBoundingClientRect()
     hand.x = clamp((event.clientX - rect.left) / rect.width)
@@ -149,6 +152,7 @@ export function mountStudy(
   }
 
   function release() {
+    press = undefined
     hand.pressure = 0
     requestDraw()
   }
@@ -170,6 +174,7 @@ export function mountStudy(
     (event) => {
       if (!event.isPrimary || event.button !== 0) return
       button.setPointerCapture(event.pointerId)
+      press = event
       hand.pressure = 1
       move(event)
       // Only a confirmed tap opts into sound; dragging can explore the drawing silently.
