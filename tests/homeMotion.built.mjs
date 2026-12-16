@@ -550,6 +550,19 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
   await t.test('keeps Resonance silent until requested and reuses the bank after muting', async (test) => {
     const preview = await browser.newPage({ reducedMotion: 'reduce' })
     test.after(() => preview.close())
+    // CI has no guaranteed audio device. Keep Firefox's decoder and Web Audio
+    // graph, but drive its clock explicitly and measure the rendered samples.
+    await preview.addInitScript(() => {
+      window.AudioContext = class extends OfflineAudioContext {
+        constructor() {
+          super(2, 24_000, 48_000)
+          window.mix = this
+        }
+        resume() {
+          return Promise.resolve()
+        }
+      }
+    })
     const samples = []
     preview.on('request', (request) => {
       if (request.url().endsWith('/resonance-brass.mp3')) samples.push(request.url())
@@ -570,6 +583,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     assert.ok(await unmute.isVisible(), 'Playing with the artwork respects explicit mute')
     await unmute.press('Space')
     await mute.waitFor({ timeout: 5000 })
+    const audible = await preview.evaluate(async () => {
+      const mix = await window.mix.startRendering()
+      return mix.getChannelData(0).some((sample) => Math.abs(sample) > 0.01)
+    })
+    assert.ok(audible, 'The opening chord should reach the output after unmuting')
     assert.equal(samples.length, 1)
     assert.equal(await panel.locator('canvas').count(), 1)
   })
