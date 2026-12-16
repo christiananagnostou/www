@@ -119,7 +119,8 @@ export function renderer(canvas: HTMLCanvasElement) {
   const size = stamp * scale
   const w = (canvas.width = Math.round(canvas.clientWidth * scale))
   const h = (canvas.height = Math.round(canvas.clientHeight * scale))
-  const diameter = min(w, h)
+  // Leave room for the rings beside Projects. The wide mobile strip is still height-limited.
+  const diameter = min(w * 0.7, h)
   const step = scale * 4
   const grid: Point[] = []
   ctx.globalCompositeOperation = 'lighter'
@@ -141,7 +142,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   return (field: Field) => {
     const sample = resonance(field)
     const atlas = illuminate(field)
-    const focus = ((36 - field.pressure * 18) / diameter) ** 2
+    const focus = ((36 - field.pressure * 18) / min(w, h)) ** 2
     const pointerX = field.x * w
     const pointerY = field.y * h
     ctx.clearRect(0, 0, w, h)
