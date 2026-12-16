@@ -8,7 +8,7 @@
 
   h2 {
     font-weight: normal;
-    font-size: var(--type-body);
+    font-size: inherit;
   }
 }
 

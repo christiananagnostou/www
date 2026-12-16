@@ -37,12 +37,15 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     await page.goto(site.origin)
     const body = await size('main')
     const summary = await size('#project-layouts [id^="about-"]')
-    assert.ok(summary < body, 'A summary is subordinate to body copy')
-    assert.equal(await size('main h1 + p'), summary, 'The bio matches the project descriptions')
+    const intro = await size('main h1 + p')
+    assert.ok(summary < intro && intro < body, 'The homepage sits between summaries and reading text')
+    assert.equal(await size('#project-layouts h2'), intro)
+    assert.equal(await size('#project-layouts [id^="project-"]'), intro)
+    assert.equal(await size('main a[href^="/article/"] p'), intro)
     assert.equal(await size('main a[href^="/article/"] p + p'), summary, 'The article excerpt uses the same size')
     assert.equal(await textColor(page, 'main h1 + p'), mutedColor)
     assert.equal(await textColor(page, 'main h1 + p a'), strongColor)
-    assert.equal(await size('main h1 + p a'), summary, 'Inline links stand out through contrast, not size')
+    assert.equal(await size('main h1 + p a'), intro, 'Inline links stand out through contrast, not size')
     for (const [path, excerpt] of [
       ['/articles', 'p.summary'],
       ['/bookmarklets', 'p.summary'],

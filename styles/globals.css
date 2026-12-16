@@ -14,6 +14,7 @@
   /* Choose by purpose, not by viewport. Body is the default for new UI. */
   --type-body: 1rem;
   --type-secondary: 0.875rem;
+  --type-compact: calc((var(--type-body) + var(--type-secondary)) / 2);
   --type-caption: 0.75rem;
   --type-heading: 1.25rem;
   --type-title: clamp(1.5rem, 1.25rem + 1vw, 2rem);

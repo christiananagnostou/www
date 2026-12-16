@@ -11,6 +11,10 @@
   composes: box from './HomepageBox.module.css';
   min-width: 0;
 
+  a {
+    transition-property: color, text-decoration-color;
+  }
+
   @media (width > 768px) {
     min-width: 70%;
   }
@@ -28,7 +32,7 @@
 
         .recentArticle__title {
           text-decoration: underline solid var(--accent);
-          transition: all 0.2s ease;
+          transition: inherit;
           text-underline-offset: 3px;
         }
 
