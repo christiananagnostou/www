@@ -36,7 +36,7 @@
   grid-template-columns: 1.5rem minmax(0, 1fr);
   grid-template-areas: 'logo name' 'logo purpose';
   align-content: center;
-  gap: 0.125rem 0.75rem;
+  gap: 0.125rem 0.5rem;
   padding-block: 0.5rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -70,6 +70,8 @@
   grid-area: purpose;
   color: var(--text-muted);
   font-size: var(--type-secondary);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 @container (min-width: 28rem) {

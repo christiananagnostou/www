@@ -88,7 +88,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
       ['Skillbox', '/work/skillbox', 'Keep skills in sync across coding agents'],
       ['Jukebox', '/work/jukebox', 'Play local music and stream from Jellyfin'],
-      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'A Jellyfin client for iOS'],
+      [
+        'Jukebox iOS',
+        'https://github.com/christiananagnostou/jukebox-ios',
+        'A native Jellyfin experience for iPhone and iPad',
+      ],
     ]
     assert.deepEqual(
       await links.evaluateAll((items) =>
