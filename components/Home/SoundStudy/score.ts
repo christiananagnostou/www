@@ -102,6 +102,7 @@ export function arrange(
   const fraction = step / (beats * 4)
   const level = typeof dynamics === 'number' ? dynamics : dynamics[0] + (dynamics[1] - dynamics[0]) * fraction
   const broad = reach < -0.35
+  const quick = reach > 0.35
   const bright = lift > 0.18
   const dark = lift < -0.18
   let harmony = chord
@@ -113,9 +114,19 @@ export function arrange(
   }
 
   const notes: number[] = [...voicings[harmony]]
-  const line = reach > 0.35 && run ? run : melody
+  const line = quick && run ? run : melody
   if (!broad) notes[3] = line[Math.floor(fraction * line.length)]
   if (bright && harmony === 'Bb') notes[5] = 82
+
+  // Open the sustained B-flat into a ninth, or bring the minor third down into the mellophones.
+  if (broad && harmony === 'Bb') {
+    if (bright) notes[3] = 72
+    if (dark) notes[3] = 62
+  }
+
+  // Answer the run with a trumpet call above or a syncopated euphonium pedal below.
+  if (quick && bright && (step % 8 === 4 || step % 8 === 5)) notes[4] = notes[2] + 12
+  if (quick && dark && (step % 4 === 1 || step % 4 === 2)) notes[1] = notes[0] + 12
   return { level, notes: dark ? notes.map(minor) : notes }
 }
 
@@ -127,6 +138,11 @@ export function intonation(note: number, root: number) {
   return cents[(note - root) % 12]
 }
 
+// The neutral gesture keeps the written tempo. Sound and silent motion use the same scale.
+export function tempoScale(reach: number) {
+  return 1 + reach * (reach < 0 ? 0.42 : 0.64)
+}
+
 export class Phrase {
   private index = 0
   private beat = 0
@@ -135,7 +151,7 @@ export class Phrase {
   cue = arrange(score[0].passage, 0, 0, 0)
 
   advance(seconds: number, reach: number, lift: number, hold: boolean) {
-    const pace = score[this.index].tempo + reach * 17
+    const pace = score[this.index].tempo * tempoScale(reach)
     this.tempo += (pace - this.tempo) * (1 - Math.exp(-seconds * 2))
     if (hold && this.step >= 0) return
     this.beat += (seconds * this.tempo) / 60

@@ -1,4 +1,4 @@
-export type SoundingNote = { note: number; at: number }
+export type SoundingNote = { note: number; at: number; rate: number }
 
 // A note lights the inner weave first and the rim a little later. Sample the
 // envelope on the audio clock: ties keep their start time, even during a hold.
@@ -14,7 +14,7 @@ export function response(voices: readonly (SoundingNote | undefined)[], now: num
   for (let i = 0; i < voices.length; i++) {
     const voice = voices[i]
     if (!voice || voice.at > now) continue
-    const age = now - voice.at
+    const age = (now - voice.at) * voice.rate
     const gain = i === 5 ? lead : 1
     body += gain * bloom(age / 0.22)
     rim += gain * bloom((age - 0.09) / 0.36)

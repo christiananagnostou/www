@@ -1,5 +1,5 @@
 import { response, type SoundingNote } from './response'
-import { intonation, Phrase, type Cue } from './score'
+import { intonation, Phrase, tempoScale, type Cue } from './score'
 
 export const FADE_OUT = 0.22
 const FADE_IN = 0.32
@@ -48,6 +48,7 @@ export class Ensemble {
   private readonly tone: BiquadFilterNode
   private readonly mello: GainNode
   private readonly split: GainNode
+  private readonly wet: GainNode
   private readonly output: GainNode
   private audible = false
   private reach?: number
@@ -73,12 +74,12 @@ export class Ensemble {
     presence.Q.value = 0.68
     presence.gain.value = 5
     this.tone.connect(presence).connect(this.master)
-    const wet = context.createGain()
-    wet.gain.value = 0.64
+    this.wet = context.createGain()
+    this.wet.gain.value = 0.64
     this.output = context.createGain()
     this.output.gain.value = 0
     this.master.connect(this.output)
-    this.master.connect(room(context)).connect(wet).connect(this.output)
+    this.master.connect(room(context)).connect(this.wet).connect(this.output)
     const compressor = context.createDynamicsCompressor()
     compressor.threshold.value = -12
     compressor.ratio.value = 3
@@ -87,15 +88,18 @@ export class Ensemble {
     this.output.connect(compressor).connect(context.destination)
   }
 
-  private enter(section: number, note: number, root: number, at: number): Voice {
+  private enter(section: number, note: number, root: number, at: number, reach: number): Voice {
     const { left, right, gain, pan } = sections[section]
     const hz = 440 * 2 ** ((note - 69) / 12)
     const level = this.context.createGain()
+    // Breathe into a chord on the left, tongue each entrance cleanly on the right.
+    const swell = Math.max(0, -reach)
+    const accent = Math.max(0, reach)
     level.gain.setValueAtTime(0, at)
-    level.gain.setTargetAtTime(gain * 1.32, at, 0.008)
-    level.gain.setTargetAtTime(gain * 0.81, at + 0.092, 0.08)
-    level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48)
-    level.gain.setTargetAtTime(gain * 0.86, at + 1.7, 0.68)
+    level.gain.setTargetAtTime(gain * (1.32 - 0.42 * swell + 0.22 * accent), at, 0.008 + 0.13 * swell)
+    level.gain.setTargetAtTime(gain * 0.81, at + 0.092 + 0.28 * swell - 0.04 * accent, 0.08)
+    level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48 + 0.6 * swell)
+    level.gain.setTargetAtTime(gain * 0.86, at + 1.7 + swell, 0.68)
     level.connect(section === 3 ? this.mello : section === 5 ? this.split : this.tone)
     const players = [left, right].map((choices, seat) => {
       const nearest = choices.reduce((a, b) => (hz * hz < roots[a] * roots[b] ? a : b))
@@ -112,7 +116,7 @@ export class Ensemble {
       player.start(at + seat * 0.013, nearest * 2)
       return player
     })
-    return { note, at, players, level }
+    return { note, at, rate: tempoScale(reach), players, level }
   }
 
   // Schedule against the audio clock, independent of the canvas refresh rate.
@@ -132,26 +136,28 @@ export class Ensemble {
     const root = cue.notes[0] % 12
     const intensity = Math.min(1.1, cue.level * (1 + lift * 0.25) + (held ? 0.12 : 0) - 0.045 * reach)
     this.master.gain.setTargetAtTime(intensity ** 1.36 * 0.45, at, held ? 0.5 : 0.11)
-    this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2 * (1 + lift), at, 0.15)
+    this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2 * (1 + 1.55 * lift), at, 0.15)
 
     // Trade the spotlight between the full arc and the moving inner voice.
     if (moved) {
+      this.wet.gain.setTargetAtTime(0.64 - reach * 0.31, at, 0.27)
       this.mello.gain.setTargetAtTime(1 + 0.43 * reach, at, 0.13)
-      this.split.gain.setTargetAtTime(0.74 - reach * 0.31 + lift * 0.32, at, 0.18)
+      this.split.gain.setTargetAtTime(0.74 - reach * 0.31 + lift * 0.76, at, 0.18)
     }
 
+    const release = 0.042 + 0.09 * Math.max(0, -reach) - 0.018 * Math.max(0, reach)
     const spread = held ? 1.2 : 2.8
     for (let i = 0; i < sections.length; i++) {
       const current = this.voices[i]
       const note = cue.notes[i]
       if (current && current.note !== note) {
         current.level.gain.cancelScheduledValues(at)
-        current.level.gain.setTargetAtTime(0, at, 0.042)
-        for (const player of current.players) player.stop(at + 0.44)
+        current.level.gain.setTargetAtTime(0, at, release)
+        for (const player of current.players) player.stop(at + release * 10)
         this.voices[i] = undefined
       }
       if (!note) continue
-      const voice = (this.voices[i] ??= this.enter(i, note, root, at))
+      const voice = (this.voices[i] ??= this.enter(i, note, root, at, reach))
       const tuning = intonation(note, root) * (held ? 1 : 0.76 + lift * 0.35)
       // Don't restart a tied note's tuning glide if neither its pitch nor its detune spread changed.
       if (voice.tuning === tuning && this.held === held) continue

@@ -1,5 +1,6 @@
 import { Ensemble, FADE_OUT, horizontalReach } from './ensemble'
 import { renderer } from './render'
+import { tempoScale } from './score'
 
 export type SoundState = 'muted' | 'loading' | 'playing' | 'error'
 
@@ -58,10 +59,13 @@ export function mountStudy(
     field.body = volume * (signal?.body ?? 0)
     field.rim = volume * (signal?.rim ?? 0)
     if (!reduced.matches) {
-      const advance = dt * ((signal?.tempo ?? 74) / 74) * (1 - 0.84 * field.pressure)
-      field.time += advance
-      // Change the speed, not the position, so a sweep never jumps or reverses a wave.
-      field.ripple += advance * (1.8 + 1.2 * horizontalReach(field))
+      // Change speed, not position. When muted the gesture still conducts the drawing.
+      const reach = horizontalReach(field)
+      const pace = tempoScale(reach)
+      const rate = signal ? pace + (signal.tempo / 74 - pace) * volume : pace
+      const advance = dt * rate * (1 - 0.84 * field.pressure)
+      field.time += advance * (1 + 0.35 * reach)
+      field.ripple += advance * (1.8 + 1.2 * reach)
     }
     draw ??= renderer(canvas)
     draw(field)
@@ -212,7 +216,8 @@ export function mountStudy(
   speaker.addEventListener('click', toggleSound, options)
   button.addEventListener('pointermove', move, options)
   button.addEventListener('pointerdown', pointerDown, options)
-  button.addEventListener('pointerleave', pointerLeave, options)
+  // Crossing the speaker should keep the last chord until the pointer leaves the instrument.
+  button.parentElement?.addEventListener('pointerleave', pointerLeave, options)
   button.addEventListener('lostpointercapture', release, options)
   button.addEventListener('pointercancel', leave, options)
   button.addEventListener('pointerup', release, options)

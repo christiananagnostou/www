@@ -40,6 +40,30 @@ it('gives the mellophones more movement on the right, with a shared sustained cl
   expect(resolution.reduce((sum, { passage }) => sum + passage[0], 0)).toBeGreaterThanOrEqual(5)
 })
 
+it('opens up sustained chords on the left and trades the answer between sections on the right', () => {
+  const { passage } = score[0]
+  const notes = (x: number, y: number, step: number) => arrange(passage, step, x, y).notes
+  for (const lift of [0.5, -0.5]) {
+    expect(notes(-1, lift, 5)).toEqual(notes(-1, lift, 0))
+  }
+  expect(notes(-1, 0.5, 0)[3]).toBe(72) // C over B-flat
+  expect(notes(-1, -0.5, 0)[3]).toBe(61) // D-flat
+  expect(notes(1, 0.5, 4)[4]).not.toBe(notes(1, 0.5, 0)[4])
+  expect(notes(1, -0.5, 1)[1]).not.toBe(notes(1, -0.5, 0)[1])
+})
+
+it('eases between a slow chorale and a fast run around the original tempo', () => {
+  const part = new Phrase()
+  const opening = part.tempo
+  part.advance(1, -1, 0, false)
+  const slow = part.tempo
+  expect(slow).toBeLessThan(opening * 0.7)
+  part.advance(0.025, 1, 0, false)
+  expect(part.tempo).toBeLessThan(opening)
+  part.advance(1, 1, 0, false)
+  expect(part.tempo).toBeGreaterThan(2 * slow)
+})
+
 it('returns to the opening without a new attack, even after changing pace', () => {
   const beats = score.reduce((sum, { passage }) => sum + passage[0], 0)
   for (const reach of [-1, 0, 1]) {

@@ -1,4 +1,4 @@
-import type { Gesture } from './ensemble'
+import { horizontalReach, type Gesture } from './ensemble'
 
 type Field = Gesture & {
   time: number
@@ -46,14 +46,50 @@ function makeAtlas(scale: number) {
   return atlas
 }
 
+// Color the spill between glyphs. The brightest strokes stay close to white brass.
+function lighting(atlas: HTMLCanvasElement) {
+  const tinted = atlas.cloneNode() as HTMLCanvasElement
+  const ink = tinted.getContext('2d')!
+  let last = ''
+  return ({ x, y, hover }: Field) => {
+    const strength = Math.round((80 + 16 * y) * hover * min(1, 2.5 * Math.max(abs(x - 0.5), abs(y - 0.5))))
+    if (!strength) return atlas
+
+    // Champagne to vermilion above, blue to mulberry below.
+    const blend = (dawn: number, flare: number, dusk: number, storm: number) =>
+      Math.round((1 - y) * (dawn + x * (flare - dawn)) + y * (dusk + x * (storm - dusk)))
+    const color = [blend(255, 255, 69, 191), blend(195, 96, 121, 58), blend(90, 58, 233, 150)].join(',')
+    const key = color + ':' + strength
+    if (last === key) return tinted
+    last = key
+    ink.globalCompositeOperation = 'copy'
+    ink.globalAlpha = 1
+    ink.drawImage(atlas, 0, 0)
+    const wash = ink.createLinearGradient(0, 0, atlas.width, 0)
+    wash.addColorStop(0, `rgba(${color},0.28)`)
+    wash.addColorStop(0.32, `rgb(${color})`)
+    wash.addColorStop(0.63, `rgb(${color})`)
+    wash.addColorStop(1, `rgba(${color},0.29)`)
+    ink.globalAlpha = strength / 100
+    ink.globalCompositeOperation = 'source-atop'
+    ink.fillStyle = wash
+    ink.fillRect(0, 0, atlas.width, atlas.height)
+    return tinted
+  }
+}
+
 // Interleaved standing waves. Compute the shape once per frame, not per glyph.
 function resonance(field: Field) {
   const { time, pressure, hover, energy, low, high, body, rim } = field
-  const drift = 0.24 * sin(time * 0.52) * (1 - hover) + (field.x - 0.5) * 2.6 * hover
-  const pitch = (0.5 - field.y) * hover + field.melody * 0.5
-  const center = 0.49 + 0.036 * sin(time * 0.9) + pressure * 0.028 + energy * 0.055
+  const reach = horizontalReach(field)
+  const lift = (0.5 - field.y) * hover
+  const drift = 0.24 * sin(time * 0.52) * (1 - hover) + reach * (0.9 + 0.4 * reach)
+  const pitch = lift + field.melody * 0.5
+  const sharpness = 18 + 3 * reach
+  const recoil = abs(reach) * (body * 0.012 - rim * 0.006)
+  const center = 0.49 + 0.036 * sin(time * 0.9) + pressure * 0.028 + energy * 0.055 + recoil
   const span = 0.355 + low * 0.04 - high * 0.025
-  const light = 0.73 + pressure * 0.14 + energy * 0.42
+  const light = 0.73 + pressure * 0.14 + energy * 0.42 + lift * 0.21
 
   return ({ radius, angle }: Point) => {
     if (radius > 1) {
@@ -67,7 +103,7 @@ function resonance(field: Field) {
     const a = offset - span * cos(phase + weave)
     const b = offset + span * cos(phase - weave)
     const outer = radius - 0.82 - (0.085 + high * 0.048) * cos(phase * 2)
-    const strands = peak(18 * a) + peak(18 * b)
+    const strands = peak(sharpness * a) + peak(sharpness * b)
     const seam = peak(23 * (offset - 0.16 * cos(2 * phase - time * 0.35)))
     const pulse = body * (1 - radius) + rim * radius
     return (
@@ -82,7 +118,7 @@ function resonance(field: Field) {
 export function renderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   const scale = min(2, Math.ceil(window.devicePixelRatio))
-  const atlas = makeAtlas(scale)
+  const illuminate = lighting(makeAtlas(scale))
   const size = stamp * scale
   const w = (canvas.width = Math.round(canvas.clientWidth * scale))
   const h = (canvas.height = Math.round(canvas.clientHeight * scale))
@@ -107,6 +143,7 @@ export function renderer(canvas: HTMLCanvasElement) {
 
   return (field: Field) => {
     const sample = resonance(field)
+    const atlas = illuminate(field)
     const focus = ((36 - field.pressure * 18) / diameter) ** 2
     const pointerX = field.x * w
     const pointerY = field.y * h
