@@ -117,8 +117,8 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
           </p>
           <p>
             I’m also building <a href="https://github.com/christiananagnostou/jukebox-ios">Jukebox iOS</a>, a native app
-            for iPhone and iPad. It plays music directly from Jellyfin, not local files. Tap a year on the timeline to
-            fan out the albums released that year.
+            for iPhone and iPad. It connects straight to Jellyfin, so you can download a playlist before a ride, watch a
+            movie or pick up a book where you left off.
           </p>
         </div>
         <figure>

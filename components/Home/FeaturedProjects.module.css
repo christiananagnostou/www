@@ -61,8 +61,8 @@
   color: var(--text);
 }
 
-.iosIcon {
-  /* The source in the Xcode catalog is full-bleed; iOS masks it at display time. */
+.appIcon {
+  /* Both Jukebox apps ship full-bleed artwork. */
   border-radius: 22%;
 }
 

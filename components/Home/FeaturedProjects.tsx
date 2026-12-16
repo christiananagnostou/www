@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { skillboxMark } from '../../lib/projects/skillboxMark'
 import cardcapesLogo from '../../public/logo-cardcapes.svg'
-import jukeboxLogo from '../../public/logo-jukebox.webp'
+import jukeboxLogo from '../../public/logo-jukebox.png'
 import jukeboxIOSLogo from '../../public/logo-jukebox-ios.webp'
 import liftClubLogo from '../../public/logo-liftclub.webp'
 import { fade, staggerFade } from '../animation'
@@ -19,7 +19,7 @@ const projects = [
   {
     id: 'cardcapes',
     name: 'CardCapes',
-    href: 'https://cardcapes.com/',
+    href: '/work/cardcapes',
     purpose: 'I’m making molded frames for trading cards',
     mark: (
       <svg viewBox="0 0 174 236" fill="currentColor" aria-hidden="true" focusable="false" className={styles.cardcapes}>
@@ -38,7 +38,7 @@ const projects = [
     id: 'skillbox',
     name: 'Skillbox',
     href: '/work/skillbox',
-    purpose: 'Install and update skills for coding agents',
+    purpose: 'Keep skills in sync across coding agents',
     mark: (
       <svg
         viewBox="32 30 32 32"
@@ -58,15 +58,15 @@ const projects = [
     id: 'jukebox',
     name: 'Jukebox',
     href: '/work/jukebox',
-    purpose: 'Play your local music library',
-    mark: logo(jukeboxLogo),
+    purpose: 'Play local music and stream from Jellyfin',
+    mark: logo(jukeboxLogo, styles.appIcon),
   },
   {
     id: 'jukebox-ios',
     name: 'Jukebox iOS',
     href: 'https://github.com/christiananagnostou/jukebox-ios',
-    purpose: 'Stream your Jellyfin library',
-    mark: logo(jukeboxIOSLogo, styles.iosIcon),
+    purpose: 'Watch movies and take music offline',
+    mark: logo(jukeboxIOSLogo, styles.appIcon),
   },
 ]
 

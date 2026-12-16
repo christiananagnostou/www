@@ -314,7 +314,7 @@ export const ProjectState: ProjectType[] = [
     tags: ['personal'],
     desktopImgs: [JukeboxAlbums, JukeboxCopies, JukeboxPlayer, JukeboxQueue, JukeboxTrackDetails, JukeboxSmartPlaylist],
     mobileImgs: [JukeboxRemote],
-    externalLink: 'https://github.com/christiananagnostou/jukebox#development',
+    externalLink: 'https://github.com/christiananagnostou/jukebox#build-from-source',
     externalLinkLabel: 'Build from source',
     github: 'https://github.com/christiananagnostou/jukebox',
     slug: 'jukebox',

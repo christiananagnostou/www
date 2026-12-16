@@ -84,11 +84,11 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       'The instrument does not expose unusable controls without JavaScript'
     )
     const expected = [
-      ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
+      ['CardCapes', '/work/cardcapes', 'I’m making molded frames for trading cards'],
       ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
-      ['Skillbox', '/work/skillbox', 'Install and update skills for coding agents'],
-      ['Jukebox', '/work/jukebox', 'Play your local music library'],
-      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Stream your Jellyfin library'],
+      ['Skillbox', '/work/skillbox', 'Keep skills in sync across coding agents'],
+      ['Jukebox', '/work/jukebox', 'Play local music and stream from Jellyfin'],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Watch movies and take music offline'],
     ]
     assert.deepEqual(
       await links.evaluateAll((items) =>
