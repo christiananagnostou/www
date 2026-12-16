@@ -11,9 +11,11 @@ type Field = Gesture & {
   rim: number
 }
 
+type Point = { x: number; y: number; radius: number; angle: number; edge: number }
+
 const levels = 48
 const stamp = 20
-const { abs, cos, sin, hypot, min } = Math
+const { abs, cos, sin, min } = Math
 const peak = (distance: number) => 1 / (1 + distance * distance)
 
 // Bake the glyphs and their light spill once instead of blurring the entire canvas every frame.
@@ -53,13 +55,12 @@ function resonance(field: Field) {
   const span = 0.355 + low * 0.04 - high * 0.025
   const light = 0.73 + pressure * 0.14 + energy * 0.42
 
-  return (x: number, y: number) => {
-    const radius = hypot(x, y)
+  return ({ radius, angle }: Point) => {
     if (radius > 1) {
       const wave = cos((radius - 1) * 17 - field.ripple)
       return (0.26 + pressure * 0.28 + rim * 0.1) * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
     }
-    const angle = Math.atan2(y, x) + time * 0.105
+    angle += time * 0.105
     const phase = 3 * angle + drift * sin(2 * angle)
     const offset = radius - center
     const weave = 0.43 * sin(radius * 5 + time * 0.64) + pitch
@@ -82,42 +83,43 @@ export function renderer(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext('2d')!
   const scale = min(2, Math.ceil(window.devicePixelRatio))
   const atlas = makeAtlas(scale)
-  const stampSize = stamp * scale
+  const size = stamp * scale
   const w = (canvas.width = Math.round(canvas.clientWidth * scale))
   const h = (canvas.height = Math.round(canvas.clientHeight * scale))
-  const unit = min(w, h) / 2
-  const width = w / unit
-  const height = h / unit
+  const diameter = min(w, h)
   const step = scale * 4
+  const grid: Point[] = []
   ctx.globalCompositeOperation = 'lighter'
 
-  function draw(field: Field) {
-    const sample = resonance(field)
-    const focus = 18 - field.pressure * 9
-    ctx.clearRect(0, 0, w, h)
-    for (let i = Math.floor(w / 2) % step; i < w; i += step) {
-      const x = (2 * i) / w - 1
-      for (let j = Math.floor(h / 2) % step; j < h; j += step) {
-        const y = (2 * j) / h - 1
-        const level = sample((x * width) / 2, (y * height) / 2)
-        const touch =
-          field.hover > 0.01 ? peak(focus * hypot(i / unit - field.x * width, j / unit - field.y * height)) : 0
-        const edge = min(1, (1 - abs(y)) * 8, (1 - abs(x)) * 8)
-        const brightness = min(1, (level + field.hover * touch) * edge)
-        const index = Math.round(brightness * (levels - 1))
-        ctx.drawImage(
-          atlas,
-          index * stampSize,
-          0,
-          stampSize,
-          stampSize,
-          i - stampSize / 2,
-          j - stampSize / 2,
-          stampSize,
-          stampSize
-        )
-      }
+  // Positions, angles and the edge fade only change on resize.
+  for (let x = Math.floor(w / 2) % step; x < w; x += step) {
+    const u = (2 * x) / w - 1
+    const dx = u * (w / diameter)
+    for (let y = Math.floor(h / 2) % step; y < h; y += step) {
+      const v = (2 * y) / h - 1
+      const dy = v * (h / diameter)
+      const radius = Math.hypot(dx, dy)
+      const angle = Math.atan2(dy, dx)
+      const edge = min(1, (1 - abs(u)) * 8, (1 - abs(v)) * 8)
+      grid.push({ x, y, radius, angle, edge })
     }
   }
-  return draw
+
+  return (field: Field) => {
+    const sample = resonance(field)
+    const focus = ((36 - field.pressure * 18) / diameter) ** 2
+    const pointerX = field.x * w
+    const pointerY = field.y * h
+    ctx.clearRect(0, 0, w, h)
+    for (const point of grid) {
+      const { x, y, edge } = point
+      let light = sample(point)
+      if (field.hover > 0.01) {
+        const distanceSquared = (x - pointerX) ** 2 + (y - pointerY) ** 2
+        light += field.hover / (1 + focus * distanceSquared)
+      }
+      const index = Math.round(min(1, light * edge) * (levels - 1))
+      ctx.drawImage(atlas, index * size, 0, size, size, x - size / 2, y - size / 2, size, size)
+    }
+  }
 }

@@ -8,50 +8,15 @@ const FADE_IN = 0.32
 // Tuba, tenor trombone, F horn, soft trumpet and open trumpet, in bank order.
 const roots = [58, 78, 117, 147, 175, 262, 220, 262, 588, 394, 393, 466, 588, 697]
 const sections = [
-  {
-    pan: 0.15,
-    gain: 0.95,
-    samples: [
-      [0, 1],
-      [0, 1],
-    ],
-  }, // Tuba
-  { pan: 0.38, gain: 0.59, samples: [[2], [3, 4]] }, // Euphonium
-  {
-    pan: 0.57,
-    gain: 0.46,
-    samples: [
-      [3, 4, 5],
-      [6, 7],
-    ],
-  }, // Baritone
-  {
-    pan: -0.12,
-    gain: 0.74,
-    samples: [
-      [6, 7, 8],
-      [7, 9],
-    ],
-  }, // Mellophone
-  {
-    pan: -0.44,
-    gain: 0.4,
-    samples: [
-      [10, 11, 12, 13],
-      [9, 11, 12],
-    ],
-  }, // Trumpet
-  {
-    pan: -0.6,
-    gain: 0.32,
-    samples: [
-      [11, 12, 13],
-      [12, 13],
-    ],
-  }, // Split lead
+  { pan: 0.15, gain: 0.95, left: [0, 1], right: [0, 1] }, // Tuba
+  { pan: 0.38, gain: 0.59, left: [2], right: [3, 4] }, // Euphonium
+  { pan: 0.57, gain: 0.46, left: [3, 4, 5], right: [6, 7] }, // Baritone
+  { pan: -0.12, gain: 0.74, left: [6, 7, 8], right: [7, 9] }, // Mellophone
+  { pan: -0.44, gain: 0.4, left: [10, 11, 12, 13], right: [9, 11, 12] }, // Trumpet
+  { pan: -0.6, gain: 0.32, left: [11, 12, 13], right: [12, 13] }, // Split lead
 ]
 
-type Voice = SoundingNote & { level: GainNode; players: AudioBufferSourceNode[] }
+type Voice = SoundingNote & { tuning?: number; level: GainNode; players: AudioBufferSourceNode[] }
 export type Gesture = { x: number; y: number; hover: number; pressure: number }
 
 export function horizontalReach({ x, hover }: Gesture) {
@@ -85,7 +50,7 @@ export class Ensemble {
   private readonly split: GainNode
   private readonly output: GainNode
   private audible = false
-  private reach = 0
+  private reach?: number
   private lift = 0
   private held = false
   private previous?: Cue
@@ -123,7 +88,7 @@ export class Ensemble {
   }
 
   private enter(section: number, note: number, root: number, at: number): Voice {
-    const { samples, gain, pan } = sections[section]
+    const { left, right, gain, pan } = sections[section]
     const hz = 440 * 2 ** ((note - 69) / 12)
     const level = this.context.createGain()
     level.gain.setValueAtTime(0, at)
@@ -132,7 +97,7 @@ export class Ensemble {
     level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48)
     level.gain.setTargetAtTime(gain * 0.86, at + 1.7, 0.68)
     level.connect(section === 3 ? this.mello : section === 5 ? this.split : this.tone)
-    const players = samples.map((choices, seat) => {
+    const players = [left, right].map((choices, seat) => {
       const nearest = choices.reduce((a, b) => (hz * hz < roots[a] * roots[b] ? a : b))
       const player = this.context.createBufferSource()
       player.buffer = this.bank
@@ -157,7 +122,8 @@ export class Ensemble {
     const held = hand.pressure > 0
     this.phrase.advance(seconds, reach, lift, held)
     const cue = this.phrase.cue
-    if (this.previous === cue && this.reach === reach && this.lift === lift && this.held === held) return
+    const moved = this.reach !== reach || this.lift !== lift
+    if (this.previous === cue && !moved && this.held === held) return
     // The scheduler runs ahead. Keep drawing the sounding chord until the next one actually starts.
     if (this.previous !== cue) {
       this.previousVoices = this.voices.slice()
@@ -169,8 +135,12 @@ export class Ensemble {
     this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2 * (1 + lift), at, 0.15)
 
     // Trade the spotlight between the full arc and the moving inner voice.
-    this.mello.gain.setTargetAtTime(1 + 0.43 * reach, at, 0.13)
-    this.split.gain.setTargetAtTime(0.74 - reach * 0.31 + lift * 0.32, at, 0.18)
+    if (moved) {
+      this.mello.gain.setTargetAtTime(1 + 0.43 * reach, at, 0.13)
+      this.split.gain.setTargetAtTime(0.74 - reach * 0.31 + lift * 0.32, at, 0.18)
+    }
+
+    const spread = held ? 1.2 : 2.8
     for (let i = 0; i < sections.length; i++) {
       const current = this.voices[i]
       const note = cue.notes[i]
@@ -183,8 +153,10 @@ export class Ensemble {
       if (!note) continue
       const voice = (this.voices[i] ??= this.enter(i, note, root, at))
       const tuning = intonation(note, root) * (held ? 1 : 0.76 + lift * 0.35)
+      // Don't restart a tied note's tuning glide if neither its pitch nor its detune spread changed.
+      if (voice.tuning === tuning && this.held === held) continue
+      voice.tuning = tuning
       voice.players.forEach((player, seat) => {
-        const spread = held ? 1.2 : 2.8
         player.detune.setTargetAtTime(tuning + (seat ? spread : -spread), at, 0.17)
       })
     }

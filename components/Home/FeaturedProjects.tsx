@@ -1,5 +1,5 @@
 import * as m from 'framer-motion/m'
-import Image from 'next/image'
+import Image, { type StaticImageData } from 'next/image'
 import Link from 'next/link'
 
 import { skillboxMark } from '../../lib/projects/skillboxMark'
@@ -10,6 +10,10 @@ import liftClubLogo from '../../public/logo-liftclub.webp'
 import { fade, staggerFade } from '../animation'
 
 import styles from './FeaturedProjects.module.css'
+
+function logo(src: StaticImageData, className?: string) {
+  return <Image src={src} alt="" width={24} height={24} unoptimized className={className} />
+}
 
 const projects = [
   {
@@ -28,7 +32,7 @@ const projects = [
     name: 'Lift Club',
     href: '/work/liftclub',
     purpose: 'Track your lifts and follow friends’ workouts',
-    logo: liftClubLogo,
+    mark: logo(liftClubLogo),
   },
   {
     id: 'skillbox',
@@ -55,14 +59,14 @@ const projects = [
     name: 'Jukebox',
     href: '/work/jukebox',
     purpose: 'Play your local music library',
-    logo: jukeboxLogo,
+    mark: logo(jukeboxLogo),
   },
   {
     id: 'jukebox-ios',
     name: 'Jukebox iOS',
     href: 'https://github.com/christiananagnostou/jukebox-ios',
     purpose: 'Stream your Jellyfin library',
-    logo: jukeboxIOSLogo,
+    mark: logo(jukeboxIOSLogo, styles.iosIcon),
   },
 ]
 
@@ -75,7 +79,7 @@ export default function FeaturedProjects() {
         </Link>
       </m.h2>
       <ul className={styles.list}>
-        {projects.map(({ id, name, href, purpose, logo, mark }) => (
+        {projects.map(({ id, name, href, purpose, mark }) => (
           <m.li key={id} variants={fade}>
             <Link
               className={styles.project}
@@ -84,16 +88,7 @@ export default function FeaturedProjects() {
               aria-labelledby={`project-${id}`}
               aria-describedby={`about-${id}`}
             >
-              {mark ?? (
-                <Image
-                  src={logo}
-                  alt=""
-                  width={24}
-                  height={24}
-                  unoptimized
-                  className={id === 'jukebox-ios' ? styles.iosIcon : undefined}
-                />
-              )}
+              {mark}
               <span id={`project-${id}`} className={styles.name}>
                 {name}
               </span>

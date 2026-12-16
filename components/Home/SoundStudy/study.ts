@@ -37,7 +37,7 @@ export function mountStudy(
   }
 
   function requestDraw() {
-    if (!frame && draw && visible && !document.hidden) frame = requestAnimationFrame(tick)
+    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick)
   }
 
   function tick(now: number) {
@@ -63,7 +63,8 @@ export function mountStudy(
       // Change the speed, not the position, so a sweep never jumps or reverses a wave.
       field.ripple += advance * (1.8 + 1.2 * horizontalReach(field))
     }
-    draw?.(field)
+    draw ??= renderer(canvas)
+    draw(field)
     if (!reduced.matches) requestDraw()
   }
 
@@ -132,17 +133,13 @@ export function mountStudy(
     }
   }
 
-  speaker.addEventListener(
-    'click',
-    () => {
-      if (muted) return void enable()
-      muted = true
-      ensemble?.setAudible(false)
-      report('muted')
-      requestDraw()
-    },
-    options
-  )
+  function toggleSound() {
+    if (muted) return void enable()
+    muted = true
+    ensemble?.setAudible(false)
+    report('muted')
+    requestDraw()
+  }
 
   function move(event: PointerEvent) {
     if (!event.isPrimary) return
@@ -173,62 +170,55 @@ export function mountStudy(
     if (!context) void enable()
   }
 
-  button.addEventListener('pointermove', move, options)
-  button.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (!event.isPrimary || event.button !== 0) return
-      button.setPointerCapture(event.pointerId)
-      press = event
+  function pointerDown(event: PointerEvent) {
+    if (!event.isPrimary || event.button !== 0) return
+    button.setPointerCapture(event.pointerId)
+    press = event
+    hand.pressure = 1
+    move(event)
+    // Only a confirmed tap opts into sound; dragging can explore the drawing silently.
+    if (event.pointerType !== 'touch') start()
+  }
+
+  function pointerLeave(event: PointerEvent) {
+    if (!event.isPrimary) return
+    if (event.pointerType === 'touch') {
+      touchRelease = window.setTimeout(leave, 2800)
+    } else leave()
+  }
+
+  function keyDown(event: KeyboardEvent) {
+    const key = event.key
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault()
+      if (event.repeat) return
       hand.pressure = 1
-      move(event)
-      // Only a confirmed tap opts into sound; dragging can explore the drawing silently.
-      if (event.pointerType !== 'touch') start()
-    },
-    options
-  )
-  button.addEventListener(
-    'pointerleave',
-    (event) => {
-      if (!event.isPrimary) return
-      if (event.pointerType === 'touch') {
-        touchRelease = window.setTimeout(leave, 2800)
-      } else leave()
-    },
-    options
-  )
+      start()
+    } else if (key.startsWith('Arrow')) {
+      event.preventDefault()
+      hand.hover = 1
+      if (key === 'ArrowLeft') hand.x = clamp(hand.x - 0.1)
+      if (key === 'ArrowRight') hand.x = clamp(hand.x + 0.1)
+      if (key === 'ArrowUp') hand.y = clamp(hand.y - 0.1)
+      if (key === 'ArrowDown') hand.y = clamp(hand.y + 0.1)
+    }
+    requestDraw()
+  }
+
+  function keyUp(event: KeyboardEvent) {
+    if (event.key === 'Enter' || event.key === ' ') release()
+  }
+
+  speaker.addEventListener('click', toggleSound, options)
+  button.addEventListener('pointermove', move, options)
+  button.addEventListener('pointerdown', pointerDown, options)
+  button.addEventListener('pointerleave', pointerLeave, options)
   button.addEventListener('lostpointercapture', release, options)
   button.addEventListener('pointercancel', leave, options)
   button.addEventListener('pointerup', release, options)
   button.addEventListener('click', start, options)
-  button.addEventListener(
-    'keydown',
-    (event) => {
-      const key = event.key
-      if (key === 'Enter' || key === ' ') {
-        event.preventDefault()
-        if (event.repeat) return
-        hand.pressure = 1
-        start()
-      } else if (key.startsWith('Arrow')) {
-        event.preventDefault()
-        hand.hover = 1
-        if (key === 'ArrowLeft') hand.x = clamp(hand.x - 0.1)
-        if (key === 'ArrowRight') hand.x = clamp(hand.x + 0.1)
-        if (key === 'ArrowUp') hand.y = clamp(hand.y - 0.1)
-        if (key === 'ArrowDown') hand.y = clamp(hand.y + 0.1)
-      }
-      requestDraw()
-    },
-    options
-  )
-  button.addEventListener(
-    'keyup',
-    (event) => {
-      if (event.key === 'Enter' || event.key === ' ') release()
-    },
-    options
-  )
+  button.addEventListener('keydown', keyDown, options)
+  button.addEventListener('keyup', keyUp, options)
   button.addEventListener('blur', leave, options)
   window.addEventListener('blur', leave, options)
 
@@ -238,7 +228,8 @@ export function mountStudy(
   })
   observer.observe(canvas)
   const resize = new ResizeObserver(() => {
-    draw = renderer(canvas)
+    // Rebuild the grid on the next visible frame, not while offscreen.
+    draw = undefined
     requestDraw()
   })
   resize.observe(canvas)
