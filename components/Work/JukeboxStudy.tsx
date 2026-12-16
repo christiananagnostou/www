@@ -1,5 +1,6 @@
 import * as m from 'framer-motion/m'
 import Image from 'next/image'
+import Link from 'next/link'
 
 import type { ProjectType } from '../../lib/projects'
 import { pageAnimation } from '../animation'
@@ -9,20 +10,16 @@ import { projectTheme } from './projectTheme'
 
 import styles from './JukeboxStudy.module.css'
 
-const controls = [
-  ['/', 'Search'],
-  ['j / k', 'Move selection'],
-  ['Enter', 'Play selection'],
-  ['q', 'Queue track'],
-] as const
+const playerSizes = '(min-width: 650px) 282px, min(80vw, 319px)'
 
 export default function JukeboxStudy({ project }: { project: ProjectType }) {
   const initial = usePageTransitionInitial()
-  const [library, listen] = project.desktopImgs
+  const [albums, copies, player, queue, credits, rules] = project.desktopImgs
   const [phone] = project.mobileImgs
-  const [importing, keyboard, history, remote] = project.details
+  const [library, playback, playlist, remote] = project.details
+
   return (
-    <m.main
+    <m.article
       className={styles.page}
       style={projectTheme(project.themeColor)}
       initial={initial}
@@ -35,67 +32,109 @@ export default function JukeboxStudy({ project }: { project: ProjectType }) {
         <h1>{project.title}</h1>
         <p>{project.summary}</p>
         <div className={styles.actions}>
-          <a href={project.externalLink}>View releases ↗</a>
+          <a href={project.externalLink}>{project.externalLinkLabel}</a>
           <a href={project.github}>Source on GitHub</a>
         </div>
       </header>
-      <figure className={styles.sleeve}>
-        <a href={library.src} aria-label="View the full-size Jukebox Songs screen">
+      <a href={albums.src} className={styles.sleeve} aria-label="View the full-size Jukebox album library">
+        <Image
+          preload
+          src={albums}
+          sizes="(min-width: 800px) 720px, calc(94vw - 2rem)"
+          alt="Fifteen illustrated album covers from a sample library, with Half Light by West Channel and the queue on the right."
+        />
+      </a>
+      <section className={styles.library}>
+        <div>
+          <h2>{library.title}</h2>
+          <p>{library.description}</p>
+        </div>
+        <a href={copies.src} aria-label="View the full-size Jukebox Copies picker">
           <Image
-            priority
-            src={library}
-            sizes="(min-width: 800px) 720px, 95vw"
-            alt="Jukebox Songs view with a local track list and the current track, Room Tone, in the playback sidebar."
+            src={copies}
+            unoptimized
+            alt="The Copies picker for Breakwater offers On this device and Home music, the Jellyfin library."
           />
         </a>
-      </figure>
-      <section className={styles.note}>
-        <h2>{importing.title}</h2>
-        <p>{importing.description}</p>
       </section>
-      <section className={styles.listen}>
+      <section className={styles.playback}>
         <div>
-          <h2>{history.title}</h2>
-          <p>{history.description}</p>
+          <h2>{playback.title}</h2>
+          <p>{playback.description}</p>
+          <p>
+            A few <Link href="/article/wield-the-keyboard">keyboard shortcuts</Link> do the trick. Hit <kbd>/</kbd> to
+            search, <kbd>j</kbd> or <kbd>k</kbd> to move through the results, and <kbd>q</kbd> to queue a song.
+          </p>
+          <p>
+            Shrink the artwork to see more of the queue, tweak the EQ, or flip over to Track details to see who wrote
+            the song.
+          </p>
         </div>
-        <Image
-          src={listen}
-          sizes="(min-width: 800px) 335px, (min-width: 650px) 44vw, 90vw"
-          alt="Most played tracks, with Side Two at the top of the list."
-        />
+        <figure className={styles.player}>
+          <Image
+            src={player}
+            sizes={playerSizes}
+            alt="Half Light in the compact desktop player with the equalizer on."
+          />
+          <div className={styles.views} role="group" aria-label="Preview the compact player">
+            <label>
+              <input type="radio" name="player-view" defaultChecked />
+              Up next
+            </label>
+            <label>
+              <input type="radio" name="player-view" />
+              Track details
+            </label>
+            <Image src={queue} sizes={playerSizes} alt="Pink Dust is first in the queue of eight songs." />
+            <Image
+              src={credits}
+              unoptimized
+              alt="Half Light was composed by Mara Reid. The album notes list piano, double bass, drums and flugelhorn."
+            />
+          </div>
+        </figure>
       </section>
-      <section className={styles.note}>
-        <h2>{keyboard.title}</h2>
+      <section className={styles.playlist}>
         <div>
-          <p>{keyboard.description}</p>
-          <dl className={styles.keys}>
-            {controls.map(([key, action]) => (
-              <div key={key}>
-                <dt>
-                  <kbd>{key}</kbd>
-                </dt>
-                <dd>{action}</dd>
-              </div>
-            ))}
-          </dl>
+          <h2>{playlist.title}</h2>
+          <p>{playlist.description}</p>
         </div>
+        <a href={rules.src} aria-label="View the full-size smart playlist editor">
+          <Image
+            src={rules}
+            sizes="(min-width: 650px) 420px, calc(100vw - 2rem)"
+            alt="The Old favorites smart playlist matches six tracks played at least ten times and last played before January 1, 2026."
+          />
+        </a>
       </section>
       <section className={styles.remote}>
         <div>
           <h2>{remote.title}</h2>
           <p>{remote.description}</p>
+          <p>
+            The last five songs you save from your computer play offline. Handy on a gravel ride in the Santa Cruz
+            Mountains. Jellyfin streams still need a connection.
+          </p>
+          <p>
+            I’m also building <a href="https://github.com/christiananagnostou/jukebox-ios">Jukebox iOS</a>, a native app
+            for iPhone and iPad. It plays music directly from Jellyfin, not local files. Tap a year on the timeline to
+            fan out the albums released that year.
+          </p>
         </div>
         <figure>
           <Image
             src={phone}
             sizes="(min-width: 380px) 232px, 64vw"
-            alt="Jukebox on a phone, playing Room Tone with queue and Save offline controls."
+            alt="Half Light saved offline in the mobile web player, with the same wave and sun cover as the desktop player."
           />
         </figure>
       </section>
       <footer>
-        {project.meta[0].value} <span aria-hidden="true">·</span> {project.meta[1].value}
+        <p>
+          {project.meta[0].value} <span aria-hidden="true">·</span> {project.meta[1].value}
+        </p>
+        <Link href="/article/virtual-lists-are-beautiful">How the virtual list works</Link>
       </footer>
-    </m.main>
+    </m.article>
   )
 }

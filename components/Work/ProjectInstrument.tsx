@@ -22,6 +22,27 @@ export default function ProjectInstrument({ slug }: { slug: string }) {
 
 function instrumentDrawing(slug: string) {
   switch (slug) {
+    case 'cardcapes':
+      return (
+        <>
+          <rect x="61" y="15" width="38" height="58" rx="3" opacity=".5" />
+          <circle cx="80" cy="21" r="2" />
+          <path d="M66 27h28v39H66zM67 58l19-24m-11 25 12-15" opacity=".55" />
+          <g className={s.frame}>
+            <rect x="57" y="11" width="46" height="66" rx="6" strokeWidth="4" />
+          </g>
+        </>
+      )
+    case 'sam-anagnostou-foundation':
+      return (
+        <>
+          <path opacity=".4" d="M23 60q12-5 24 0t24 0m22 0q12-5 24 0t21 0M42 71h73" />
+          <g className={s.board}>
+            <path d="M72 65Q61 23 80 9Q99 23 88 65Z" />
+            <path d="M80 10v55m-10-18 20-17m-19 24 19-16" opacity=".7" />
+          </g>
+        </>
+      )
     case 'liftclub':
       return (
         <>

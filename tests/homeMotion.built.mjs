@@ -591,8 +591,18 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     await list.evaluate((el) => {
       el.scrollLeft = el.scrollWidth
     })
-    const last = await panel.getByRole('link', { name: 'See All Activities' }).boundingBox()
+    const link = panel.getByRole('link', { name: 'See All Activities' })
+    const last = await link.boundingBox()
     const filters = await panel.getByRole('group', { name: 'Filter training by sport' }).boundingBox()
     assert.ok(Math.abs(last.x + last.width - filters.x - filters.width) <= 1, 'Align the last card with the filters')
+    const lineCenters = await link.locator('span').evaluate((label) => {
+      const range = document.createRange()
+      range.selectNodeContents(label)
+      return [...range.getClientRects()].map((rect) => rect.x + rect.width / 2)
+    })
+    assert.ok(lineCenters.length > 0)
+    for (const center of lineCenters) {
+      assert.ok(Math.abs(center - last.x - last.width / 2) <= 1, 'Center each line of the link inside its card')
+    }
   })
 })

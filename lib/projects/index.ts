@@ -2,13 +2,21 @@ import type { StaticImageData } from 'next/image'
 
 import type { ProjectCategory } from './categories'
 import { skillboxMark } from './skillboxMark'
+import CardCapesFrame from '../../public/img/projects/cardcapes/frame.webp'
+import CardCapesFit from '../../public/img/projects/cardcapes/fit.webp'
+import FoundationHome from '../../public/img/projects/sam-anagnostou-foundation/foundation.webp'
+import FoundationResources from '../../public/img/projects/sam-anagnostou-foundation/resources.webp'
 // ImgPress
 import ImgPressPanel from '../../public/img/projects/imgpress/panel.webp'
 import ImgPressResult from '../../public/img/projects/imgpress/conversion.webp'
 // Jukebox
-import JukeboxLibrary from '../../public/img/projects/jukebox/library-study.webp'
-import JukeboxListen from '../../public/img/projects/jukebox/listen-study.webp'
-import JukeboxRemote from '../../public/img/projects/jukebox/remote-study.webp'
+import JukeboxAlbums from '../../public/img/projects/jukebox/albums.webp'
+import JukeboxCopies from '../../public/img/projects/jukebox/copies.webp'
+import JukeboxPlayer from '../../public/img/projects/jukebox/player.webp'
+import JukeboxQueue from '../../public/img/projects/jukebox/queue.webp'
+import JukeboxTrackDetails from '../../public/img/projects/jukebox/track-details.webp'
+import JukeboxSmartPlaylist from '../../public/img/projects/jukebox/smart-playlist.webp'
+import JukeboxRemote from '../../public/img/projects/jukebox/remote-player.webp'
 // QwikDraw
 import QwikDesignHero from '../../public/img/projects/qwikdraw/design-hero.webp'
 // Electriq Dashboard
@@ -90,6 +98,65 @@ export interface ProjectType {
 }
 
 export const ProjectState: ProjectType[] = [
+  {
+    title: 'CardCapes',
+    date: 'Jul 2026',
+    tags: ['personal', 'commercial'],
+    desktopImgs: [CardCapesFrame, CardCapesFit],
+    mobileImgs: [],
+    externalLink: 'https://cardcapes.com',
+    externalLinkLabel: 'Try a frame',
+    slug: 'cardcapes',
+    themeColor: '#668cd6',
+    summary:
+      'A line of translucent frames I designed for the magnetic holders that collectors keep their trading cards in.',
+    meta: [
+      { label: 'Medium', value: 'Physical product' },
+      { label: 'Fit', value: '35pt one-touch' },
+      { label: 'Storefront', value: 'Next.js and Shopify' },
+    ],
+    details: [
+      {
+        title: 'Off the screen',
+        description:
+          'I spend a lot of time moving things around on a screen. With CardCapes, the part I had to get right was the little lip that holds a frame in place. It wraps around the outside of the holder, so you can swap colors without ever taking the card out.',
+      },
+      {
+        title: 'Matching a card',
+        description:
+          'Sometimes the best match is a team color. Other times it’s a tiny detail in the artwork. You can try all eight colors on a photo of your own card, then check the fit guide against the holder you have.',
+      },
+    ],
+  },
+  {
+    title: 'Sam Anagnostou Foundation',
+    date: 'Feb 2026',
+    tags: ['personal'],
+    desktopImgs: [FoundationHome, FoundationResources],
+    mobileImgs: [],
+    externalLink: 'https://www.samanagnostou.com',
+    externalLinkLabel: 'Visit the Foundation',
+    slug: 'sam-anagnostou-foundation',
+    themeColor: '#e2bc76',
+    summary:
+      'The website I built for the Sam Anagnostou Foundation, a place to find mental health resources and get involved in the community.',
+    meta: [
+      { label: 'Medium', value: 'Community website' },
+      { label: 'Focus', value: 'Mental health' },
+    ],
+    details: [
+      {
+        title: 'Where to start',
+        description:
+          'Someone looking for care and someone worried about a friend might land on the same page. They’re probably looking for very different things. The first thing you can do on the site is pick the situation that sounds most like yours.',
+      },
+      {
+        title: 'Getting involved',
+        description:
+          'There are a lot of ways to help out. For the Foundation’s event in May, the site gave people one place to find the details and RSVP. Now that the evening has passed, the page points people back to Sam’s story and ways to get involved.',
+      },
+    ],
+  },
   {
     title: 'Skillbox',
     date: 'Jan 2026',
@@ -245,40 +312,40 @@ export const ProjectState: ProjectType[] = [
     title: 'Jukebox',
     date: 'Jun 2023',
     tags: ['personal'],
-    desktopImgs: [JukeboxLibrary, JukeboxListen],
+    desktopImgs: [JukeboxAlbums, JukeboxCopies, JukeboxPlayer, JukeboxQueue, JukeboxTrackDetails, JukeboxSmartPlaylist],
     mobileImgs: [JukeboxRemote],
-    externalLink: 'https://github.com/christiananagnostou/jukebox/releases',
-    externalLinkLabel: 'Releases',
-    github: 'https://github.com/ChristianAnagnostou/jukebox',
+    externalLink: 'https://github.com/christiananagnostou/jukebox#development',
+    externalLinkLabel: 'Build from source',
+    github: 'https://github.com/christiananagnostou/jukebox',
     slug: 'jukebox',
     themeColor: '#a8c1eb',
     summary:
-      'A desktop player for the music on your hard drive. I built Jukebox around two things: a local collection and a keyboard.',
+      'Jukebox brings the music on your computer and your Jellyfin server into one desktop player. You can search both at once, so you only have to remember the song, not where you put it.',
     meta: [
       { label: 'Stack', value: 'Tauri / Qwik / Rust' },
       { label: 'Platform', value: 'macOS, Windows, Linux' },
-      { label: 'Focus', value: 'Local music libraries' },
+      { label: 'Focus', value: 'Local and Jellyfin music libraries' },
     ],
     details: [
       {
-        title: 'From folder to library',
+        title: 'One album, two copies',
         description:
-          'Drop in a folder and Jukebox reads the tracks, artists, albums, and cover art. I kept the folder view, too. Sometimes I remember where I put a record before I remember what it was called.',
+          'Take Breakwater, one of the fictional albums in this library. It’s on the computer and on Jellyfin, but it only gets one spot on the shelf. Open Copies to pick which version to play.',
       },
       {
-        title: 'Picking the next song',
+        title: 'What’s up next?',
         description:
-          'I wanted picking a song to feel closer to moving around a text editor. Search for an artist, move down a few tracks, then play one or add it to the queue without reaching for the mouse.',
+          'You’re halfway through an album when another song pops into your head. Queue it up. Once it’s over, Jukebox picks up where you left off on the album.',
       },
       {
-        title: 'Back in rotation',
+        title: '“Oh, I forgot about this song”',
         description:
-          'The Listen view puts three lists next to each other: what I played recently, what I keep coming back to, and what I haven’t played yet. They all come from the same library, but each gives me a different place to start.',
+          'Old favorites is a smart playlist for songs you used to play on repeat. It finds tracks on your computer with at least 10 plays and none since the end of 2025. You can listen to the results while you tweak the rules.',
       },
       {
-        title: 'Away from the desk',
+        title: 'On your phone',
         description:
-          'I wanted the same records on my phone without keeping a second library. With remote listening turned on, my desktop serves the music and my phone plays it in the browser over my private Tailscale network. I can browse albums, queue the next track, or save a song for when I’m offline.',
+          'The web player shown here runs on your computer. Open it on your phone over Tailscale and you get a separate queue that remembers where you left off.',
       },
     ],
   },
