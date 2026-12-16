@@ -29,7 +29,7 @@ export default function SoundStudy() {
         ref={surface}
         type="button"
         className={styles.play}
-        aria-label="Play Resonance. Hold to sustain. Drag or use arrow keys: left for chords, right for melody, up for major, down for minor."
+        aria-label="Play Resonance. Hold to sustain. Drag or use arrow keys: low brass on the left, mellophone in the center, trumpets on the right. Up for major, down for minor."
       >
         <canvas aria-hidden="true" />
       </button>

@@ -1,8 +1,7 @@
-import { horizontalReach, type Gesture } from './ensemble'
+import type { Gesture } from './ensemble'
 
 type Field = Gesture & {
   time: number
-  ripple: number
   energy: number
   melody: number
   low: number
@@ -50,15 +49,13 @@ function makeAtlas(scale: number) {
 function lighting(atlas: HTMLCanvasElement) {
   const tinted = atlas.cloneNode() as HTMLCanvasElement
   const ink = tinted.getContext('2d')!
+  const gold = [255, 116, 64]
+  const berry = [193, 67, 148]
   let last = ''
-  return ({ x, y, hover }: Field) => {
-    const strength = Math.round((80 + 16 * y) * hover * min(1, 2.5 * Math.max(abs(x - 0.5), abs(y - 0.5))))
+  return ({ y, hover }: Field) => {
+    const strength = Math.round((80 + 16 * y) * hover * min(1, Math.max(0.75, 2.5 * abs(y - 0.5))))
     if (!strength) return atlas
-
-    // Champagne to vermilion above, blue to mulberry below.
-    const blend = (dawn: number, flare: number, dusk: number, storm: number) =>
-      Math.round((1 - y) * (dawn + x * (flare - dawn)) + y * (dusk + x * (storm - dusk)))
-    const color = [blend(255, 255, 69, 191), blend(195, 96, 121, 58), blend(90, 58, 233, 150)].join(',')
+    const color = gold.map((channel, i) => Math.round(channel + (berry[i] - channel) * y)).join(',')
     const key = color + ':' + strength
     if (last === key) return tinted
     last = key
@@ -81,7 +78,7 @@ function lighting(atlas: HTMLCanvasElement) {
 // Interleaved standing waves. Compute the shape once per frame, not per glyph.
 function resonance(field: Field) {
   const { time, pressure, hover, energy, low, high, body, rim } = field
-  const reach = horizontalReach(field)
+  const reach = (field.x * 2 - 1) * hover
   const lift = (0.5 - field.y) * hover
   const drift = 0.24 * sin(time * 0.52) * (1 - hover) + reach * (0.9 + 0.4 * reach)
   const pitch = lift + field.melody * 0.5
@@ -93,7 +90,7 @@ function resonance(field: Field) {
 
   return ({ radius, angle }: Point) => {
     if (radius > 1) {
-      const wave = cos((radius - 1) * 17 - field.ripple)
+      const wave = cos((radius - 1) * 17 - time * 1.8)
       return (0.26 + pressure * 0.28 + rim * 0.1) * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
     }
     angle += time * 0.105

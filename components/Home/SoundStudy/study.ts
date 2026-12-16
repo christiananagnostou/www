@@ -1,6 +1,5 @@
-import { Ensemble, FADE_OUT, horizontalReach } from './ensemble'
+import { Ensemble, FADE_OUT } from './ensemble'
 import { renderer } from './render'
-import { tempoScale } from './score'
 
 export type SoundState = 'muted' | 'loading' | 'playing' | 'error'
 
@@ -14,7 +13,7 @@ export function mountStudy(
 ) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const hand = { x: 0.5, y: 0.5, hover: 0, pressure: 0 }
-  const field = { ...hand, time: 0, ripple: 0, energy: 0, melody: 0, low: 0, high: 0, body: 0, rim: 0 }
+  const field = { ...hand, time: 0, energy: 0, melody: 0, low: 0, high: 0, body: 0, rim: 0 }
   const events = new AbortController()
   const options = { signal: events.signal }
   let context: AudioContext | undefined
@@ -59,13 +58,8 @@ export function mountStudy(
     field.body = volume * (signal?.body ?? 0)
     field.rim = volume * (signal?.rim ?? 0)
     if (!reduced.matches) {
-      // Change speed, not position. When muted the gesture still conducts the drawing.
-      const reach = horizontalReach(field)
-      const pace = tempoScale(reach)
-      const rate = signal ? pace + (signal.tempo / 74 - pace) * volume : pace
-      const advance = dt * rate * (1 - 0.84 * field.pressure)
-      field.time += advance * (1 + 0.35 * reach)
-      field.ripple += advance * (1.8 + 1.2 * reach)
+      const rate = signal ? 1 + (signal.tempo / 74 - 1) * volume : 1
+      field.time += dt * rate * (1 - 0.84 * field.pressure)
     }
     draw ??= renderer(canvas)
     draw(field)
