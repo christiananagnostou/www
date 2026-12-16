@@ -1,4 +1,5 @@
 .container {
+  font-size: var(--type-compact);
   max-width: var(--max-w-screen);
   min-height: calc(100vh - var(--nav-height));
   margin: auto;

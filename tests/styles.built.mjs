@@ -7,6 +7,7 @@ import { startBuiltApp } from './helpers/builtApp.mjs'
 const isFocused = (locator) => locator.evaluate((el) => el === document.activeElement)
 const drawerToggle = (page) => page.getByRole('button', { name: 'Toggle navigation menu' })
 const bodyColor = 'rgb(214, 214, 214)'
+const mutedColor = 'rgb(168, 168, 168)'
 const strongColor = 'rgb(237, 237, 237)'
 const textColor = (page, selector) =>
   page
@@ -17,7 +18,7 @@ async function assertHeadingColors(page, path) {
   const colors = await page
     .locator('main h1, main h1 + p')
     .evaluateAll((els) => els.map((el) => getComputedStyle(el).color))
-  assert.deepEqual(colors, [strongColor, 'rgb(168, 168, 168)'], path)
+  assert.deepEqual(colors, [strongColor, mutedColor], path)
 }
 
 it('preserves no-JS styles and keyboard navigation across breakpoints', async (t) => {
@@ -34,10 +35,17 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
         .first()
         .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
     await page.goto(site.origin)
-    assert.equal(await textColor(page, 'main h1 + p'), bodyColor, 'The homepage bio stays body text')
-    const body = await size('main h1 + p')
-    const summary = await size('main a[href^="/article/"] p + p')
-    assert.ok(summary < body, 'A summary is subordinate to body copy')
+    const body = await size('main')
+    const summary = await size('#project-layouts [id^="about-"]')
+    const intro = await size('main h1 + p')
+    assert.ok(summary < intro && intro < body, 'The homepage sits between summaries and reading text')
+    assert.equal(await size('#project-layouts h2'), intro)
+    assert.equal(await size('#project-layouts [id^="project-"]'), intro)
+    assert.equal(await size('main a[href^="/article/"] p'), intro)
+    assert.equal(await size('main a[href^="/article/"] p + p'), summary, 'The article excerpt uses the same size')
+    assert.equal(await textColor(page, 'main h1 + p'), mutedColor)
+    assert.equal(await textColor(page, 'main h1 + p a'), strongColor)
+    assert.equal(await size('main h1 + p a'), intro, 'Inline links stand out through contrast, not size')
     for (const [path, excerpt] of [
       ['/articles', 'p.summary'],
       ['/bookmarklets', 'p.summary'],
@@ -52,7 +60,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
           .evaluateAll((items) => items.map((el) => parseFloat(getComputedStyle(el).fontSize)))
       const portrait = await sizes()
       assert.ok(portrait.length >= 2, `Checked the intro and item descriptions on ${path}`)
-      assert.equal(portrait[0], body, `The ${path} intro matches the homepage bio`)
+      assert.equal(portrait[0], body, `The ${path} intro stays at body size`)
       assert.ok(
         portrait.slice(1).every((value) => value === summary),
         `Shared summary size on ${path}`
@@ -79,7 +87,7 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
     assert.ok((await size('input[type="email"]')) >= 16, 'iPhone should not zoom to focus a small text field')
 
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const path of ['/fitness', '/work/imgpress', '/article/optimizing-nextjs-middleware']) {
+    for (const path of ['/', '/fitness', '/work/imgpress', '/article/optimizing-nextjs-middleware']) {
       await page.goto(site.origin + path)
       if (path === '/fitness') await assertHeadingColors(page, path)
       const overflow = await page.evaluate(() => {

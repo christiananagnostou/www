@@ -1,18 +1,40 @@
-.giantsSlotContainer {
-  position: relative;
-  font-weight: bold;
+.description {
+  composes: box from './HomepageBox.module.css';
+  color: var(--text-muted);
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+
+  h1 {
+    font: inherit;
+  }
+
+  p {
+    line-height: var(--leading-reading);
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--text-strong);
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    transition-property: text-decoration-color;
+
+    &:is(:hover, :focus-visible) {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+
+.giants {
+  color: var(--text-strong);
+  white-space: nowrap;
 }
 
 .slot {
+  display: inline-grid;
   position: relative;
-  display: inline-block;
   overflow: hidden;
   vertical-align: bottom;
-}
-
-.textSlot {
-  position: relative;
-  display: block;
 }
 
 .svgSlot {
@@ -26,43 +48,5 @@
     width: 100%;
     /* stylelint-disable-next-line declaration-property-value-allowed-list -- Giants logo ink, not text. */
     color: #fd5a1e;
-  }
-}
-
-.description {
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-  margin: auto;
-  padding: 0.75rem 1rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--border-radius-md);
-  background: var(--dark-bg);
-  text-align: left;
-
-  em {
-    font-family: 'Georgia', serif;
-    letter-spacing: 0.03em;
-  }
-
-  h1 {
-    margin: 0 0 0.75rem;
-    font-weight: inherit;
-    font-size: inherit;
-  }
-
-  hr {
-    margin: 0 0 1rem;
-    border: none;
-    border-top: 1px solid var(--accent);
-  }
-
-  p {
-    margin: 0 0 1rem;
-
-    &:last-of-type {
-      margin: 0;
-    }
   }
 }
