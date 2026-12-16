@@ -88,7 +88,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
       ['Skillbox', '/work/skillbox', 'Keep skills in sync across coding agents'],
       ['Jukebox', '/work/jukebox', 'Play local music and stream from Jellyfin'],
-      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'Watch movies and take music offline'],
+      ['Jukebox iOS', 'https://github.com/christiananagnostou/jukebox-ios', 'A Jellyfin client for iOS'],
     ]
     assert.deepEqual(
       await links.evaluateAll((items) =>
@@ -155,6 +155,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       [320, ''],
       [390, ''],
       [768, ''],
+      [769, ''],
       [1440, ''],
       [320, '200%'],
     ]) {
@@ -169,6 +170,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
       if (width > 768) {
         assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
+        assert.ok(card.width > projectRow.width / 3, 'Resonance gets more than a third of the desktop row')
       } else {
         assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
         const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))

@@ -16,7 +16,7 @@
 
 .projectsRow {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
   width: 100%;
   gap: 1rem;
 

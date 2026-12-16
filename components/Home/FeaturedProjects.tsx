@@ -65,7 +65,7 @@ const projects = [
     id: 'jukebox-ios',
     name: 'Jukebox iOS',
     href: 'https://github.com/christiananagnostou/jukebox-ios',
-    purpose: 'Watch movies and take music offline',
+    purpose: 'A Jellyfin client for iOS',
     mark: logo(jukeboxIOSLogo, styles.appIcon),
   },
 ]
