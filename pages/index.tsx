@@ -1,4 +1,5 @@
 import * as m from 'framer-motion/m'
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import type { GetStaticProps } from 'next/types'
 
@@ -24,6 +25,7 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
 })
 
 const shareImage = `${SITE_ORIGIN}/A-square.png`
+const SoundStudy = dynamic(() => import('../components/Home/SoundStudy'), { ssr: false })
 
 const Home = ({ posts, fitnessActivities }: Props) => {
   const pageTransitionInitial = usePageTransitionInitial()
@@ -74,7 +76,9 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           <Bio />
           <div className={styles.projectsRow}>
             <FeaturedProjects />
-            <div className={styles.reservedPanel} aria-hidden="true" />
+            <div id="instrument" className={styles.instrument}>
+              <SoundStudy />
+            </div>
           </div>
 
           <section className={styles.middleSection}>

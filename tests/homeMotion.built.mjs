@@ -78,10 +78,10 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const reserved = staticPage.locator('#project-layouts + div[aria-hidden="true"]')
+    const instrument = staticPage.locator('#project-layouts + #instrument')
     assert.ok(
-      await reserved.evaluate((el) => el.matches(':empty') && el.tabIndex < 0),
-      'The reserved panel is empty and noninteractive'
+      await instrument.evaluate((el) => !el.querySelector('button, canvas') && el.tabIndex < 0),
+      'The instrument does not expose unusable controls without JavaScript'
     )
     const expected = [
       ['CardCapes', 'https://cardcapes.com/', 'I’m making molded frames for trading cards'],
@@ -163,7 +163,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         document.documentElement.style.fontSize = size
       }, textSize)
       const box = await projects.boundingBox()
-      const card = await reserved.boundingBox()
+      const card = await instrument.boundingBox()
       const projectRow = await projects.locator('..').boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
       assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
@@ -174,7 +174,7 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
         assert.ok(
           card.height >= 8 * rem - 1 && card.height <= 12 * rem + 1,
-          'The reserved mobile panel stays a compact strip'
+          'The instrument stays a compact strip on mobile'
         )
       }
       const rows = await links.evaluateAll((items) =>
@@ -545,6 +545,22 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       await image.evaluate((img) => img.decode())
       assert.deepEqual(await image.boundingBox(), frame, 'Each settled print should cover the same full frame')
     }
+  })
+
+  await t.test('links to an instrument and switches it with the keyboard on one canvas', async (test) => {
+    const preview = await browser.newPage({ reducedMotion: 'reduce' })
+    test.after(() => preview.close())
+    await preview.goto(`${site.origin}/?instrument=echo-garden#instrument`)
+    const panel = preview.locator('#instrument')
+    const next = panel.getByRole('button', { name: 'Next instrument' })
+    for (const name of ['Echo Garden', 'The Conductor', 'Resonance']) {
+      const play = panel.getByRole('button', { name: new RegExp('^Play ' + name) })
+      await play.waitFor()
+      assert.equal(await panel.locator('canvas').count(), 1)
+      await next.press('Enter')
+    }
+    await panel.getByRole('button', { name: 'Previous instrument' }).press('Space')
+    await panel.getByRole('button', { name: /^Play Resonance/ }).waitFor()
   })
 
   await t.test('keeps workout ink off the right frame without moving the final card', async (test) => {

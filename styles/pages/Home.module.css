@@ -25,12 +25,14 @@
   }
 }
 
-.reservedPanel {
+.instrument {
   composes: box from '../../components/Home/HomepageBox.module.css';
+  overflow: hidden;
+  min-width: 0;
   padding: 0;
 
   @media (width <= 768px) {
-    min-height: clamp(8rem, 37vw, 12rem);
+    min-height: clamp(10rem, 48vw, 12rem);
   }
 }
 
