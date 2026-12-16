@@ -1,4 +1,4 @@
-import { Ensemble, FADE_OUT } from './ensemble'
+import { Ensemble, FADE_OUT, horizontalReach } from './ensemble'
 import { renderer } from './render'
 
 export type SoundState = 'muted' | 'loading' | 'playing' | 'error'
@@ -13,7 +13,7 @@ export function mountStudy(
 ) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const hand = { x: 0.5, y: 0.5, hover: 0, pressure: 0 }
-  const field = { ...hand, time: 0, energy: 0, melody: 0, low: 0, high: 0, body: 0, rim: 0 }
+  const field = { ...hand, time: 0, ripple: 0, energy: 0, melody: 0, low: 0, high: 0, body: 0, rim: 0 }
   const events = new AbortController()
   const options = { signal: events.signal }
   let context: AudioContext | undefined
@@ -57,7 +57,12 @@ export function mountStudy(
     field.energy += (volume * ((signal?.energy ?? 0) - 0.45) - field.energy) * ease
     field.body = volume * (signal?.body ?? 0)
     field.rim = volume * (signal?.rim ?? 0)
-    if (!reduced.matches) field.time += dt * ((signal?.tempo ?? 74) / 74) * (1 - 0.84 * field.pressure)
+    if (!reduced.matches) {
+      const advance = dt * ((signal?.tempo ?? 74) / 74) * (1 - 0.84 * field.pressure)
+      field.time += advance
+      // Change the speed, not the position, so a sweep never jumps or reverses a wave.
+      field.ripple += advance * (1.8 + 1.2 * horizontalReach(field))
+    }
     draw?.(field)
     if (!reduced.matches) requestDraw()
   }

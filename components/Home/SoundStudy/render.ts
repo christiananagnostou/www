@@ -2,6 +2,7 @@ import type { Gesture } from './ensemble'
 
 type Field = Gesture & {
   time: number
+  ripple: number
   energy: number
   melody: number
   low: number
@@ -55,7 +56,7 @@ function resonance(field: Field) {
   return (x: number, y: number) => {
     const radius = hypot(x, y)
     if (radius > 1) {
-      const wave = cos((radius - 1) * 17 - time * 1.8)
+      const wave = cos((radius - 1) * 17 - field.ripple)
       return (0.26 + pressure * 0.28 + rim * 0.1) * (1 + wave) * peak(1.2 * (radius - 1.5)) * min(1, (radius - 1) * 6)
     }
     const angle = Math.atan2(y, x) + time * 0.105

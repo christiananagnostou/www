@@ -54,6 +54,10 @@ const sections = [
 type Voice = SoundingNote & { level: GainNode; players: AudioBufferSourceNode[] }
 export type Gesture = { x: number; y: number; hover: number; pressure: number }
 
+export function horizontalReach({ x, hover }: Gesture) {
+  return (x * 2 - 1) * hover
+}
+
 // Very short stereo reflections followed by a diffuse, dark tail. One room for the entire arc.
 function room(context: BaseAudioContext) {
   const impulse = context.createBuffer(2, Math.round(context.sampleRate * 1.9), context.sampleRate)
@@ -148,7 +152,7 @@ export class Ensemble {
 
   // Schedule against the audio clock, independent of the canvas refresh rate.
   conduct(seconds: number, hand: Gesture, at: number) {
-    const reach = (hand.x * 2 - 1) * hand.hover
+    const reach = horizontalReach(hand)
     const lift = (0.5 - hand.y) * hand.hover
     const held = hand.pressure > 0
     this.phrase.advance(seconds, reach, lift, held)

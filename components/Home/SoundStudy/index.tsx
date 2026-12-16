@@ -30,7 +30,6 @@ export default function SoundStudy() {
         type="button"
         className={styles.play}
         aria-label="Play Resonance. Hold to sustain. Drag or use arrow keys: left for chords, right for melody, up for major, down for minor."
-        title="Hold to sustain · Left for chords, right for melody · Up for major, down for minor"
       >
         <canvas aria-hidden="true" />
       </button>
@@ -39,7 +38,6 @@ export default function SoundStudy() {
         type="button"
         className={styles.sound}
         aria-label={controls[state]}
-        title={controls[state]}
         aria-busy={state === 'loading'}
       >
         <svg
