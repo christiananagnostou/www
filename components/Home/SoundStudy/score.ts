@@ -1,28 +1,17 @@
-// Concert pitch. Keep shared notes in the same chair so they ring through a change.
-// Tuba, euphonium, baritone, trumpet, split lead. The mellophone line is written separately.
-const voicings = {
-  call: [34, 53, 58, 0, 0],
-  Bb: [34, 53, 58, 74, 77],
-  Gm: [31, 50, 58, 74, 77],
-  Eb: [39, 46, 55, 70, 74],
-  Fsus: [29, 48, 58, 72, 77],
-  F: [29, 48, 57, 72, 77],
-  Cm: [36, 51, 55, 70, 75],
-  Dm: [38, 45, 53, 72, 77],
-  Ab: [32, 51, 60, 70, 75],
-  crest: [34, 53, 58, 77, 82],
-  ninth: [34, 53, 58, 72, 77],
-} as const
-
-type Chord = keyof typeof voicings
+// Concert pitch: tuba, euphonium, baritone, first mellophone, trumpet, split lead.
+// Each figure divides its beats evenly. Repeated notes tie, zero is a rest.
+type Line = number | readonly number[]
 type Passage = readonly [
   beats: number,
   level: number | readonly [from: number, to: number],
-  chord: Chord,
-  melody: readonly number[],
+  tuba: number,
+  euphonium: Line,
+  baritone: Line,
+  mello: Line,
+  trumpet: Line,
+  lead: Line,
 ]
 
-// Notes within a figure share the time evenly. Repeated pitches are tied.
 function section(tempo: number, ...passages: Passage[]) {
   return passages.map((passage) => ({ tempo, passage }))
 }
@@ -30,55 +19,61 @@ function section(tempo: number, ...passages: Passage[]) {
 export const score = [
   ...section(
     74,
-    // The first mello's pickup straddles the repeat.
-    [2, 0.57, 'call', [65, 65, 65, 62]],
-    [2, 0.65, 'Bb', [65, 70, 70, 70]],
-    [4, 0.62, 'Gm', [69, 69, 69, 70, 69, 67, 65, 65]],
-    [2, 0.69, 'Eb', [65, 67]],
-    [2, 0.76, 'Eb', [70, 70, 67, 65]],
-    [2, 0.84, 'Fsus', [67]],
-    [2, 0.74, 'F', [65, 65, 63, 60]],
-    [4, [0.87, 1], 'ninth', [62]],
-    [2, 0.84, 'Bb', [65, 65, 62, 60]]
+    // The pickup begins in the previous bar. A falling third, then a reach up to B-flat.
+    [2, 0.56, 29, 53, 58, [65, 65, 62, 65], 74, 0],
+    [2, [0.56, 0.7], 34, 53, 58, 70, 74, 0],
+    [2, [0.7, 0.62], 31, 50, 58, [70, 69, 67, 65], 74, 0],
+    [2, 0.62, 39, 46, 55, [65, 67], 70, 0],
+    [2, [0.62, 0.72], 39, 46, 55, [70, 70, 67, 65], 75, 0],
+    [2, 0.72, 38, 53, 58, 62, [74, 70], 0],
+    [2, [0.72, 0.82], 36, 51, 55, [63, 65, 67, 70], 75, 0],
+    [2, [0.82, 0.68], 29, 48, [58, 57], 65, 72, [0, 77]],
+
+    // Don't come home yet. Pass the call down an octave over a deceptive resolution.
+    [4, [0.7, 0.87], 31, 46, [53, 53, 50, 53, 58, 58, 58, 58], 62, 70, 74],
+    [2, [0.87, 0.73], 39, 46, 55, [67, 65], 70, 75],
+    [2, [0.73, 0.58], 34, 46, 53, [62, 62, 60, 58], 70, 0]
   ),
   ...section(
-    86,
-    // A quicker answer, with a turn on the way up and a falling sequence.
-    [2, 0.6, 'Gm', [62, 65, 67, 69]],
-    [2, 0.65, 'Gm', [70, 69, 67, 65]],
-    [2, 0.63, 'Cm', [63, 67, 70, 67]],
-    [2, 0.68, 'Cm', [65, 67, 70, 72, 70, 67, 65, 63]],
-    [4, 0.71, 'Eb', [62, 65, 67, 70, 74, 72, 70, 67]],
-    [2, 0.78, 'F', [69, 67, 65, 60]],
-    [2, 0.6, 'Dm', [62, 65, 65, 65]],
+    84,
+    // Give the turn to the mello alone above the low brass, then answer it in the top voice.
+    [2, 0.58, 31, 50, 58, [62, 65, 67, 70], [74, 0], 0],
+    [2, [0.58, 0.66], 31, 50, 58, [70, 69, 67, 65], 0, 0],
+    [2, 0.66, 39, 46, 55, [63, 67, 70, 72], 0, 0],
+    [2, [0.66, 0.73], 39, 46, 55, [70, 72, 70, 67, 65, 67, 65, 63], [0, 75], 0],
+    [4, [0.73, 0.81], 34, 53, 58, [62, 65], [70, 72, 74, 77, 77, 75, 74, 72], 0],
+    [2, [0.81, 0.63], 29, 48, 57, [65, 69, 65, 60], 72, 77],
+    [2, [0.63, 0.52], 31, 50, 58, 62, 70, 0],
 
-    // Open out into A-flat and let the middle voices climb back.
-    [4, [0.81, 0.58], 'Ab', [67, 67, 67, 63]],
-    [4, 0.59, 'Eb', [63, 63, 65, 67]],
-    [4, 0.68, 'Cm', [67, 67, 67, 65, 63, 65, 67, 70]],
-    [3, 0.87, 'Fsus', [72, 70, 67]],
-    [1, 0.76, 'F', [65]]
+    // A broad A-flat, then the low voices start walking back up to the dominant.
+    [4, [0.58, 0.48], 32, 51, 60, [67, 67, 67, 63], 70, 0],
+    [4, [0.48, 0.62], 39, [46, 46, 48, 51], 55, [63, 63, 65, 67], 70, 0],
+    [2, [0.62, 0.68], 36, 51, 55, [67, 65, 63, 65], 70, 75],
+    [2, [0.68, 0.77], 39, 51, 58, [67, 70, 72, 70], 75, 79],
+    [2, [0.77, 0.88], 29, 48, 58, [65, 60], 72, 77],
+    [2, [0.88, 0.73], 29, 48, 57, [65, 65, 63, 60], 72, 77]
   ),
   ...section(
     68,
-    // Reprise. The high B-flat stays up through the fourth resolving to the third.
-    [4, 0.89, 'Bb', [65, 65, 65, 62, 65, 70, 70, 70]],
-    [4, 0.84, 'Gm', [69, 67, 65, 70]],
-    [4, [0.75, 0.94], 'Eb', [70, 70, 70, 67]],
-    [2, 0.89, 'Fsus', [67]],
-    [2, 0.82, 'F', [65, 60]],
-    [3, [1, 0.77], 'crest', [63]],
-    [3, [0.77, 1.03], 'crest', [62]],
-    [2, [1.03, 0.8], 'crest', [62]],
-    [2, 0.84, 'ninth', [62, 65]],
-    [2, 0.72, 'Bb', [70, 69, 67, 65]]
+    // Bring back the call in augmentation, then let the upper voices climb.
+    [4, [0.81, 0.93], 34, 53, 58, [65, 62, 65, 70], 74, 77],
+    [4, [0.93, 0.79], 31, 50, 58, [70, 70, 69, 67, 65, 67, 70, 67], 74, 82],
+    [4, [0.79, 0.94], 39, 46, 55, [70, 70, 70, 67], 75, 79],
+    [2, 0.94, 29, 48, 58, 65, 72, 77],
+    [2, [0.94, 0.74], 29, 48, 57, [65, 60], 72, 77],
+
+    // The high B-flat stays. The mello holds the fourth until it falls into the third.
+    [3, [0.94, 0.74], 34, 53, 58, 63, 77, 82],
+    [5, [0.74, 1.04], 34, 53, 58, 62, 77, 82],
+    [2, [1.04, 0.82], 31, 50, 58, [62, 65], 74, 82],
+    [2, [0.82, 0.68], 39, 46, 55, [70, 70, 67, 65], 75, 79]
   ),
   ...section(
     74,
-    // Bring the mello back through the bar line over a common pedal.
-    [4, [0.64, 0.55], 'Eb', [65, 67, 65, 63]],
-    [2, 0.55, 'Bb', [62, 60]],
-    [2, 0.57, 'call', [58, 60, 62, 65]]
+    // Keep the F pedal through the loop. The bass resolves with the mello two beats into the repeat.
+    [4, [0.68, 0.53], 36, 51, 55, [63, 63, 63, 60], 70, [75, 0]],
+    [2, 0.53, 29, 48, [58, 57], [65, 63], 72, 0],
+    [2, 0.56, 29, 53, 58, [62, 65, 70, 65], 74, 0]
   ),
 ]
 
@@ -91,23 +86,13 @@ function minor(note: number) {
 
 export type Cue = { notes: readonly number[]; level: number }
 
-export function arrange([beats, dynamics, chord, melody]: Passage, step: number, lift: number): Cue {
+export function arrange([beats, dynamics, ...parts]: Passage, step: number, lift: number): Cue {
   const fraction = step / (beats * 4)
   const level = typeof dynamics === 'number' ? dynamics : dynamics[0] + (dynamics[1] - dynamics[0]) * fraction
-  const bright = lift > 0.18
-  const dark = lift < -0.18
-  let harmony = chord
-  if (chord === 'call' && (bright || dark)) harmony = 'Bb'
-  if (bright || dark) {
-    if (chord === 'Gm') harmony = 'Eb'
-    if (chord === 'Dm') harmony = 'F'
-    if (chord === 'Cm') harmony = 'Ab'
-  }
-
-  const [tuba, euphonium, baritone, trumpet, lead] = voicings[harmony]
-  const mello = melody[Math.floor(fraction * melody.length)]
-  const notes = [tuba, euphonium, baritone, mello, trumpet, bright && harmony === 'Bb' ? 82 : lead]
-  return { level, notes: dark ? notes.map(minor) : notes }
+  const notes = parts.map((line) => (typeof line === 'number' ? line : line[Math.floor(fraction * line.length)]))
+  // On the bright side, let the split lead cap the B-flat and D voicing with a high F.
+  if (lift > 0.18 && notes[2] === 58 && notes[4] === 74 && !notes[5]) notes[5] = 77
+  return { level, notes: lift < -0.18 ? notes.map(minor) : notes }
 }
 
 // Small offsets in cents from equal temperament. Converge on pure

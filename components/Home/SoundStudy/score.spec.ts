@@ -7,7 +7,7 @@ it('holds the sounding note without catching up on release', () => {
   part.advance(0.5, 0, false)
   const opening = part.cue
   part.advance(45, 0, true)
-  part.advance(0.5, 0, false)
+  part.advance(0.25, 0, false)
   expect(part.cue).toBe(opening)
   part.advance(0.25, 0, false)
   expect(part.cue.notes[3]).toBe(62)
@@ -25,13 +25,23 @@ it('changes key on the next subdivision without sliding a sustained third', () =
   expect(part.cue.notes[0]).toBe(major.notes[0])
 })
 
-it('keeps the lyrical mello line and sustained climax in the written score', () => {
-  const line = score.flatMap(({ passage }) =>
-    Array.from({ length: passage[0] * 4 }, (_, step) => arrange(passage, step, 0).notes[3])
+it('lets the mello lead the turn, then resolves the fourth under a sustained high B-flat', () => {
+  const notes = score.flatMap(({ passage }) =>
+    Array.from({ length: passage[0] * 4 }, (_, step) => arrange(passage, step, 0).notes)
   )
-  expect(line.filter((pitch, i) => pitch !== line[i - 1])).toHaveLength(94)
-  const resolution = score.filter(({ passage }) => passage[2] === 'crest')
-  expect(resolution.reduce((sum, { passage }) => sum + passage[0], 0)).toBeGreaterThanOrEqual(5)
+  const turn = notes.filter(([, , , , trumpet, lead]) => !trumpet && !lead)
+  expect(new Set(turn.map((chord) => chord[3])).size).toBeGreaterThanOrEqual(5)
+  const crest = notes.filter(([bass, , , , , lead]) => bass === 34 && lead === 82)
+  expect(crest.map((chord) => chord[3])).toEqual([...Array(12).fill(63), ...Array(20).fill(62)])
+})
+
+it.each([-0.5, 0, 0.5])('leaves room between the written parts at lift %s', (lift) => {
+  for (const { passage } of score) {
+    for (let step = 0; step < passage[0] * 4; step++) {
+      const pitches = arrange(passage, step, lift).notes.filter(Boolean)
+      expect(pitches.every((note, i) => !i || note - pitches[i - 1] >= 2)).toBe(true)
+    }
+  }
 })
 
 it.each([-0.5, 0, 0.5])('ties every sounding part across the repeat at lift %s', (lift) => {

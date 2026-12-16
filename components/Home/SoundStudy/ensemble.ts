@@ -7,26 +7,27 @@ const FADE_IN = 0.32
 // Two-second, pitch-aligned sustains from VSCO 2 CE (CC0, 4403009).
 // Tuba, tenor trombone, F horn, soft trumpet and open trumpet, in bank order.
 const roots = [58, 78, 117, 147, 175, 262, 220, 262, 588, 394, 393, 466, 588, 697]
+// Give the two seats in each section different takes, so a held unison won't phase in and out.
 const sections = [
-  { pan: 0.15, gain: 0.95, left: [0, 1], right: [0, 1] }, // Tuba
+  { pan: 0.15, gain: 0.95, left: [0], right: [1] }, // Tuba
   { pan: 0.38, gain: 0.59, left: [2], right: [3, 4] }, // Euphonium
   { pan: 0.57, gain: 0.46, left: [3, 4, 5], right: [6, 7] }, // Baritone
-  { pan: -0.12, gain: 0.74, left: [6, 7, 8], right: [7, 9] }, // Mellophone
-  { pan: -0.44, gain: 0.4, left: [10, 11, 12, 13], right: [9, 11, 12] }, // Trumpet
-  { pan: -0.6, gain: 0.32, left: [11, 12, 13], right: [12, 13] }, // Split lead
+  { pan: -0.12, gain: 0.69, left: [6, 7, 8], right: [9] }, // Mellophone
+  { pan: -0.44, gain: 0.4, left: [10, 12], right: [9, 11, 13] }, // Trumpet
+  { pan: -0.6, gain: 0.32, left: [11, 13], right: [12] }, // Split lead
 ]
 
 // Tuba, euphonium, baritone, mellophone, trumpet, split lead. Leave the whole chord underneath.
 const balances = [
-  [1.75, 0.8, 0.55, 0.46, 0.4, 0.23],
-  [0.83, 1.55, 1.65, 0.62, 0.55, 0.32],
-  [0.92, 0.9, 0.88, 1.42, 0.86, 0.63],
-  [0.82, 0.74, 0.7, 0.82, 1.65, 0.99],
-  [0.72, 0.54, 0.52, 0.55, 1.48, 1.86],
+  [1.98, 0.65, 0.45, 0.38, 0.28, 0.18],
+  [0.58, 1.83, 1.78, 0.47, 0.37, 0.24],
+  [0.72, 0.59, 0.5, 1.96, 0.39, 0.28],
+  [0.68, 0.57, 0.51, 0.65, 1.95, 0.72],
+  [0.55, 0.45, 0.38, 0.62, 1.42, 2.04],
 ]
 
 export function sectionMix(x?: number) {
-  if (x === undefined) return [1, 1, 1, 1, 1, 0.74]
+  if (x === undefined) return [1, 0.98, 0.96, 1.14, 0.78, 0.61]
   const position = x * (balances.length - 1)
   const i = Math.min(Math.floor(position), balances.length - 2)
   return balances[i].map((volume, part) => volume + (balances[i + 1][part] - volume) * (position - i))
@@ -83,10 +84,10 @@ export class Ensemble {
     presence.type = 'peaking'
     presence.frequency.value = 2150
     presence.Q.value = 0.68
-    presence.gain.value = 5
+    presence.gain.value = 3
     this.tone.connect(presence).connect(this.master)
     const wet = context.createGain()
-    wet.gain.value = 0.64
+    wet.gain.value = 0.55
     this.output = context.createGain()
     this.output.gain.value = 0
     this.master.connect(this.output)
@@ -104,10 +105,10 @@ export class Ensemble {
     const hz = 440 * 2 ** ((note - 69) / 12)
     const level = this.context.createGain()
     level.gain.setValueAtTime(0, at)
-    level.gain.setTargetAtTime(gain * 1.32, at, 0.008)
+    level.gain.setTargetAtTime(gain * 1.19, at, section >= 4 ? 0.045 : 0.014)
     level.gain.setTargetAtTime(gain * 0.81, at + 0.092, 0.08)
     level.gain.setTargetAtTime(gain * 1.12, at + 0.44, 0.48)
-    level.gain.setTargetAtTime(gain * 0.86, at + 1.7, 0.68)
+    level.gain.setTargetAtTime(gain * 0.94, at + 1.7, 0.68)
     level.connect(this.parts[section])
     const players = [left, right].map((choices, seat) => {
       const nearest = choices.reduce((a, b) => (hz * hz < roots[a] * roots[b] ? a : b))
@@ -117,7 +118,7 @@ export class Ensemble {
       player.loopStart = nearest * 2 + 0.8
       player.loopEnd = player.loopStart + 1
       player.playbackRate.value = hz / roots[nearest]
-      player.detune.value = intonation(note, root) * 0.7 + (seat ? 2.8 : -2.8)
+      player.detune.value = intonation(note, root) * 0.7 + (seat ? 1.8 : -1.8)
       const position = this.context.createStereoPanner()
       position.pan.value = pan + (seat ? 0.18 : -0.18)
       player.connect(position).connect(level)
@@ -138,7 +139,7 @@ export class Ensemble {
     // Moving across the arc changes only the section faders, even during a held note.
     if (!this.previous || this.focus !== focus) {
       const mix = sectionMix(focus)
-      this.parts.forEach((part, i) => part.gain.setTargetAtTime(mix[i], at, 0.13))
+      this.parts.forEach((part, i) => part.gain.setTargetAtTime(mix[i], at, 0.105))
       this.focus = focus
     }
     if (this.previous === cue && this.lift === lift && this.held === held) return
@@ -152,13 +153,13 @@ export class Ensemble {
     this.master.gain.setTargetAtTime(intensity ** 1.36 * 0.45, at, held ? 0.5 : 0.11)
     this.tone.frequency.setTargetAtTime(920 + 6800 * intensity ** 2 * (1 + 1.55 * lift), at, 0.15)
 
-    const spread = held ? 1.2 : 2.8
+    const spread = held ? 1.2 : 1.8
     for (let i = 0; i < sections.length; i++) {
       const current = this.voices[i]
       const note = cue.notes[i]
       if (current && current.note !== note) {
         current.level.gain.cancelScheduledValues(at)
-        current.level.gain.setTargetAtTime(0, at, 0.042)
+        current.level.gain.setTargetAtTime(0, at, 0.052)
         for (const player of current.players) player.stop(at + 0.44)
         this.voices[i] = undefined
       }

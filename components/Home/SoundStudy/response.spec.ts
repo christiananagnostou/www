@@ -35,3 +35,9 @@ it('shifts the spotlight across the arc without silencing the rest of the chord'
   expect(Math.min(...stops.flat())).toBeGreaterThan(0)
   expect(sectionMix(0.375)).toEqual(stops[1].map((gain, i) => (gain + stops[2][i]) / 2))
 })
+
+it('brings the first mello well above its accompaniment at the center', () => {
+  const [bass, euph, bari, mello, trumpet, lead] = sectionMix(0.5)
+  expect(mello).toBeGreaterThan(2 * Math.max(bass, euph, bari, trumpet, lead))
+  expect(mello).toBeGreaterThan(1.5 * sectionMix()[3])
+})
