@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import type { GetStaticProps } from 'next/types'
 
-import { pageAnimation } from '../components/animation'
+import { pageAnimation, staggerFade } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import Bio from '../components/Home/Bio'
 import FeaturedProjects from '../components/Home/FeaturedProjects'
@@ -76,9 +76,9 @@ const Home = ({ posts, fitnessActivities }: Props) => {
           <Bio />
           <div className={styles.projectsRow}>
             <FeaturedProjects />
-            <div id="instrument" className={styles.instrument}>
+            <m.div id="instrument" className={styles.instrument} variants={staggerFade}>
               <SoundStudy />
-            </div>
+            </m.div>
           </div>
 
           <section className={styles.middleSection}>
