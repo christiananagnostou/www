@@ -13,14 +13,14 @@ function observeHomeEntrance() {
 
   return new Promise((resolve) => {
     function sample() {
-      const panels = [...document.querySelectorAll('#project-layouts, #link-ledger')]
+      const panels = [...document.querySelectorAll('#project-layouts, #instrument, #link-ledger')]
       const links = panels.flatMap((panel) => [...panel.querySelectorAll('a')])
-      const visible = links.map((link) => {
-        const name = link.getAttribute('aria-label') || link.textContent.trim()
+      const visible = [...panels, ...links].map((item) => {
+        const name = item.id || item.getAttribute('aria-label') || item.textContent.trim()
         // Social icons fade via their list; project links also have an individual entrance.
         let opacity = 1
-        const boundary = link.closest('nav').parentElement
-        for (let node = link; node !== boundary; node = node.parentElement) {
+        const boundary = item.closest('nav, #instrument').parentElement
+        for (let node = item; node !== boundary; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity)
         }
         const previous = peak.get(name) ?? 0
@@ -30,7 +30,7 @@ function observeHomeEntrance() {
         return opacity === 1
       })
       if (
-        panels.length === 2 &&
+        panels.length === 3 &&
         visible.every(Boolean) &&
         !panels.some((panel) => panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       ) {
@@ -65,10 +65,10 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
       .first()
       .click(),
   ])
-  await t.test('reveals the project and social links only once', () => {
-    assert.deepEqual(entry.replayed, [], 'No link should grow fainter again during its entrance')
+  await t.test('reveals Projects, Resonance, and social links only once', () => {
+    assert.deepEqual(entry.replayed, [], 'No panel or link should grow fainter again during its entrance')
     assert.deepEqual(entry.cssOpacity, [], 'Link hover CSS must not take over entrance opacity from Motion')
-    assert.deepEqual(entry.neverFaded, [], 'Every link should still participate in the entrance')
+    assert.deepEqual(entry.neverFaded, [], 'Every panel and link should participate in the entrance')
   })
 
   await t.test('explains each project and keeps socials last without JavaScript', async (subtest) => {
