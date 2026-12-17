@@ -74,17 +74,18 @@ const Home = ({ posts, fitnessActivities }: Props) => {
       >
         <div className={styles.pageInnerContainer}>
           <Bio />
+
+          <section className={styles.middleSection}>
+            <RecentArt />
+            <RecentArticles posts={posts} />
+          </section>
+
           <div className={styles.projectsRow}>
             <FeaturedProjects />
             <m.div id="instrument" className={styles.instrument} variants={staggerFade}>
               <SoundStudy />
             </m.div>
           </div>
-
-          <section className={styles.middleSection}>
-            <RecentArt />
-            <RecentArticles posts={posts} />
-          </section>
 
           <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
           <HomeSocials />

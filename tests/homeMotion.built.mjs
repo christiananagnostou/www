@@ -149,9 +149,9 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     ])
     assert.deepEqual((await staticPage.locator('main h1, main h2').allTextContents()).slice(0, 4), [
       'Christian Anagnostou',
-      'Projects',
       'Photos',
       'Articles',
+      'Projects',
     ])
     assert.ok(await socials.evaluate((el) => el === el.parentElement.lastElementChild), 'Socials close the homepage')
 
