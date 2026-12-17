@@ -1,4 +1,4 @@
-import { BrokenGlass, MoneyMagnify, TCDBScout } from '../../components/SVG/bookmarklets'
+import { BrokenGlass, MoneyMagnify, Receipt, TCDBScout } from '../../components/SVG/bookmarklets'
 import { BASE_URL } from '../constants'
 
 export const bookmarkletsData = [
@@ -50,6 +50,33 @@ export const bookmarkletsData = [
       1. Open your TCDB collection page.
       2. Click the TCDB Scout bookmarklet.
       3. Use the Active or Sold buttons, or Open all with a limit.`,
+  },
+  {
+    id: 'baytally',
+    title: 'BayTally',
+    description: 'Search your eBay purchase history, total up item prices and export a CSV.',
+    githubUrl: 'https://github.com/christiananagnostou/www/blob/master/public/scripts/baytally.js',
+    icon: Receipt,
+    code: /*js*/ `
+      javascript:(function(){
+        if (window.BayTally) return window.BayTally();
+        if (document.getElementById('baytally-script')) return;
+        var s = document.createElement('script');
+        s.id = 'baytally-script';
+        s.src = '${BASE_URL}/scripts/baytally.js';
+        s.onerror = function(){ s.remove(); alert('BayTally could not load. Try again on eBay.'); };
+        document.body.appendChild(s);
+      })();`,
+    instructions: `
+      BayTally keeps a running total of item prices in US dollars. It does not include shipping or taxes.
+
+      Notes:
+      - Data persists in your browser until you click Clear in the modal.
+
+      Instructions:
+      1. Open your eBay Purchase History page.
+      2. Click the BayTally bookmarklet.
+      3. To add more purchases, close BayTally, scroll or go to the next page, then run it again. Your list carries over.`,
   },
   // {
   //   title: 'PokeBattle',
