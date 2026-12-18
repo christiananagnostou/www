@@ -149,6 +149,9 @@ it('preserves no-JS styles and keyboard navigation across breakpoints', async (t
 
   await page.goto(`${site.origin}/lab`)
   await assertHeadingColors(page, '/lab')
+  const resonance = page.getByRole('region', { name: 'Resonance' })
+  assert.ok(await resonance.isVisible())
+  assert.equal(await resonance.locator('button, canvas').count(), 0, 'No unusable instrument controls without JS')
   const zoomSize = await page.getByText('Zoom:', { exact: true }).evaluate((el) => getComputedStyle(el).fontSize)
   const sidebarSizes = await page
     .locator('div:has(> .gantt-title) > button')

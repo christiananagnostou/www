@@ -1,9 +1,8 @@
 import * as m from 'framer-motion/m'
-import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import type { GetStaticProps } from 'next/types'
 
-import { pageAnimation, staggerFade } from '../components/animation'
+import { pageAnimation } from '../components/animation'
 import { usePageTransitionInitial } from '../components/animation/MotionProvider'
 import Bio from '../components/Home/Bio'
 import FeaturedProjects from '../components/Home/FeaturedProjects'
@@ -25,7 +24,6 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
 })
 
 const shareImage = `${SITE_ORIGIN}/A-square.png`
-const SoundStudy = dynamic(() => import('../components/Home/SoundStudy'), { ssr: false })
 
 const Home = ({ posts, fitnessActivities }: Props) => {
   const pageTransitionInitial = usePageTransitionInitial()
@@ -80,13 +78,7 @@ const Home = ({ posts, fitnessActivities }: Props) => {
             <RecentArticles posts={posts} />
           </section>
 
-          <div className={styles.projectsRow}>
-            <FeaturedProjects />
-            <m.div id="instrument" className={styles.instrument} variants={staggerFade}>
-              <SoundStudy />
-            </m.div>
-          </div>
-
+          <FeaturedProjects />
           <FitnessActivities activities={fitnessActivities.recent} totalCounts={fitnessActivities.totalCounts} />
           <HomeSocials />
         </div>

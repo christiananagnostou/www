@@ -5,21 +5,22 @@ import sharp from 'sharp'
 
 import { startBuiltApp } from './helpers/builtApp.mjs'
 
-// Start on Contact so the browser sees the very first frame of the Home entrance.
-function observeHomeEntrance() {
+// Start sampling before navigation so the browser sees the very first frame.
+function observeEntrance(selectors) {
+  const selector = selectors.join(', ')
   const peak = new Map()
   const fading = new Set()
   const replayed = new Set()
 
   return new Promise((resolve) => {
     function sample() {
-      const panels = [...document.querySelectorAll('#project-layouts, #instrument, #link-ledger')]
+      const panels = [...document.querySelectorAll(selector)]
       const links = panels.flatMap((panel) => [...panel.querySelectorAll('a')])
       const visible = [...panels, ...links].map((item) => {
         const name = item.id || item.getAttribute('aria-label') || item.textContent.trim()
         // Social icons fade via their list; project links also have an individual entrance.
         let opacity = 1
-        const boundary = item.closest('nav, #instrument').parentElement
+        const boundary = item.closest(selector).parentElement
         for (let node = item; node !== boundary; node = node.parentElement) {
           opacity *= Number(getComputedStyle(node).opacity)
         }
@@ -30,7 +31,7 @@ function observeHomeEntrance() {
         return opacity === 1
       })
       if (
-        panels.length === 3 &&
+        panels.length === selectors.length &&
         visible.every(Boolean) &&
         !panels.some((panel) => panel.getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
       ) {
@@ -48,7 +49,7 @@ function observeHomeEntrance() {
   })
 }
 
-it('preserves homepage motion after client navigation in Firefox', { timeout: 30_000 }, async (t) => {
+it('preserves homepage and Lab motion after client navigation in Firefox', { timeout: 30_000 }, async (t) => {
   const site = await startBuiltApp()
   t.after(() => site.close())
   const browser = await firefox.launch()
@@ -58,14 +59,15 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
   await page.waitForFunction(() => window.next?.router?.isReady)
 
   const [entry] = await Promise.all([
-    page.evaluate(observeHomeEntrance),
+    page.evaluate(observeEntrance, ['#project-layouts', '#link-ledger']),
     page
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name: 'Home', exact: true })
       .first()
       .click(),
   ])
-  await t.test('reveals Projects, Resonance, and social links only once', () => {
+  await t.test('reveals Projects and social links only once', async () => {
+    assert.equal(await page.getByRole('button', { name: /Resonance/ }).count(), 0)
     assert.deepEqual(entry.replayed, [], 'No panel or link should grow fainter again during its entrance')
     assert.deepEqual(entry.cssOpacity, [], 'Link hover CSS must not take over entrance opacity from Motion')
     assert.deepEqual(entry.neverFaded, [], 'Every panel and link should participate in the entrance')
@@ -78,11 +80,6 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
-    const instrument = staticPage.locator('#project-layouts + #instrument')
-    assert.ok(
-      await instrument.evaluate((el) => !el.querySelector('button, canvas') && el.tabIndex < 0),
-      'The instrument does not expose unusable controls without JavaScript'
-    )
     const expected = [
       ['CardCapes', '/work/cardcapes', 'I’m making molded frames for trading cards'],
       ['Lift Club', '/work/liftclub', 'Track your lifts and follow friends’ workouts'],
@@ -168,21 +165,8 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
         document.documentElement.style.fontSize = size
       }, textSize)
       const box = await projects.boundingBox()
-      const card = await instrument.boundingBox()
-      const projectRow = await projects.locator('..').boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
-      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
-      if (width > 768) {
-        assert.ok(card.x >= box.x + box.width && card.y === box.y && card.height === box.height)
-        assert.ok(card.width > projectRow.width / 3, 'Resonance gets more than a third of the desktop row')
-      } else {
-        assert.ok(card.y >= box.y + box.height && card.x === box.x && card.width === box.width)
-        const rem = await staticPage.locator('html').evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
-        assert.ok(
-          card.height >= 8 * rem - 1 && card.height <= 12 * rem + 1,
-          'The instrument stays a compact strip on mobile'
-        )
-      }
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (box.x + box.width / 2)) <= 1)
       const rows = await links.evaluateAll((items) =>
         items.map((a) => {
           const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
@@ -579,13 +563,28 @@ it('preserves homepage motion after client navigation in Firefox', { timeout: 30
     preview.on('request', (request) => {
       if (request.url().endsWith('/resonance-brass.mp3')) samples.push(request.url())
     })
-    await preview.goto(`${site.origin}/#instrument`)
-    const panel = preview.locator('#instrument')
+    await preview.goto(site.origin)
+    await preview.waitForFunction(() => window.next?.router?.isReady)
+    const [entrance] = await Promise.all([
+      preview.evaluate(observeEntrance, ['#resonance']),
+      preview.evaluate(() => window.next.router.push('/lab')),
+    ])
+    assert.deepEqual(entrance.neverFaded, [], 'Resonance joins the Lab entrance')
+    assert.deepEqual(entrance.replayed, [])
+    const panel = preview.getByRole('region', { name: 'Resonance' })
     const play = panel.getByRole('button', { name: /^Play Resonance.*arrow keys.*low brass.*mellophone.*trumpets/i })
     const mute = panel.getByRole('button', { name: 'Mute Resonance', exact: true })
     const unmute = panel.getByRole('button', { name: 'Unmute Resonance', exact: true })
     await play.hover()
     await unmute.waitFor()
+    for (const width of [1440, 768, 390, 320]) {
+      await preview.setViewportSize({ width, height: 844 })
+      const frame = await panel.boundingBox()
+      const canvas = await panel.locator('canvas').boundingBox()
+      const control = await unmute.boundingBox()
+      assert.ok(Math.abs(frame.width - canvas.width) < 1, `The canvas fits the Lab at ${width}px`)
+      assert.ok(control.x + control.width <= width, 'The mute button stays on screen')
+    }
     assert.equal(await panel.locator('[title]').count(), 0, 'Long hovers should not cover the instrument with tooltips')
     assert.equal(await play.evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
     assert.equal(await panel.locator('canvas').evaluate((el) => getComputedStyle(el).touchAction), 'pinch-zoom')
