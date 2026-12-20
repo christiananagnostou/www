@@ -247,6 +247,8 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
       const target = await bin.boundingBox()
       assert.ok(target.y + target.height <= phone.viewportSize().height)
       await phone.mouse.move(target.x + target.width / 2, target.y + 15)
+      // Stop over the opening. A moving release would sail past it.
+      await phone.waitForTimeout(110)
       await phone.mouse.up()
       await game.getByText('×1').waitFor()
       assert.deepEqual(await bin.boundingBox(), original)

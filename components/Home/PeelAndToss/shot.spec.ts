@@ -1,31 +1,49 @@
 import { describe, expect, it } from 'vitest'
 
-import { aim, trajectory } from './shot'
+import { aimedVelocity, contact, releaseVelocity, trajectory } from './shot'
 
-const rim = { x: 230, y: 120, width: 80 }
-const still = { x: 0, y: 0 }
+const rim = { x: 200, y: 90, width: 80 }
+const start = { x: 100, y: 190 }
+const diagonal = (speed: number) => trajectory(start, rim, { x: speed, y: -speed }, 0)
 
 describe('Peel and Toss', () => {
-  it('counts deliberate drops, including a ball held above a finger', () => {
-    expect(aim({ x: 230, y: 86 }, still, rim).hit).toBe(true)
-    expect(aim({ x: 210, y: 165 }, still, rim).hit).toBe(true)
-    expect(aim({ x: 181, y: 120 }, still, rim)).toMatchObject({ hit: false, bounce: true })
+  it('falls short, glances off either side, scores or overshoots along the same line', () => {
+    const shots = [0.3, 0.42, 0.5, 0.56, 0.71].map(diagonal)
+    expect(shots.map((shot) => shot.impact.kind)).toEqual(['miss', 'rim', 'basket', 'rim', 'miss'])
+    expect(shots[0].atRim.x).toBeLessThan(rim.x)
+    expect(shots[4].atRim.x).toBeGreaterThan(rim.x)
+    expect(shots[2].atRim.x).not.toBe(rim.x)
+    expect(trajectory(start, rim, { x: 0.7, y: -0.1 }, 0).hit).toBe(false)
   })
 
-  it('requires enough speed and direction for a flick at either distance', () => {
-    const near = { x: 130, y: 200 }
-    const far = { x: -390, y: 120 }
-    expect(aim(near, { x: 0.45, y: -0.4 }, rim).hit).toBe(true)
-    expect(aim(near, { x: -0.45, y: 0.4 }, rim).hit).toBe(false)
-    expect(aim(far, { x: 1.5, y: 0.1 }, rim).hit).toBe(true)
-    expect(aim(far, { x: 0.5, y: 0 }, rim).hit).toBe(false)
+  it('reflects glancing blows outward and damps the tangential motion', () => {
+    for (const side of [-1, 1]) {
+      const hit = contact({ x: rim.x + 32 * side, y: rim.y }, rim, { x: -0.5 * side, y: 0.2 }, 0.5)
+      if (hit.kind !== 'rim') throw new Error('Expected contact with the rim')
+      expect(hit.x * side).toBeGreaterThan(0)
+      expect(hit.x * side).toBeLessThan(0.5)
+      expect(hit.y).toBeGreaterThan(0)
+      expect(hit.y).toBeLessThan(0.2)
+    }
   })
 
-  it('returns misses to the original logo and sinks hits', () => {
-    const home = { x: 36, y: 80 }
-    const miss = trajectory(home, { x: 90, y: 120 }, rim, still, 0)
-    expect(miss.frames.at(-1)?.transform).toContain('36px, 80px')
-    const hit = trajectory(home, rim, rim, still, 0)
-    expect(hit.frames.at(-1)?.opacity).toBe(0)
+  it('averages release jitter and lets a held ball drop without momentum', () => {
+    const samples = [
+      { x: 0, y: 60, time: 0 },
+      { x: 30, y: 30, time: 56 },
+      { x: 30, y: 30, time: 60 },
+    ]
+    expect(releaseVelocity(samples, { ...samples[2], time: 65 })).toEqual({ x: 0.5, y: -0.5 })
+    const still = releaseVelocity(samples, { x: 32, y: 30, time: 160 })
+    expect(still.x).toBeCloseTo(0)
+    expect(still.y).toBeCloseTo(0)
+    expect(trajectory(rim, rim, still, 0, 34).hit).toBe(true)
+    expect(trajectory({ ...rim, y: 140 }, rim, still, 0).hit).toBe(false)
+  })
+
+  it('keeps an accessible lob but does not score a tap or an overcharged throw', () => {
+    for (const power of [0.36, 1, 1.5]) {
+      expect(trajectory(start, rim, aimedVelocity(start, rim, power), 0).hit).toBe(power === 1)
+    }
   })
 })

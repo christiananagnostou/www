@@ -1,9 +1,3 @@
-@property --toss-fold {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
 .court {
   composes: box from '../HomepageBox.module.css';
   min-height: clamp(12rem, 56vw, 14rem);

@@ -1,5 +1,5 @@
-import { distance, pose, trajectory } from './shot'
-import type { Point, Rim } from './shot'
+import { aimedVelocity, distance, pose, releaseVelocity, trajectory } from './shot'
+import type { Point, Rim, Sample } from './shot'
 
 import styles from './PeelAndToss.module.css'
 
@@ -17,18 +17,15 @@ function followsPage(start: Point, x: number, y: number) {
 }
 
 // Keep the ball visible above a fingertip, including at the start of its flight.
-function heldPosition(event: PointerEvent, start: Point) {
-  const p = point(event)
-  if (event.pointerType === 'touch') p.y -= Math.min(34, distance(p, start) * 0.65)
-  return p
+function lift(event: PointerEvent, travel: number) {
+  return event.pointerType === 'touch' ? Math.min(34, travel * 0.65) : 0
 }
 
 type Drag = {
   id: number
   source: HTMLElement
-  start: Point
-  last: ReturnType<typeof point>
-  velocity: Point
+  start: Sample
+  samples: Sample[]
   angle: number
   rim?: Rim
 }
@@ -81,9 +78,9 @@ export function mountToss(court: HTMLElement) {
     return rim
   }
 
-  function launch(source: HTMLElement, from: Point, rim: Rim, velocity: Point, angle = 0) {
+  function launch(source: HTMLElement, from: Point, rim: Rim, velocity: Point, angle = 0, raised = 0) {
     drag = undefined
-    const { hit, frames, duration } = trajectory(center(source), from, rim, velocity, angle)
+    const { hit, frames, duration } = trajectory(from, rim, velocity, angle, raised)
     const baseball = flyer.hasAttribute('data-baseball')
     flyer.style.setProperty('--toss-fold', '1')
     flight = flyer.animate(reduced.matches ? [{ opacity: 0 }] : frames, reduced.matches ? 1 : duration)
@@ -120,12 +117,12 @@ export function mountToss(court: HTMLElement) {
       return
     const source = event.currentTarget as HTMLElement
     source.setPointerCapture(event.pointerId)
+    const start = point(event)
     drag = {
       source,
       id: event.pointerId,
-      start: point(event),
-      last: point(event),
-      velocity: { x: 0, y: 0 },
+      start,
+      samples: [start],
       angle: 0,
     }
   }
@@ -140,11 +137,11 @@ export function mountToss(court: HTMLElement) {
       drag.rim = peel(drag.source)
       ignoreClick = drag.source
     }
-    const dt = Math.max(8, now.time - drag.last.time)
-    drag.velocity = { x: (now.x - drag.last.x) / dt, y: (now.y - drag.last.y) / dt }
-    drag.last = now
+    const samples = drag.samples
+    samples.push(now)
+    while (samples.length > 2 && now.time - samples[0].time > 70) samples.shift()
     drag.angle = Math.min(travel, 135) * 0.65
-    flyer.style.transform = pose(heldPosition(event, drag.start), drag.angle)
+    flyer.style.transform = pose({ x: now.x, y: now.y - lift(event, travel) }, drag.angle)
     if (flyer.firstElementChild)
       flyer.style.setProperty('--toss-fold', String(Math.min(1, Math.max(0, (travel - 26) / 96))))
   }
@@ -159,12 +156,23 @@ export function mountToss(court: HTMLElement) {
 
   function release(event: PointerEvent) {
     if (!drag || drag.id !== event.pointerId) return
+    const end = point(event)
     if (!drag.rim) {
+      if (drag.source === ball) {
+        ignoreClick = ball
+        lob(Math.min(1.5, 0.36 + (end.time - drag.start.time) / 500))
+      }
       drag = undefined
       return
     }
-    const velocity = event.timeStamp - drag.last.time > 90 ? { x: 0, y: 0 } : drag.velocity
-    launch(drag.source, heldPosition(event, drag.start), drag.rim, velocity, drag.angle)
+    const velocity = releaseVelocity(drag.samples, end)
+    launch(drag.source, end, drag.rim, velocity, drag.angle, lift(event, distance(end, drag.start)))
+  }
+
+  function lob(power: number) {
+    const start = center(ball)
+    const rim = peel(ball)
+    launch(ball, start, rim, aimedVelocity(start, rim, power))
   }
 
   function click(event: MouseEvent) {
@@ -180,10 +188,9 @@ export function mountToss(court: HTMLElement) {
       setBaseball(true)
       ball.focus({ preventScroll: true })
       court.scrollIntoView({ block: 'center', behavior: reduced.matches ? 'instant' : 'smooth' })
-    } else if (source === ball) {
-      const start = center(ball)
-      const rim = peel(ball)
-      launch(ball, start, rim, { x: (rim.x - start.x) / 250, y: (rim.y - start.y) / 250 })
+    } else if (source === ball && event.detail === 0) {
+      // Preserve a non-timed alternative for keyboard and assistive activation.
+      lob(1)
     }
   }
 

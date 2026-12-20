@@ -44,7 +44,8 @@ export default function PeelAndToss() {
         aria-describedby="toss-help"
       />
       <span className={styles.hidden} id="toss-help">
-        Flick toward the basket or press to toss. You can also drag a project logo from its link.
+        Flick toward the basket or hold and release for a stronger toss. Enter or Space tosses without timing. You can
+        also drag a project logo from its link.
       </span>
       <span className={styles.throw} aria-hidden="true" />
       <output className={styles.score} aria-live="polite" />
