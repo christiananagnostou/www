@@ -26,18 +26,8 @@
 }
 
 .giants {
-  composes: sticker from './HomepageBox.module.css';
-  background: transparent;
-  border: 0;
-  font: inherit;
   color: var(--text-strong);
   white-space: nowrap;
-
-  &:focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-    border-radius: var(--border-radius-sm);
-  }
 }
 
 .slot {

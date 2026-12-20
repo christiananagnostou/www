@@ -2,14 +2,12 @@ import * as m from 'framer-motion/m'
 import Link from 'next/link'
 
 import { fade, staggerFade } from '../animation'
-import { useHasHydrated } from '../animation/MotionProvider'
 import Giants from '../SVG/Giants'
 import Signature from './Signature'
 
 import styles from './Bio.module.css'
 
 function Bio() {
-  const ready = useHasHydrated()
   return (
     <m.section className={`${styles.description} max-w-screen`} variants={staggerFade}>
       <Signature />
@@ -36,17 +34,7 @@ function Bio() {
 
       <m.p variants={fade}>
         I’m also a huge{' '}
-        <m.button
-          type="button"
-          disabled={!ready}
-          aria-label="SF Giants: play with a baseball"
-          className={styles.giants}
-          data-peel="giants"
-          animate="rest"
-          initial="rest"
-          whileHover="hover"
-          whileFocus="hover"
-        >
+        <m.span className={styles.giants} animate="rest" initial="rest" whileHover="hover">
           <span className={styles.slot}>
             <m.span variants={textSlotVariants}>SF</m.span>
             <m.span className={styles.svgSlot} aria-hidden="true" variants={svgSlotVariants}>
@@ -54,7 +42,7 @@ function Bio() {
             </m.span>
           </span>{' '}
           Giants
-        </m.button>{' '}
+        </m.span>{' '}
         fan and I collect baseball cards. If baseball’s your thing too,{' '}
         <Link href="/contact" prefetch={false}>
           hit&nbsp;me&nbsp;up

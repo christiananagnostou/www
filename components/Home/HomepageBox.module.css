@@ -15,16 +15,3 @@
   font-size: var(--type-secondary);
   color: var(--text-muted);
 }
-
-.sticker {
-  cursor: grab;
-  touch-action: pan-y pinch-zoom;
-  user-select: none;
-  -webkit-touch-callout: none;
-  transition: opacity 160ms ease-out;
-
-  &[data-peeled] {
-    opacity: 0.18;
-    cursor: grabbing;
-  }
-}

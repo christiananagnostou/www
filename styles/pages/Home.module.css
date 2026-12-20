@@ -15,17 +15,6 @@
   }
 }
 
-.projectsRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  width: 100%;
-  gap: 1rem;
-
-  @media (width <= 768px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .middleSection {
   display: flex;
   width: 100%;
