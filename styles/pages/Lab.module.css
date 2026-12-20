@@ -42,3 +42,12 @@
     padding: 1rem min(1rem, 5vw);
   }
 }
+
+.resonance {
+  composes: inner;
+  position: relative;
+  overflow: hidden;
+  height: min(60vh, clamp(15rem, 50vw, 24rem));
+  display: grid;
+  place-items: center;
+}

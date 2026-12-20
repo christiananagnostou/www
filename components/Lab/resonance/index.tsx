@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { mountStudy, type SoundState } from './study'
 
-import styles from './SoundStudy.module.css'
+import styles from './Resonance.module.css'
 
 const controls = {
   muted: 'Unmute Resonance',
@@ -11,7 +11,7 @@ const controls = {
   error: 'Sound unavailable, retry Resonance',
 }
 
-export default function SoundStudy() {
+export default function Resonance() {
   const [state, setState] = useState<SoundState>('muted')
   const surface = useRef<HTMLButtonElement>(null)
   const speaker = useRef<HTMLButtonElement>(null)

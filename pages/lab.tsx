@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 import * as m from 'framer-motion/m'
+import dynamic from 'next/dynamic'
 import Head from 'next/head'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -16,6 +17,8 @@ import { SITE_ORIGIN } from '../lib/constants'
 import styles from '../styles/pages/Lab.module.css'
 
 dayjs.extend(utc)
+
+const Resonance = dynamic(() => import('../components/Lab/resonance'), { ssr: false })
 
 export const getStaticProps = () => ({ props: { initialTime: Date.now() } })
 
@@ -52,6 +55,14 @@ export default function Lab({ initialTime }: { initialTime: number }) {
         </Heading>
 
         <m.div className={styles.labItems}>
+          <m.section id="resonance" className={styles.item} aria-label="Resonance" variants={fade}>
+            <div className={styles.dateStyle}>Dec 2026</div>
+            <div className={styles.resonance}>
+              <Resonance />
+              <noscript>Enable JavaScript to play Resonance.</noscript>
+            </div>
+          </m.section>
+
           {/* Throttle */}
           <m.div className={styles.item} variants={fade}>
             <div className={styles.dateStyle}>Apr 2025</div>

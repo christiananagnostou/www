@@ -122,8 +122,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   const size = stamp * scale
   const w = (canvas.width = Math.round(canvas.clientWidth * scale))
   const h = (canvas.height = Math.round(canvas.clientHeight * scale))
-  // Leave room for the rings beside Projects. The wide mobile strip is still height-limited.
-  const diameter = min(w * 0.7, h)
+  const diameter = min(w, h) * 0.7
   const step = scale * 4
   const grid: Point[] = []
   ctx.globalCompositeOperation = 'lighter'
