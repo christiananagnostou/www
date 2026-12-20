@@ -495,6 +495,21 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
     await phone.goto(site.origin)
     const gallery = phone.getByRole('link', { name: 'Photos', exact: true })
     await gallery.scrollIntoViewIfNeeded()
+    // Replay the shared Photos/Articles frame last, independent of how Next groups the CSS.
+    const sharedFrame = await gallery.evaluate(({ parentElement: tile }) =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter(({ selectorText: s }) => s?.includes('.') && tile.matches(s) && tile.nextElementSibling.matches(s))
+        .map((rule) => rule.cssText)
+        .join('\n')
+    )
+    assert.ok(sharedFrame)
+    await phone.addStyleTag({ content: sharedFrame })
+    const gap = await gallery.evaluate((link) => [
+      link.parentElement.clientWidth - link.offsetWidth,
+      link.parentElement.clientHeight - link.offsetHeight,
+    ])
+    assert.deepEqual(gap, [0, 0], 'The gallery fills the card up to its border')
     const frame = await gallery.boundingBox()
     const arrow = await gallery.locator('svg').boundingBox()
     assert.ok(arrow.x + arrow.width <= frame.x + frame.width + 1, 'The hidden arrow must rest inside the frame')

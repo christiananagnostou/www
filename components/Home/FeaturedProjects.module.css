@@ -2,7 +2,7 @@
   composes: box from './HomepageBox.module.css';
   width: 100%;
   min-width: 0;
-  padding-block: 0.25rem 0.5rem;
+  padding: 0.25rem 1rem 0.5rem;
   container-type: inline-size;
   scroll-margin-top: var(--nav-height);
 
