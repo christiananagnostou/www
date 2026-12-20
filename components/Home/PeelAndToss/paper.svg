@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="stock" x1=".25" y1=".1" x2=".76" y2=".95">
+      <stop stop-color="#fffef7"/>
+      <stop offset=".65" stop-color="#d2d0c9"/>
+      <stop offset="1" stop-color="#878882"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#stock)" d="m3 17 5-5 1-5 12-5 7 2 7-1 7 9 1 6 3 6-4 11-7 4-2 4-11 3-10-5-2-4-5-2-3-8Z"/>
+  <path fill="#ffffff" d="m3 17 8-6 5 12-9-5-5 9ZM9 7l12-5 7 2-6 2-4 8-5-6Zm17 11 9-15-4 13 8 8Zm-9 11 4-10 3 12-4-2-5 7Z"/>
+  <path fill="#636461" opacity=".46" d="m3 17 5-5 1-5 2 4Zm9-7 6 4-2 9Zm6 4 4-8 8-2-7 5Zm14 1 3-12 2 13 6 2-4 6Zm-6 3 3 5-5 8-3-12 3 6Zm-19 0 4 6-3 8 1-8Zm10 11-2 7-5 1-5-2 9-1Zm13 6 9-11 3 11-4-5-3 9-10 1Z"/>
+  <path fill="#fffff7" opacity=".57" d="m9 24 6 3-7 5Zm28-8L35 3l7 9-2 3Zm9 8-4 11-3-11Zm-22 7 5-8 5 2-4 10Zm-12 10 3-5 7 10Zm10 5 3-6 10-1-2 4Z"/>
+  <path fill="#565754" opacity=".55" d="m15 36 5-7 5 11-5-6Zm10 4-3 6-4-8Zm10-1 3-9 4 5Z"/>
+</svg>

@@ -1,13 +1,14 @@
 import { LazyMotion, MotionConfig, domAnimation } from 'framer-motion'
 import { createContext, useContext, useEffect, useState } from 'react'
 
-const PageTransitionContext = createContext<false | 'hidden'>(false)
+const HydrationContext = createContext(false)
 
 interface Props {
   children: React.ReactNode
 }
 
-export const usePageTransitionInitial = () => useContext(PageTransitionContext)
+export const useHasHydrated = () => useContext(HydrationContext)
+export const usePageTransitionInitial = (): false | 'hidden' => (useHasHydrated() ? 'hidden' : false)
 
 const MotionProvider = ({ children }: Props) => {
   const [hasHydrated, setHasHydrated] = useState(false)
@@ -17,7 +18,7 @@ const MotionProvider = ({ children }: Props) => {
   return (
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
-        <PageTransitionContext value={hasHydrated ? 'hidden' : false}>{children}</PageTransitionContext>
+        <HydrationContext value={hasHydrated}>{children}</HydrationContext>
       </MotionConfig>
     </LazyMotion>
   )

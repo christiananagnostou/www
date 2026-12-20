@@ -88,7 +88,9 @@ export default function FeaturedProjects() {
               aria-labelledby={`project-${id}`}
               aria-describedby={`about-${id}`}
             >
-              {mark}
+              <span className={styles.mark} data-peel="project">
+                {mark}
+              </span>
               <span id={`project-${id}`} className={styles.name}>
                 {name}
               </span>

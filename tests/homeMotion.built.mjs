@@ -59,14 +59,14 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
   await page.waitForFunction(() => window.next?.router?.isReady)
 
   const [entry] = await Promise.all([
-    page.evaluate(observeEntrance, ['#project-layouts', '#link-ledger']),
+    page.evaluate(observeEntrance, ['#project-layouts', '#peel-and-toss', '#link-ledger']),
     page
       .getByRole('navigation', { name: 'Main Navigation' })
       .getByRole('link', { name: 'Home', exact: true })
       .first()
       .click(),
   ])
-  await t.test('reveals Projects and social links only once', async () => {
+  await t.test('reveals Projects, Peel and Toss, and social links only once', async () => {
     assert.equal(await page.getByRole('button', { name: /Resonance/ }).count(), 0)
     assert.deepEqual(entry.replayed, [], 'No panel or link should grow fainter again during its entrance')
     assert.deepEqual(entry.cssOpacity, [], 'Link hover CSS must not take over entrance opacity from Motion')
@@ -78,6 +78,7 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
     subtest.after(() => staticPage.close())
     await staticPage.goto(site.origin)
     const projects = staticPage.getByRole('navigation', { name: 'Selected projects' })
+    assert.ok(await staticPage.getByRole('button', { name: 'Toss paper ball' }).isDisabled())
     const links = projects.locator('li a')
     const socials = staticPage.getByRole('navigation', { name: 'Social profiles' })
     const expected = [
@@ -166,7 +167,14 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
       }, textSize)
       const box = await projects.boundingBox()
       const socialBox = await socials.getByRole('list').boundingBox()
-      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (box.x + box.width / 2)) <= 1)
+      const projectRow = await projects.locator('..').boundingBox()
+      const game = await staticPage.locator('#peel-and-toss').boundingBox()
+      assert.ok(Math.abs(socialBox.x + socialBox.width / 2 - (projectRow.x + projectRow.width / 2)) <= 1)
+      if (width > 768) {
+        assert.ok(game.x >= box.x + box.width && game.y === box.y && game.height === box.height)
+      } else {
+        assert.ok(game.y >= box.y + box.height && game.x === box.x && game.width === box.width)
+      }
       const rows = await links.evaluateAll((items) =>
         items.map((a) => {
           const name = document.getElementById(a.getAttribute('aria-labelledby')).getBoundingClientRect()
@@ -203,6 +211,56 @@ it('preserves homepage and Lab motion after client navigation in Firefox', { tim
     await staticPage.waitForURL('**/projects')
     assert.ok(await staticPage.getByRole('heading', { level: 1, name: 'Projects' }).isVisible())
   })
+
+  await t.test(
+    'peels without navigating and brings a distant basket within reach on a short screen',
+    async (subtest) => {
+      const phone = await browser.newPage({
+        viewport: { width: 320, height: 568 },
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      })
+      subtest.after(() => phone.close())
+      await phone.goto(site.origin)
+      const game = phone.getByRole('region', { name: 'Peel and Toss' })
+      const ball = game.getByRole('button')
+      await phone.waitForFunction(() => !document.querySelector('#peel-and-toss button').disabled)
+      const projects = phone.getByRole('navigation', { name: 'Selected projects' })
+      await projects.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+      const logo = projects.getByRole('link', { name: 'CardCapes' }).locator('svg')
+      const start = await logo.boundingBox()
+      const bin = game.locator('div')
+      const original = await bin.boundingBox()
+      assert.ok(original.y > phone.viewportSize().height)
+      const peel = async () => {
+        await phone.mouse.move(start.x + 10, start.y + 10)
+        await phone.mouse.down()
+        await phone.mouse.move(start.x + 80, start.y + 10, { steps: 4 })
+        assert.equal(await projects.locator('[data-peeled]').count(), 1)
+      }
+
+      await peel()
+      await phone.keyboard.press('Escape')
+      await phone.mouse.up()
+      assert.equal(await projects.locator('[data-peeled]').count(), 0)
+      await peel()
+      const target = await bin.boundingBox()
+      assert.ok(target.y + target.height <= phone.viewportSize().height)
+      await phone.mouse.move(target.x + target.width / 2, target.y + 15)
+      await phone.mouse.up()
+      await game.getByText('×1').waitFor()
+      assert.deepEqual(await bin.boundingBox(), original)
+      assert.deepEqual(await logo.boundingBox(), start)
+
+      await phone.getByRole('button', { name: /SF Giants/ }).tap()
+      assert.equal(await ball.getAttribute('aria-label'), 'Toss Giants baseball')
+      await ball.press('Space')
+      await game.getByText('×2').waitFor()
+      assert.equal(await ball.getAttribute('aria-label'), 'Toss paper ball')
+      await logo.tap()
+      await phone.waitForURL('**/work/cardcapes')
+    }
+  )
 
   await t.test('morphs on the same writing line and returns to print without overlapping it', async () => {
     const name = page.getByRole('button', { name: 'Christian Anagnostou', exact: true })
